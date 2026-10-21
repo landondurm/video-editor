@@ -230,6 +230,42 @@ else
   # Linux: Resolve is the only app lane here (native install at /opt/resolve)
   [ -d /opt/resolve ] && DET_RESOLVE=1
 fi
+
+# Free vs Studio. The Resolve lane drives Resolve's external scripting API, which
+# Blackmagic gates to Studio, so wiring it on the free edition installs an MCP that
+# can never connect. Free users get the file handoff (workflows/script-takes.md).
+# Read from Resolve's own startup banner in its newest log ("DaVinci Resolve Studio
+# v…" vs "DaVinci Resolve v…"), or "Studio" in the macOS bundle name. Anything we
+# can't read stays "unknown" and keeps the old behaviour (wire it). Override with
+# RESOLVE_EDITION=studio|free if the guess is ever wrong.
+resolve_edition() {
+  case "${RESOLVE_EDITION:-}" in studio|free) echo "$RESOLVE_EDITION"; return ;; esac
+  if [ "$OS" = mac ]; then
+    local plist="/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Info.plist"
+    grep -qs "Studio" "$plist" && { echo studio; return; }
+  fi
+  local d
+  case "$OS" in
+    mac) d="$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/logs" ;;
+    windows) d="$(cygpath -u "${APPDATA:-}" 2>/dev/null)/Blackmagic Design/DaVinci Resolve/Support/logs" ;;
+    *) d="$HOME/.local/share/DaVinciResolve/logs" ;;
+  esac
+  local f banner
+  # newest log first; the last banner in it is the version that ran most recently
+  while IFS= read -r f; do
+    banner="$(grep -aoE "DaVinci Resolve (Studio )?v[0-9][0-9.]*" "$f" 2>/dev/null | tail -1)"
+    [ -n "$banner" ] || continue
+    case "$banner" in *Studio*) echo studio ;; *) echo free ;; esac
+    return
+  done < <(ls -t "$d"/davinci_resolve.log* 2>/dev/null)
+  echo unknown
+}
+RESOLVE_FREE=0
+if [ "$DET_RESOLVE" -eq 1 ] && [ "$(resolve_edition)" = free ]; then
+  # Not an app lane on this machine: drop it from the count so it never triggers the
+  # wiring or the which-app question (a Premiere + free-Resolve box just wires Premiere).
+  DET_RESOLVE=0; RESOLVE_FREE=1
+fi
 # Auto-wiring is gated on how many apps are INSTALLED, not how many are unwired:
 # on a several-app machine the user picks one, and a later re-run must never
 # silently wire the app they did not choose.
@@ -245,6 +281,7 @@ WIRED_PREMIERE=0; WIRED_RESOLVE=0
 lane_script() { if [ -f "$ROOT/$1" ]; then echo "$ROOT/$1"; else echo "$HERE/$1"; fi; }
 
 [ "$DET_CAPCUT" -eq 1 ] && say "  ✓ CapCut detected: nothing to install for it (its lane works out of the box)"
+[ "$RESOLVE_FREE" -eq 1 ] && say "  · DaVinci Resolve (free edition) detected: skipping setup-resolve.sh, since its scripting API is Studio-only; use workflows/script-takes.md (FCPXML import) instead"
 [ "$DET_PREMIERE" -eq 1 ] && [ "$WIRED_PREMIERE" -eq 1 ] && say "  ✓ Premiere Pro detected, lane already wired"
 [ "$DET_RESOLVE"  -eq 1 ] && [ "$WIRED_RESOLVE"  -eq 1 ] && say "  ✓ DaVinci Resolve detected, lane already wired"
 
@@ -256,7 +293,7 @@ TO_WIRE="${TO_WIRE# }"
 WIRED_NOW=""
 case "$TO_WIRE" in
   "")
-    if [ "$DET_PREMIERE" -eq 0 ] && [ "$DET_RESOLVE" -eq 0 ] && [ "$DET_CAPCUT" -eq 0 ]; then
+    if [ "$DET_PREMIERE" -eq 0 ] && [ "$DET_RESOLVE" -eq 0 ] && [ "$DET_CAPCUT" -eq 0 ] && [ "$RESOLVE_FREE" -eq 0 ]; then
       say "  · no editing app detected: the chat-only pipeline is the finish (nothing to set up)"
     fi
     ;;

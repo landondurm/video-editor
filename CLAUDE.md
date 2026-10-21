@@ -82,6 +82,11 @@ can leak into a video.
      **Do NOT send Resolve users into Preferences up front**: External scripting = Local is Resolve's
      shipped default. Check that setting only as troubleshooting, if the connection fails after the
      restart.
+     **Free Resolve is not a lane:** `setup.sh` reads the edition from Resolve's startup log and, on
+     the free edition, skips `setup-resolve.sh` (it prints why) and doesn't count Resolve as an app,
+     so there's no restart or app question for it. Free users finish via
+     [`workflows/script-takes.md`](workflows/script-takes.md). If the guess is ever wrong, re-run with
+     `RESOLVE_EDITION=studio ./setup.sh` (or `=free`).
    - **Several apps found** → ask ONE line (e.g. "You've got Premiere and Resolve: which one do you
      edit in?"), run the matching installer yourself, then do the restart walkthrough + verify above.
      (CapCut needs no install; its lane works out of the box, macOS only.) The pick is final: on a
@@ -176,7 +181,10 @@ it, and you should never click through it — it publishes), and a segment carry
 `source_timerange` wedges the encoder mid-render, so the bridge repairs those before every write.
 Run `uv run workflows/capcut-bridge.py` with no args for the full command list.
 
-**The same, in DaVinci Resolve** (macOS, Windows, or Linux; Studio recommended). One-time install:
+**The same, in DaVinci Resolve** (macOS, Windows, or Linux; **Studio required** for this API lane:
+external scripting is Studio-only. On the **free** edition use the file handoff in
+[`workflows/script-takes.md`](workflows/script-takes.md) instead; `setup.sh` detects the free edition
+itself and skips `setup-resolve.sh` with a one-line note). One-time install:
 `./setup-resolve.sh` wires the `davinci-resolve` MCP, which drives Resolve's **official scripting
 API** (no bridge panel; Resolve just has to be running). The
 `davinci-resolve` skill carries the whole lane: the EDL replay is **one call**
@@ -206,6 +214,17 @@ Transcribe the published file once, select self-contained hook-and-payoff moment
 --build` runs each approved clip through the locked engine (rough-cut splice → face-centered 9:16
 reframe → TikTok/raw captions → `.final.mp4` + a `~/Downloads/` export copy). Each clip is a
 standard job folder under `projects/<parent>/clips/<name>/`, so every skill here works on it.
+
+**Third entry path: scripted shoot → best takes → timeline file (`script-takes`).** For a folder of
+raw takes where the user supplies the script (the lines they want, in order). Transcribe once
+(`transcribe.sh`), put the lines in `projects/<job>/script.txt`, then
+`uv run workflows/script-takes.py match projects/<job>` finds every read of every line across all
+takes and picks the cleanest (no restarts, no stumbles, fewest fillers; ties → the later take).
+**Show the user `takes/takes-plan.md` and wait for approval**; `build --approved` then writes an
+FCPXML (plus an EDL fallback) with the picks butt-joined in script order and a marker per line,
+imported via File ▸ Import ▸ Timeline. **This is the Resolve route for the FREE edition**: no MCP,
+nothing installed into Resolve. Full flow, scoring, import steps and the post-import checklist:
+[`workflows/script-takes.md`](workflows/script-takes.md).
 
 ### Format variants — only steps 3 & 5 change
 
@@ -256,6 +275,9 @@ background/filler only (platform UI + device chrome sit there).
   Selection-first (a reviewed `clips-plan.json` + cut sheet before anything renders), then
   `make-clips.py --build` reuses the locked engine per clip: rough-cut splice, face-centered 9:16
   reframe, TikTok/raw captions, deliverable + Downloads export copy.
+- **`script-takes`** (`workflows/script-takes.py`, not a skill): the scripted-shoot entry path.
+  Script lines → cleanest take of each → reviewed picks → FCPXML/EDL any editor imports, including
+  free Resolve. See [`workflows/script-takes.md`](workflows/script-takes.md).
 - **HyperFrames suite (engine):** `hyperframes` (+ `-core`, `-cli`, `-animation`, `-creative`,
   `-registry`, `-keyframes`) and `media-use` — the HTML-based video toolkit that renders graphics & captions.
 - **HyperFrames task workflows (advanced/optional):** `faceless-explainer`, `general-video`,
@@ -301,7 +323,8 @@ The project root **is** the editing workspace — job folders live directly in `
 - **Motion craft = [`presets/motion-craft.md`](presets/motion-craft.md).** Required reading before any
   graphics plan or graphics build: materials + texture, no pure white, restraint on effects, screens
   treated as objects, mixed footage homogenized. It's what separates the work from generic AI slop.
-- **Repeated line across takes → use the LAST take.** Don't ask.
+- **Repeated line across takes → use the LAST take.** Don't ask. (Exception: on the `script-takes`
+  path the user asked for the *cleanest* read, so cleanliness decides and "last take" only breaks ties.)
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work
