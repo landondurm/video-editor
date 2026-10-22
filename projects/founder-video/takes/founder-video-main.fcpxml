@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+
+<fcpxml version="1.9">
+  <resources>
+    <format id="r1" name="FFVideoFormat2160p5994" frameDuration="1001/60000s" width="3840" height="2160" />
+    <asset id="r2" name="C0127" start="480869389/15000s" duration="101101/400s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0127.MP4" />
+    </asset>
+    <asset id="r3" name="C0128" start="323109787/10000s" duration="123123/500s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0128.MP4" />
+    </asset>
+    <asset id="r4" name="C0129" start="976724749/30000s" duration="229229/2000s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0129.MP4" />
+    </asset>
+    <asset id="r5" name="C0130" start="490082593/15000s" duration="51051/200s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0130.MP4" />
+    </asset>
+    <asset id="r6" name="C0131" start="493916423/15000s" duration="60779719/60000s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0131.MP4" />
+    </asset>
+  </resources>
+  <library>
+    <event name="founder-video">
+      <project name="Founder video — main">
+        <sequence format="r1" duration="12259247/60000s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip ref="r2" name="01. Do you know where your last 10 estimates came from?" offset="0s" start="481590109/15000s" duration="3003/1250s" format="r1" tcFormat="NDF">
+              <marker start="481590109/15000s" duration="1001/60000s" value="01. Do you know where your last 10 estimates came from?" note="C0127.MP4 @ 0:48.2 · your pick (2 low-confidence word(s) (mumbled?): where, your)" />
+            </asset-clip>
+            <asset-clip ref="r2" name="02. Not leads, not leads, but estimates." offset="3003/1250s" start="385303919/12000s" duration="11011/4000s" format="r1" tcFormat="NDF">
+              <marker start="385303919/12000s" duration="1001/60000s" value="02. Not leads, not leads, but estimates." note="C0127.MP4 @ 0:50.8 · clean read; beats 1 other read(s) (next best: C0127.MP4 @ 0:25.2, stutter right before the line ('not', 0.20s away) — cut point is tight; no air after the line (0.02s to 'and') — may need a manual trim)" />
+              <marker start="160543383/5000s" duration="1001/60000s" value="JOIN 1 · PUNCH IN 118%" note="Zoom 1.18, Position X +24 Y -194 (face at 1899,875). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r3" name="03+04. Because if you don't know where your estimates are co" offset="103103/20000s" start="1945710767/60000s" duration="1058057/60000s" format="r1" tcFormat="NDF">
+              <marker start="1945710767/60000s" duration="1001/60000s" value="03+04. Because if you don't know where your estimates are coming from… leaving a lot of money on the table." note="C0128.MP4 @ 1:57.7 · least-flawed read (0.8s pause before 'where' (hesitation, or an 'um' Whisper dropped); 0.9s pause before 'you' (hesitation, or an 'um' Whisper dropped); 0.8s pause before 'and' (hesitation, or an 'um' Whisper dropped)); beats 3 other read(s) (next best: C0128.MP4 @ 0:49.9, 9 script word(s) not said: 'have', 'a', 'predictable', 'way', 'of', 'business', 'a', 'lot', 'of'; 4 word(s) differ: 'do'→'can', 'knowing'→'predict', 'system'→'profitable', 'built'→'and'; unscripted word ('business'); unscripted word ('that'); unscripted word ('is'); 0.6s pause before 'you' (hesitation, or an 'um' Whisper dropped); 0.7s pause before 'and' (hesitation, or an 'um' Whisper dropped))" />
+              <marker start="243213971/7500s" duration="1001/60000s" value="JOIN 2 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r4" name="05. A lead is a name and a phone number." offset="683683/30000s" start="81414333/2500s" duration="13013/6000s" format="r1" tcFormat="NDF">
+              <marker start="81414333/2500s" duration="1001/60000s" value="05. A lead is a name and a phone number." note="C0129.MP4 @ 0:08.4 · clean read; tied with 4 other equally clean read(s) — took the latest" />
+              <marker start="1953944993/60000s" duration="1001/60000s" value="JOIN 3 · PUNCH IN 118%" note="Zoom 1.18, Position X -64 Y -194 (face at 1974,812). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r4" name="06. An estimate is somebody that wants you out there to pric" offset="187187/7500s" start="1954075123/60000s" duration="111111/20000s" format="r1" tcFormat="NDF">
+              <marker start="1954075123/60000s" duration="1001/60000s" value="06. An estimate is somebody that wants you out there to price the job…" note="C0129.MP4 @ 0:10.5 · clean read; beats 4 other read(s) (next best: C0128.MP4 @ 2:38.8, 5 word(s) differ: 'an'→'you', 'estimate'→'out', 'is'→'on', 'somebody'→'their', 'that'→'who'; 0.7s pause before 'who' (hesitation, or an 'um' Whisper dropped); 0.8s pause before 'And' (hesitation, or an 'um' Whisper dropped); no air before the line (0.04s to 'wants') — may need a manual trim; 1 low-confidence word(s) (mumbled?): on)" />
+              <marker start="162839677/5000s" duration="1001/60000s" value="JOIN 4 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r5" name="07. So that's what we get you. Estimates, a set number every" offset="1830829/60000s" start="1962821861/60000s" duration="59059/12000s" format="r1" tcFormat="NDF">
+              <marker start="1962821861/60000s" duration="1001/60000s" value="07. So that's what we get you. Estimates, a set number every month, guaranteed." note="C0130.MP4 @ 0:41.7 · clean read; tied with 3 other equally clean read(s) — took the latest" />
+              <marker start="981411431/30000s" duration="1001/60000s" value="JOIN 5 · PUNCH IN 118%" note="Zoom 1.18, Position X +29 Y -194 (face at 1896,808). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r4" name="08. If we don't hit it in your first 45 days, you get back e" offset="177177/5000s" start="81648567/2500s" duration="17017/4000s" format="r1" tcFormat="NDF">
+              <marker start="81648567/2500s" duration="1001/60000s" value="08. If we don't hit it in your first 45 days, you get back every dollar you paid us. [PICKUP — placeholder]" note="C0129.MP4 @ 1:42.1 · clean read; beats 4 other read(s) (next best: C0130.MP4 @ 0:56.5, 1 word(s) differ: 'us'→'with'; 2.0s pause before 'With' (hesitation, or an 'um' Whisper dropped); no air after the line (0.04s to 'this,') — may need a manual trim)" />
+              <marker start="1959566609/60000s" duration="1001/250s" value="TEXT: [Guaranteed estimates every month — number by trade]" note="placeholder; final wording set in Resolve" />
+              <marker start="195956761/6000s" duration="1001/1000s" value="PICKUP: line 8 — read is rushed (6.2 syl/s vs 4.3–4.6 around it); placeholder" note="on-screen text" />
+              <marker start="653189537/20000s" duration="1001/60000s" value="JOIN 6 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r5" name="09. You've got nothing to lose except another month of guess" offset="793793/20000s" start="983769787/30000s" duration="23023/6000s" format="r1" tcFormat="NDF">
+              <marker start="983769787/30000s" duration="1001/60000s" value="09. You've got nothing to lose except another month of guessing." note="C0130.MP4 @ 2:00.3 · clean read; beats 2 other read(s) (next best: C0130.MP4 @ 1:32.6, 2.0s pause before 'guessing' (hesitation, or an 'um' Whisper dropped); no air after the line (0.02s to 'where') — may need a manual trim)" />
+              <marker start="78701623/2400s" duration="1001/60000s" value="JOIN 7 · PUNCH IN 118%" note="Zoom 1.18, Position X +150 Y -194 (face at 1793,827). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r5" name="10. We've built businesses… when they can see their numbers." offset="2611609/60000s" start="656044389/20000s" duration="53053/60000s" format="r1" tcFormat="NDF">
+              <marker start="656044389/20000s" duration="1001/60000s" value="10. We've built businesses… when they can see their numbers. [PICKUP — placeholder]" note="Starts at his restart (after the 'We've built the business—' false start); pause before 'businesses' tightened to ~0.2 s" />
+              <marker start="246016771/7500s" duration="1001/1000s" value="PICKUP: line 10 — false start removed + pause tightened; placeholder" note="on-screen text" />
+              <marker start="1968135169/60000s" duration="1001/60000s" value="JOIN 8 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r5" name="10b. …businesses across a lot of industries…" offset="1332331/30000s" start="1968227261/60000s" duration="239239/30000s" format="r1" tcFormat="NDF">
+              <marker start="1968227261/60000s" duration="1001/60000s" value="JOIN 9 · PUNCH IN 118%" note="Zoom 1.18, Position X +185 Y -194 (face at 1763,858). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r5" name="11. Most contractors can't. We're here to change that." offset="157157/3000s" start="984364381/30000s" duration="29029/15000s" format="r1" tcFormat="NDF">
+              <marker start="984364381/30000s" duration="1001/60000s" value="11. Most contractors can't. We're here to change that." note="Brent's own 'Most contractors can't' (the 2:26.6 read is the producer feeding the line)" />
+              <marker start="1968729763/60000s" duration="1001/60000s" value="JOIN 10 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r5" name="11b. We're here to change that." offset="407407/7500s" start="328200873/10000s" duration="31031/20000s" format="r1" tcFormat="NDF">
+              <marker start="328200873/10000s" duration="1001/60000s" value="JOIN 11 · PUNCH IN 118%" note="Zoom 1.18, Position X +192 Y -194 (face at 1757,866). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q1 (1a) What have you spent your career doing?" offset="3352349/60000s" start="131762631/4000s" duration="157157/12000s" format="r1" tcFormat="NDF">
+              <marker start="131762631/4000s" duration="1001/60000s" value="Q1 (1a) What have you spent your career doing?" note="C0131.MP4 0:13.0" />
+              <marker start="1976441467/60000s" duration="1001/250s" value="TEXT: Who's behind this?" note="on-screen question card" />
+              <marker start="988220233/30000s" duration="1001/60000s" value="JOIN 12 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q2 (2a) So what did you build?" offset="689689/10000s" start="496857361/15000s" duration="101101/60000s" format="r1" tcFormat="NDF">
+              <marker start="496857361/15000s" duration="1001/60000s" value="Q2 (2a) So what did you build?" note="C0131.MP4 3:16.2" />
+              <marker start="993715723/30000s" duration="1001/250s" value="TEXT: What did we build?" note="on-screen question card" />
+              <marker start="132495363/4000s" duration="1001/60000s" value="JOIN 13 · PUNCH IN 118%" note="Zoom 1.18, Position X -22 Y -194 (face at 1938,835). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q2 (2a cont.) To create the most value…" offset="847847/12000s" start="331307977/10000s" duration="737737/30000s" format="r1" tcFormat="NDF">
+              <marker start="662735073/20000s" duration="1001/250s" value="TEXT: Elevated Coatings — live client dashboard" note="on 'the asset is a dashboard'" />
+              <marker start="331307977/10000s" duration="1001/60000s" value="JOIN 14 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q2 (2d) marketing agencies → see all the data" offset="1904903/20000s" start="1995932939/60000s" duration="1784783/60000s" format="r1" tcFormat="NDF">
+              <marker start="1996953959/60000s" duration="1001/250s" value="TEXT: You own your accounts and your data." note="on 'Imagine being able to see all of that data'" />
+              <marker start="1995932939/60000s" duration="1001/60000s" value="JOIN 15 · PUNCH IN 118%" note="Zoom 1.18, Position X -29 Y -194 (face at 1945,835). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q3 (3a) This seems cheap — what's in it for you guys?" offset="1874873/15000s" start="2001420421/60000s" duration="403403/20000s" format="r1" tcFormat="NDF">
+              <marker start="2001420421/60000s" duration="1001/60000s" value="Q3 (3a) This seems cheap — what's in it for you guys?" note="C0131.MP4 7:09.4" />
+              <marker start="333570237/10000s" duration="1001/250s" value="TEXT: Why is it so cheap? What's in it for us?" note="on-screen question card" />
+              <marker start="2001422423/60000s" duration="1001/60000s" value="JOIN 16 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q3 (3b) raise the value across the industry" offset="8709701/60000s" start="500743243/15000s" duration="111111/10000s" format="r1" tcFormat="NDF">
+              <marker start="500743243/15000s" duration="1001/60000s" value="JOIN 17 · PUNCH IN 118%" note="Zoom 1.18, Position X -40 Y -194 (face at 1954,811). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q3 (3e) customer first → more revenue" offset="9376367/60000s" start="2011482473/60000s" duration="297297/10000s" format="r1" tcFormat="NDF">
+              <marker start="2011482473/60000s" duration="1001/60000s" value="JOIN 18 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+            <asset-clip ref="r6" name="Q4 (4c) Why would you guarantee that?" offset="11160149/60000s" start="50467417/1500s" duration="167167/15000s" format="r1" tcFormat="NDF">
+              <marker start="50467417/1500s" duration="1001/60000s" value="Q4 (4c) Why would you guarantee that?" note="C0131.MP4 11:57.3" />
+              <marker start="672979307/20000s" duration="1001/250s" value="TEXT: After 45 days, you've seen it yourself." note="on 'the risk in the first 45 days'" />
+              <marker start="672899227/20000s" duration="1001/250s" value="TEXT: Why guarantee it?" note="on-screen question card" />
+              <marker start="1009349341/30000s" duration="1001/60000s" value="JOIN 19 · PUNCH IN 118%" note="Zoom 1.18, Position X +9 Y -194 (face at 1912,794). Every other clip is punched in so joins read as cuts." />
+            </asset-clip>
+            <asset-clip ref="r6" name="CLOSE. Estimates land inside of your dashboard… one step awa" offset="3942939/20000s" start="2035780747/60000s" duration="43043/6000s" format="r1" tcFormat="NDF">
+              <marker start="2035780747/60000s" duration="1001/60000s" value="CLOSE. Estimates land inside of your dashboard… one step away from the sale." note="C0131.MP4 16:42.1" />
+              <marker start="678717039/20000s" duration="1001/1000s" value="END CARD: See if your area's open, or talk to our team." note="on-screen text" />
+              <marker start="169648479/5000s" duration="1001/60000s" value="JOIN 20 · 100% (wide)" note="Wide clip between punch-ins." />
+            </asset-clip>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>

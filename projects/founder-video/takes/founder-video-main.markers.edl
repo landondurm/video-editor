@@ -1,0 +1,140 @@
+TITLE: Founder video — main markers
+FCM: NON-DROP FRAME
+
+001  001      V     C        01:00:00:00 01:00:00:01 01:00:00:00 01:00:00:01  
+ |C:ResolveColorBlue |M:01. Do you know where your last 10 estimates came from? |D:1
+
+002  001      V     C        01:00:02:24 01:00:02:25 01:00:02:24 01:00:02:25  
+ |C:ResolveColorBlue |M:02. Not leads, not leads, but estimates. |D:1
+
+003  001      V     C        01:00:02:25 01:00:02:26 01:00:02:25 01:00:02:26  
+ |C:ResolveColorGreen |M:JOIN 1 · PUNCH IN 118% |D:1
+
+004  001      V     C        01:00:05:09 01:00:05:10 01:00:05:09 01:00:05:10  
+ |C:ResolveColorBlue |M:03+04. Because if you don't know where your estimates are coming from… leaving a lot of money on the table. |D:1
+
+005  001      V     C        01:00:05:10 01:00:05:11 01:00:05:10 01:00:05:11  
+ |C:ResolveColorGreen |M:JOIN 2 · 100% (wide) |D:1
+
+006  001      V     C        01:00:22:46 01:00:22:47 01:00:22:46 01:00:22:47  
+ |C:ResolveColorBlue |M:05. A lead is a name and a phone number. |D:1
+
+007  001      V     C        01:00:22:47 01:00:22:48 01:00:22:47 01:00:22:48  
+ |C:ResolveColorGreen |M:JOIN 3 · PUNCH IN 118% |D:1
+
+008  001      V     C        01:00:24:56 01:00:24:57 01:00:24:56 01:00:24:57  
+ |C:ResolveColorBlue |M:06. An estimate is somebody that wants you out there to price the job… |D:1
+
+009  001      V     C        01:00:24:57 01:00:24:58 01:00:24:57 01:00:24:58  
+ |C:ResolveColorGreen |M:JOIN 4 · 100% (wide) |D:1
+
+010  001      V     C        01:00:30:29 01:00:30:30 01:00:30:29 01:00:30:30  
+ |C:ResolveColorBlue |M:07. So that's what we get you. Estimates, a set number every month, guaranteed. |D:1
+
+011  001      V     C        01:00:30:30 01:00:30:31 01:00:30:30 01:00:30:31  
+ |C:ResolveColorGreen |M:JOIN 5 · PUNCH IN 118% |D:1
+
+012  001      V     C        01:00:35:24 01:00:35:25 01:00:35:24 01:00:35:25  
+ |C:ResolveColorBlue |M:08. If we don't hit it in your first 45 days, you get back every dollar you paid us. [PICKUP — placeholder] |D:1
+
+013  001      V     C        01:00:35:25 01:00:35:26 01:00:35:25 01:00:35:26  
+ |C:ResolveColorRed |M:TEXT: [Guaranteed estimates every month — number by trade] |D:240
+
+014  001      V     C        01:00:35:26 01:00:35:27 01:00:35:26 01:00:35:27  
+ |C:ResolveColorPurple |M:PICKUP: line 8 — read is rushed (6.2 syl/s vs 4.3–4.6 around it); placeholder |D:60
+
+015  001      V     C        01:00:35:27 01:00:35:28 01:00:35:27 01:00:35:28  
+ |C:ResolveColorGreen |M:JOIN 6 · 100% (wide) |D:1
+
+016  001      V     C        01:00:39:39 01:00:39:40 01:00:39:39 01:00:39:40  
+ |C:ResolveColorBlue |M:09. You've got nothing to lose except another month of guessing. |D:1
+
+017  001      V     C        01:00:39:40 01:00:39:41 01:00:39:40 01:00:39:41  
+ |C:ResolveColorGreen |M:JOIN 7 · PUNCH IN 118% |D:1
+
+018  001      V     C        01:00:43:29 01:00:43:30 01:00:43:29 01:00:43:30  
+ |C:ResolveColorBlue |M:10. We've built businesses… when they can see their numbers. [PICKUP — placeholder] |D:1
+
+019  001      V     C        01:00:43:30 01:00:43:31 01:00:43:30 01:00:43:31  
+ |C:ResolveColorPurple |M:PICKUP: line 10 — false start removed + pause tightened; placeholder |D:60
+
+020  001      V     C        01:00:43:31 01:00:43:32 01:00:43:31 01:00:43:32  
+ |C:ResolveColorGreen |M:JOIN 8 · 100% (wide) |D:1
+
+021  001      V     C        01:00:44:22 01:00:44:23 01:00:44:22 01:00:44:23  
+ |C:ResolveColorGreen |M:JOIN 9 · PUNCH IN 118% |D:1
+
+022  001      V     C        01:00:52:20 01:00:52:21 01:00:52:20 01:00:52:21  
+ |C:ResolveColorBlue |M:11. Most contractors can't. We're here to change that. |D:1
+
+023  001      V     C        01:00:52:21 01:00:52:22 01:00:52:21 01:00:52:22  
+ |C:ResolveColorGreen |M:JOIN 10 · 100% (wide) |D:1
+
+024  001      V     C        01:00:54:16 01:00:54:17 01:00:54:16 01:00:54:17  
+ |C:ResolveColorGreen |M:JOIN 11 · PUNCH IN 118% |D:1
+
+025  001      V     C        01:00:55:49 01:00:55:50 01:00:55:49 01:00:55:50  
+ |C:ResolveColorBlue |M:Q1 (1a) What have you spent your career doing? |D:1
+
+026  001      V     C        01:00:55:50 01:00:55:51 01:00:55:50 01:00:55:51  
+ |C:ResolveColorGreen |M:JOIN 12 · 100% (wide) |D:1
+
+027  001      V     C        01:00:55:51 01:00:55:52 01:00:55:51 01:00:55:52  
+ |C:ResolveColorRed |M:TEXT: Who's behind this? |D:240
+
+028  001      V     C        01:01:08:54 01:01:08:55 01:01:08:54 01:01:08:55  
+ |C:ResolveColorBlue |M:Q2 (2a) So what did you build? |D:1
+
+029  001      V     C        01:01:08:55 01:01:08:56 01:01:08:55 01:01:08:56  
+ |C:ResolveColorGreen |M:JOIN 13 · PUNCH IN 118% |D:1
+
+030  001      V     C        01:01:08:56 01:01:08:57 01:01:08:56 01:01:08:57  
+ |C:ResolveColorRed |M:TEXT: What did we build? |D:240
+
+031  001      V     C        01:01:10:35 01:01:10:36 01:01:10:35 01:01:10:36  
+ |C:ResolveColorGreen |M:JOIN 14 · 100% (wide) |D:1
+
+032  001      V     C        01:01:16:32 01:01:16:33 01:01:16:32 01:01:16:33  
+ |C:ResolveColorRed |M:TEXT: Elevated Coatings — live client dashboard |D:240
+
+033  001      V     C        01:01:35:09 01:01:35:10 01:01:35:09 01:01:35:10  
+ |C:ResolveColorGreen |M:JOIN 15 · PUNCH IN 118% |D:1
+
+034  001      V     C        01:01:52:09 01:01:52:10 01:01:52:09 01:01:52:10  
+ |C:ResolveColorRed |M:TEXT: You own your accounts and your data. |D:240
+
+035  001      V     C        01:02:04:52 01:02:04:53 01:02:04:52 01:02:04:53  
+ |C:ResolveColorBlue |M:Q3 (3a) This seems cheap — what's in it for you guys? |D:1
+
+036  001      V     C        01:02:04:53 01:02:04:54 01:02:04:53 01:02:04:54  
+ |C:ResolveColorRed |M:TEXT: Why is it so cheap? What's in it for us? |D:240
+
+037  001      V     C        01:02:04:54 01:02:04:55 01:02:04:54 01:02:04:55  
+ |C:ResolveColorGreen |M:JOIN 16 · 100% (wide) |D:1
+
+038  001      V     C        01:02:25:01 01:02:25:02 01:02:25:01 01:02:25:02  
+ |C:ResolveColorGreen |M:JOIN 17 · PUNCH IN 118% |D:1
+
+039  001      V     C        01:02:36:07 01:02:36:08 01:02:36:07 01:02:36:08  
+ |C:ResolveColorGreen |M:JOIN 18 · 100% (wide) |D:1
+
+040  001      V     C        01:03:05:49 01:03:05:50 01:03:05:49 01:03:05:50  
+ |C:ResolveColorBlue |M:Q4 (4c) Why would you guarantee that? |D:1
+
+041  001      V     C        01:03:05:50 01:03:05:51 01:03:05:50 01:03:05:51  
+ |C:ResolveColorRed |M:TEXT: Why guarantee it? |D:240
+
+042  001      V     C        01:03:05:51 01:03:05:52 01:03:05:51 01:03:05:52  
+ |C:ResolveColorGreen |M:JOIN 19 · PUNCH IN 118% |D:1
+
+043  001      V     C        01:03:09:50 01:03:09:51 01:03:09:50 01:03:09:51  
+ |C:ResolveColorRed |M:TEXT: After 45 days, you've seen it yourself. |D:240
+
+044  001      V     C        01:03:16:57 01:03:16:58 01:03:16:57 01:03:16:58  
+ |C:ResolveColorBlue |M:CLOSE. Estimates land inside of your dashboard… one step away from the sale. |D:1
+
+045  001      V     C        01:03:16:58 01:03:16:59 01:03:16:58 01:03:16:59  
+ |C:ResolveColorGreen |M:JOIN 20 · 100% (wide) |D:1
+
+046  001      V     C        01:03:23:07 01:03:23:08 01:03:23:07 01:03:23:08  
+ |C:ResolveColorYellow |M:END CARD: See if your area's open, or talk to our team. |D:60

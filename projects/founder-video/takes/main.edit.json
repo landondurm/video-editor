@@ -1,0 +1,209 @@
+{
+  "name": "Founder video — main",
+  "output": "founder-video-main",
+  "approved": true,
+  "items": [
+    {
+      "line": 1
+    },
+    {
+      "line": 2
+    },
+    {
+      "line": 3,
+      "label": "03+04. Because if you don't know where your estimates are coming from… leaving a lot of money on the table."
+    },
+    {
+      "line": 4,
+      "label": "05. A lead is a name and a phone number."
+    },
+    {
+      "line": 5,
+      "label": "06. An estimate is somebody that wants you out there to price the job…"
+    },
+    {
+      "line": 6,
+      "label": "07. So that's what we get you. Estimates, a set number every month, guaranteed."
+    },
+    {
+      "line": 7,
+      "label": "08. If we don't hit it in your first 45 days, you get back every dollar you paid us. [PICKUP — placeholder]"
+    },
+    {
+      "line": 8,
+      "label": "09. You've got nothing to lose except another month of guessing."
+    },
+    {
+      "clip": "C0130",
+      "exact": true,
+      "from": 130.06,
+      "to": 130.94,
+      "said": "we've built",
+      "label": "10. We've built businesses… when they can see their numbers. [PICKUP — placeholder]",
+      "note": "Starts at his restart (after the 'We've built the business—' false start); pause before 'businesses' tightened to ~0.2 s"
+    },
+    {
+      "clip": "C0130",
+      "from": "2:11.70",
+      "to": "2:19.34",
+      "in_at": 131.62,
+      "label": "10b. …businesses across a lot of industries…",
+      "marker": null
+    },
+    {
+      "clip": "C0130",
+      "from": "2:20.10",
+      "to": "2:21.67",
+      "label": "11. Most contractors can't. We're here to change that.",
+      "note": "Brent's own 'Most contractors can't' (the 2:26.6 read is the producer feeding the line)"
+    },
+    {
+      "clip": "C0130",
+      "from": "2:28.05",
+      "to": "2:29.23",
+      "label": "11b. We're here to change that.",
+      "marker": null
+    },
+    {
+      "clip": "C0131",
+      "from": "0:13.0",
+      "to": "0:25.9",
+      "label": "Q1 (1a) What have you spent your career doing?"
+    },
+    {
+      "clip": "C0131",
+      "from": "3:16.1",
+      "to": "3:17.5",
+      "label": "Q2 (2a) So what did you build?"
+    },
+    {
+      "clip": "C0131",
+      "from": "3:23.16",
+      "to": "3:47.4",
+      "label": "Q2 (2a cont.) To create the most value…",
+      "marker": null
+    },
+    {
+      "clip": "C0131",
+      "from": "5:37.8",
+      "to": "6:07.0",
+      "label": "Q2 (2d) marketing agencies → see all the data",
+      "marker": null
+    },
+    {
+      "clip": "C0131",
+      "from": "7:09.30",
+      "to": "7:29.0",
+      "label": "Q3 (3a) This seems cheap — what's in it for you guys?"
+    },
+    {
+      "clip": "C0131",
+      "from": "7:35.2",
+      "to": "7:45.7",
+      "label": "Q3 (3b) raise the value across the industry",
+      "marker": null
+    },
+    {
+      "clip": "C0131",
+      "from": "9:57.1",
+      "to": "10:26.4",
+      "label": "Q3 (3e) customer first → more revenue",
+      "marker": null
+    },
+    {
+      "clip": "C0131",
+      "from": "11:57.3",
+      "to": "12:08.3",
+      "label": "Q4 (4c) Why would you guarantee that?"
+    },
+    {
+      "clip": "C0131",
+      "from": "16:42.0",
+      "to": "16:48.9",
+      "in_at": 1001.92,
+      "label": "CLOSE. Estimates land inside of your dashboard… one step away from the sale."
+    }
+  ],
+  "markers": [
+    {
+      "item": "08. If we don't hit it in your first 45 days, you get back every dollar you paid us. [PICKUP — placeholder]",
+      "offset": 0,
+      "duration": 4,
+      "text": "TEXT: [Guaranteed estimates every month — number by trade]",
+      "note": "placeholder; final wording set in Resolve"
+    },
+    {
+      "item": "08. If we don't hit it in your first 45 days, you get back every dollar you paid us. [PICKUP — placeholder]",
+      "offset": 0,
+      "duration": 1,
+      "color": "Purple",
+      "text": "PICKUP: line 8 — read is rushed (6.2 syl/s vs 4.3–4.6 around it); placeholder"
+    },
+    {
+      "item": "10. We've built businesses… when they can see their numbers. [PICKUP — placeholder]",
+      "offset": 0,
+      "duration": 1,
+      "color": "Purple",
+      "text": "PICKUP: line 10 — false start removed + pause tightened; placeholder"
+    },
+    {
+      "item": "Q2 (2a cont.) To create the most value…",
+      "at": "3:29.0",
+      "duration": 4,
+      "text": "TEXT: Elevated Coatings — live client dashboard",
+      "note": "on 'the asset is a dashboard'"
+    },
+    {
+      "item": "Q2 (2d) marketing agencies → see all the data",
+      "at": "5:54.8",
+      "duration": 4,
+      "text": "TEXT: You own your accounts and your data.",
+      "note": "on 'Imagine being able to see all of that data'"
+    },
+    {
+      "item": "Q4 (4c) Why would you guarantee that?",
+      "at": "12:01.2",
+      "duration": 4,
+      "text": "TEXT: After 45 days, you've seen it yourself.",
+      "note": "on 'the risk in the first 45 days'"
+    },
+    {
+      "at_end": true,
+      "duration": 1,
+      "color": "Yellow",
+      "text": "END CARD: See if your area's open, or talk to our team."
+    },
+    {
+      "item": "Q1 (1a) What have you spent your career doing?",
+      "offset": 0,
+      "duration": 4,
+      "text": "TEXT: Who's behind this?",
+      "note": "on-screen question card"
+    },
+    {
+      "item": "Q2 (2a) So what did you build?",
+      "offset": 0,
+      "duration": 4,
+      "text": "TEXT: What did we build?",
+      "note": "on-screen question card"
+    },
+    {
+      "item": "Q3 (3a) This seems cheap — what's in it for you guys?",
+      "offset": 0,
+      "duration": 4,
+      "text": "TEXT: Why is it so cheap? What's in it for us?",
+      "note": "on-screen question card"
+    },
+    {
+      "item": "Q4 (4c) Why would you guarantee that?",
+      "offset": 0,
+      "duration": 4,
+      "text": "TEXT: Why guarantee it?",
+      "note": "on-screen question card"
+    }
+  ],
+  "join_markers": {
+    "punch_in": 1.18,
+    "color": "Green"
+  }
+}

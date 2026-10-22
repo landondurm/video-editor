@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE fcpxml>
+
+<fcpxml version="1.9">
+  <resources>
+    <format id="r1" name="FFVideoFormat2160p5994" frameDuration="1001/60000s" width="3840" height="2160" />
+    <asset id="r2" name="C0131" start="493916423/15000s" duration="60779719/60000s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0131.MP4" />
+    </asset>
+    <asset id="r3" name="C0130" start="490082593/15000s" duration="51051/200s" hasVideo="1" format="r1" hasAudio="1" audioSources="1" audioChannels="2" audioRate="48000">
+      <media-rep kind="original-media" src="file:///Users/lanceengelman/Claude%20Code/content/video-editor/projects/founder-video/raw/C0130.MP4" />
+    </asset>
+  </resources>
+  <library>
+    <event name="founder-video">
+      <project name="Founder video — short-form selects">
+        <sequence format="r1" duration="157157/2000s" tcStart="0s" tcFormat="NDF" audioLayout="stereo" audioRate="48k">
+          <spine>
+            <asset-clip ref="r2" name="SELECT · DoorDash analogy" offset="0s" start="1983480499/60000s" duration="527527/15000s" format="r1" tcFormat="NDF">
+              <marker start="1983480499/60000s" duration="1001/60000s" value="SELECT · DoorDash analogy" note="C0131.MP4 2:10.3" />
+            </asset-clip>
+            <gap name="Gap" offset="527527/15000s" duration="1001/1000s" start="3600s" />
+            <asset-clip ref="r2" name="SELECT · Levers / backhoe" offset="271271/7500s" start="167067901/5000s" duration="2025023/60000s" format="r1" tcFormat="NDF">
+              <marker start="167067901/5000s" duration="1001/60000s" value="SELECT · Levers / backhoe" note="C0131.MP4 8:05.9" />
+            </asset-clip>
+            <gap name="Gap" offset="1398397/20000s" duration="1001/1000s" start="3600s" />
+            <asset-clip ref="r3" name="SELECT · Unfortunately for contractors… That's why we built " offset="1418417/20000s" start="986444459/30000s" duration="1001/200s" format="r1" tcFormat="NDF">
+              <marker start="986444459/30000s" duration="1001/60000s" value="SELECT · Unfortunately for contractors… That's why we built Xtimates." note="C0130.MP4 3:29.3" />
+            </asset-clip>
+            <gap name="Gap" offset="1518517/20000s" duration="1001/1000s" start="3600s" />
+            <asset-clip ref="r2" name="SELECT · Hey, this isn't for everybody." offset="1538537/20000s" start="673730057/20000s" duration="33033/20000s" format="r1" tcFormat="NDF">
+              <marker start="673730057/20000s" duration="1001/60000s" value="SELECT · Hey, this isn't for everybody." note="C0131.MP4 12:38.9" />
+            </asset-clip>
+          </spine>
+        </sequence>
+      </project>
+    </event>
+  </library>
+</fcpxml>
