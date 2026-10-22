@@ -291,7 +291,10 @@ def describe(line, clip, ci, toks, c):
         if not 0 <= nb_i < len(words):
             continue
         nb = words[nb_i]
-        gap = edge_w["start"] - nb["end"] if side == "before" else nb["start"] - edge_w["end"]
+        nb_start, nb_end = nb["start"], nb["end"]
+        if nb_end - nb_start > LONG_SPAN:  # long-span neighbour: its edge is fake (see pad_span)
+            nb_start, nb_end = nb_end - 0.5, nb_start + 0.5
+        gap = edge_w["start"] - nb_end if side == "before" else nb_start - edge_w["end"]
         nb_toks, nb_partial = tokens_of(nb["w"])
         edge_toks, _ = tokens_of(edge_w["w"])
         touching = edge_toks[0] if side == "before" else edge_toks[-1] if edge_toks else None
@@ -308,12 +311,7 @@ def describe(line, clip, ci, toks, c):
         add("low_conf", f"{len(low)} low-confidence word(s) (mumbled?): {', '.join(low[:4])}", len(low))
 
     penalty = round(sum(WEIGHTS[k] * v for k, v in counts.items()), 2)
-    # in/out: a little air, never reaching into the neighbouring words
-    prev_end = words[wi0 - 1]["end"] if wi0 > 0 else 0.0
-    next_start = words[wi1 + 1]["start"] if wi1 + 1 < len(words) else clip.get("duration", words[wi1]["end"] + POST_ROLL)
-    t_in = max(span_words[0]["start"] - PRE_ROLL, (prev_end + span_words[0]["start"]) / 2, 0.0)
-    t_out = min(span_words[-1]["end"] + POST_ROLL, (span_words[-1]["end"] + next_start) / 2,
-                clip.get("duration") or 1e9)
+    t_in, t_out = pad_span(words, wi0, wi1, clip.get("duration"))
     return {
         "clip": clip["clip"], "path": clip.get("path"), "clip_index": ci,
         "said": " ".join(w["w"] for w in span_words),
@@ -323,6 +321,44 @@ def describe(line, clip, ci, toks, c):
         "penalty": penalty, "counts": {k: v for k, v in counts.items() if v},
         "issues": issues,
     }
+
+
+def pad_span(words, wi0, wi1, duration=None):
+    """In/out for words[wi0..wi1]: a little air, never reaching into the neighbouring words."""
+    first, last = words[wi0], words[wi1]
+    prev_end = words[wi0 - 1]["end"] if wi0 > 0 else 0.0
+    next_start = words[wi1 + 1]["start"] if wi1 + 1 < len(words) else (duration or last["end"] + POST_ROLL)
+    # A WhisperX long-span neighbour ("That's" 2.2 s) has a fake edge: the real word sits near its
+    # far end (measured on this job: the producer's "That's good" started 2 s after Whisper said).
+    # Trusting it clamps the cut onto our own word's decay, so only trust its last half-second.
+    if wi0 > 0 and prev_end - words[wi0 - 1]["start"] > LONG_SPAN:
+        prev_end = words[wi0 - 1]["start"] + 0.5
+    if wi1 + 1 < len(words) and words[wi1 + 1]["end"] - next_start > LONG_SPAN:
+        next_start = words[wi1 + 1]["end"] - 0.5
+    t_in = max(first["start"] - PRE_ROLL, (prev_end + first["start"]) / 2, 0.0)
+    t_out = min(last["end"] + POST_ROLL, (last["end"] + next_start) / 2, duration or 1e9)
+    return t_in, t_out
+
+
+def inspect_span(words, wi0, wi1):
+    """Listen-for flags inside a hand-timed take (no script to align against)."""
+    issues = []
+    span = words[wi0:wi1 + 1]
+    for w in span:
+        t, partial = tokens_of(w["w"])
+        if t and t[0] in HARD_FILLERS:
+            issues.append(f"filler {w['w']!r} @ {mmss(w['start'])}")
+        if partial:
+            issues.append(f"cut-off word {w['w']!r} @ {mmss(w['start'])}")
+        if w["end"] - w["start"] > LONG_SPAN:
+            issues.append(f"{w['w']!r} stretches {w['end'] - w['start']:.1f}s @ {mmss(w['start'])} (possible hidden repeat/restart)")
+    for a, b in zip(span, span[1:]):
+        ta, tb = tokens_of(a["w"])[0], tokens_of(b["w"])[0]
+        if ta and tb and ta[-1] == tb[0] and ta[-1] not in {"that", "had"}:
+            issues.append(f"repeated word {a['w']!r} {b['w']!r} @ {mmss(a['start'])}")
+        if b["start"] - a["end"] > GAP_FLAG:
+            issues.append(f"{b['start'] - a['end']:.1f}s pause before {b['w']!r} @ {mmss(b['start'])}")
+    return issues
 
 
 def _is_repeat(wj, toks, ops):
@@ -552,37 +588,136 @@ def rt(fr):
 
 
 # ── build ────────────────────────────────────────────────────────────────────
+def parse_t(v):
+    """'m:ss.s' or seconds → seconds."""
+    if isinstance(v, (int, float)):
+        return float(v)
+    parts = [float(x) for x in str(v).split(":")]
+    t = 0.0
+    for x in parts:
+        t = t * 60 + x
+    return t
+
+
+def load_words(job_dir):
+    with open(os.path.join(job_dir, "transcript", "words.json"), encoding="utf-8") as f:
+        return {c["clip"]: c for c in json.load(f)["clips"]}
+
+
+def resolve_items(job_dir, plan, spec):
+    """Spec items → uniform {label, clip, path, in, out, first_word, marker, note, issues}."""
+    clips = load_words(job_dir)
+    lines = {L["n"]: L for L in plan["lines"]} if plan else {}
+    out = []
+    for it in spec["items"]:
+        if "line" in it:
+            L = lines.get(it["line"])
+            if L is None or L["pick"] is None:
+                sys.exit(f"spec item line {it['line']}: no such line, or it has no pick")
+            c = L["candidates"][L["pick"]]
+            label = it.get("label", f"{L['n']:02d}. {L['text']}")
+            c_in = parse_t(it["in_at"]) if "in_at" in it else c["in"]
+            c_out = parse_t(it["out_at"]) if "out_at" in it else c["out"]
+            out.append({"label": label, "clip": c["clip"], "path": c["path"], "in": c_in, "out": c_out,
+                        "first_word": c["first_word"], "said": c["said"], "issues": c["issues"],
+                        "marker": it.get("marker", label), "note": f"{c['clip']} @ {mmss(c['first_word'])} · {L['why']}"})
+            continue
+        clip = it["clip"] if it["clip"].lower().endswith((".mp4", ".mov", ".mxf", ".mkv", ".m4v")) else it["clip"] + ".MP4"
+        if clip not in clips:
+            sys.exit(f"spec item {it.get('label')!r}: {clip} is not in the transcript")
+        ws = clips[clip]["words"]
+        t0, t1 = parse_t(it["from"]), parse_t(it["to"])
+        if it.get("exact"):
+            # measured cut points used verbatim (e.g. a restart Whisper merged into one word)
+            label = it.get("label") or f"{clip} {it['from']}"
+            out.append({"label": label, "clip": clip, "path": clips[clip].get("path"), "in": t0, "out": t1,
+                        "first_word": t0, "said": it.get("said", ""), "issues": [],
+                        "marker": it.get("marker", label), "note": it.get("note", f"{clip} {mmss(t0)} (exact cut)")})
+            continue
+        # hand-picked times land mid-word: keep every word that STARTS inside the range, so a
+        # sentence's last word is never clipped just because it ends a few frames after "to"
+        idx = [k for k, w in enumerate(ws) if t0 - 0.15 <= w["start"] <= t1]
+        if not idx:
+            sys.exit(f"spec item {it.get('label')!r}: no words between {it['from']} and {it['to']} in {clip}")
+        wi0, wi1 = idx[0], idx[-1]
+        t_in, t_out = pad_span(ws, wi0, wi1, clips[clip].get("duration"))
+        t_in = parse_t(it["in_at"]) if "in_at" in it else t_in      # measured overrides
+        t_out = parse_t(it["out_at"]) if "out_at" in it else t_out
+        label = it.get("label") or f"{clip} {it['from']}"
+        out.append({"label": label, "clip": clip, "path": clips[clip].get("path"), "in": round(t_in, 3),
+                    "out": round(t_out, 3), "first_word": ws[wi0]["start"],
+                    "said": " ".join(w["w"] for w in ws[wi0:wi1 + 1]), "issues": inspect_span(ws, wi0, wi1),
+                    "marker": it.get("marker", label), "note": it.get("note", f"{clip} {mmss(ws[wi0]['start'])}")})
+    return out
+
+
+def find_media(job_dir, item):
+    p = item["path"]
+    if not p or not os.path.exists(p):
+        alt = os.path.join(job_dir, "raw", item["clip"])
+        if not os.path.exists(alt):
+            sys.exit(f"media for {item['clip']} not found ({item['path']})")
+        p = alt
+    return os.path.abspath(p)
+
+
+def speech_db(path, t0, t1):
+    """Speech loudness (louder half of 20 ms frames) between t0 and t1 — for join level checks."""
+    try:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{max(t0, 0):.3f}", "-t", f"{max(t1 - t0, 0.05):.3f}",
+                              "-i", path, "-map", "0:a:0", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    import array, math
+    a = array.array("h"); a.frombytes(raw[: len(raw) // 2 * 2])
+    fr = sorted(sum(x * x for x in a[k:k + 320]) / 320 for k in range(0, len(a) - 320, 320))
+    if not fr:
+        return None
+    top = fr[len(fr) // 2:]
+    return 10 * math.log10(sum(top) / len(top) / 32768 ** 2 + 1e-12)
+
+
 def cmd_build(args):
     job_dir = os.path.abspath(args.job)
     plan, path = load_plan(job_dir)
-    if args.approved and not plan.get("approved"):
-        plan["approved"] = True
-        save_plan(plan, path)
-        write_report(job_dir, plan)
-    if not plan.get("approved"):
-        sys.exit("plan not approved — review takes/takes-plan.md, then re-run with --approved")
-    missing = [L for L in plan["lines"] if L["pick"] is None]
-    if missing and not args.skip_missing:
-        sys.exit("lines with no read: " + ", ".join(str(L["n"]) for L in missing) +
-                 " — fix the script/takes or pass --skip-missing")
+    spec, spec_path = None, None
+    if args.edit:
+        spec_path = os.path.abspath(args.edit)
+        with open(spec_path, encoding="utf-8") as f:
+            spec = json.load(f)
 
-    picks = [(L, L["candidates"][L["pick"]]) for L in plan["lines"] if L["pick"] is not None]
+    if not args.dry_run:
+        if args.approved:
+            if not plan.get("approved"):
+                plan["approved"] = True
+                save_plan(plan, path)
+                write_report(job_dir, plan)
+            if spec is not None and not spec.get("approved"):
+                spec["approved"] = True
+                with open(spec_path, "w", encoding="utf-8") as f:
+                    json.dump(spec, f, indent=2, ensure_ascii=False)
+        if not plan.get("approved") or (spec is not None and not spec.get("approved")):
+            sys.exit("not approved — review the picks (build --dry-run shows them), then re-run with --approved")
+
+    if spec is None:
+        missing = [L for L in plan["lines"] if L["pick"] is None]
+        if missing and not args.skip_missing:
+            sys.exit("lines with no read: " + ", ".join(str(L["n"]) for L in missing) +
+                     " — fix the script/takes or pass --skip-missing")
+        spec = {"items": [{"line": L["n"]} for L in plan["lines"] if L["pick"] is not None]}
+    items = resolve_items(job_dir, plan, spec)
+
     media = {}
-    for _, c in picks:
-        p = c["path"]
-        if not p or not os.path.exists(p):
-            alt = os.path.join(job_dir, "raw", c["clip"])
-            if os.path.exists(alt):
-                p = c["path"] = alt
-            else:
-                sys.exit(f"media for {c['clip']} not found ({c['path']})")
-        if p not in media:
-            media[p] = probe(p)
+    for it in items:
+        it["path"] = find_media(job_dir, it)
+        if it["path"] not in media:
+            media[it["path"]] = probe(it["path"])
 
     warnings = []
-    rates = [media[c["path"]]["fps"] for _, c in picks]
+    rates = [media[it["path"]]["fps"] for it in items]
     fps = Fraction(args.fps).limit_denominator(1001) if args.fps else max(set(rates), key=rates.count)
-    first = media[picks[0][1]["path"]]
+    first = media[items[0]["path"]]
     width, height = (args.width or first["width"]), (args.height or first["height"])
     if len(set(rates)) > 1:
         warnings.append(f"takes have mixed frame rates ({', '.join(sorted({str(float(r)) for r in rates}))}); "
@@ -592,38 +727,167 @@ def cmd_build(args):
             warnings.append(f"{os.path.basename(p)} looks variable-frame-rate (phone footage). If clips land a "
                             f"few frames early/late in Resolve, rebuild with --fps set to the rate Resolve shows "
                             f"for the clip (Clip Attributes / Media Pool 'FPS' column).")
-    fd = 1 / fps  # timeline frame duration
 
-    name = args.name or f"{plan['job']} — script assembly"
-    out_dir = os.path.join(job_dir, "takes")
-    base = os.path.join(out_dir, plan["job"])
+    name = args.name or spec.get("name") or f"{plan['job']} — script assembly"
+    stem = spec.get("output") or plan["job"]
+    base = os.path.join(job_dir, "takes", stem)
+    gap = round(float(spec.get("gap", 0)) * fps)
 
-    # timeline layout: every pick butt-joined, in script order, on the timeline frame grid
+    # timeline layout on the timeline frame grid; optional gaps between items (selects reels)
     events, rec = [], 0
-    for L, c in picks:
-        m = media[c["path"]]
+    for k, it in enumerate(items):
+        if k and gap:
+            events.append({"gap": True, "rec": rec, "dur": gap}); rec += gap
+        m = media[it["path"]]
         cfps = m["fps"]
-        src_in = int(c["in"] * cfps)                       # floor → keep the pre-roll
-        src_out = -int(-c["out"] * cfps)                   # ceil  → keep the tail
-        src_out = min(src_out, int(m["duration"] * cfps))
+        src_in = int(it["in"] * cfps)                      # floor → keep the pre-roll
+        src_out = min(-int(-it["out"] * cfps), int(m["duration"] * cfps))  # ceil → keep the tail
         dur_tl = max(1, round((src_out - src_in) / cfps * fps))
-        events.append({"L": L, "c": c, "m": m, "src_in": src_in, "src_out": src_out, "rec": rec, "dur": dur_tl})
+        events.append({"it": it, "m": m, "src_in": src_in, "src_out": src_out, "rec": rec, "dur": dur_tl, "extra": []})
         rec += dur_tl
 
+    # extra markers (on-screen text, end card): anchored to a source time inside an item, or the end
+    clips_ev = [e for e in events if not e.get("gap")]
+    for mk in spec.get("markers", []):
+        if mk.get("at_end"):
+            e = clips_ev[-1]
+            d = float(mk.get("duration", 1))
+            t_src = max(e["src_in"] / e["m"]["fps"], e["src_out"] / e["m"]["fps"] - d)
+        else:
+            e = next((x for x in clips_ev if x["it"]["label"] == mk["item"]), None)
+            if e is None:
+                sys.exit(f"marker {mk['text']!r}: no item labelled {mk['item']!r}")
+            t_src = parse_t(mk["at"]) if "at" in mk else e["src_in"] / e["m"]["fps"] + float(mk.get("offset", 0))
+            lo, hi = float(e["src_in"] / e["m"]["fps"]), float(e["src_out"] / e["m"]["fps"])
+            t_src = min(max(t_src, lo), hi) if lo - 1e-6 <= t_src <= hi + 1e-6 else t_src
+            if not lo <= t_src <= hi:
+                sys.exit(f"marker {mk['text']!r} at {mmss(t_src)} is outside item {mk['item']!r} ({mmss(lo)}–{mmss(hi)})")
+        e["extra"].append({"t_src": t_src, "text": mk["text"], "dur": float(mk.get("duration", 1)),
+                           "color": mk.get("color", "Red"), "note": mk.get("note", "")})
+
+    jm = spec.get("join_markers")
+    if jm:
+        add_join_markers(clips_ev, jm, fps, width, height, warnings)
+    # Resolve keeps ONE marker per timeline frame (a second one on the same frame is lost on
+    # import), so nudge any collision forward a frame at a time, staying inside the clip.
+    for e in clips_ev:
+        cf = e["m"]["fps"]
+        taken = {0} if e["it"].get("marker") else set()
+        for x in sorted(e["extra"], key=lambda x: x["t_src"]):
+            f = round((x["t_src"] - e["src_in"] / cf) * fps)
+            while f in taken and f < e["dur"] - 1:
+                f += 1
+            taken.add(f)
+            x["t_src"] = e["src_in"] / cf + f / float(fps)
+
+    report_layout(events, fps, width, height, name, warnings, args.dry_run)
+    if args.dry_run:
+        print("\n(dry run: nothing written)")
+        return
     write_fcpxml(f"{base}.fcpxml", name, plan["job"], events, fps, width, height, media)
     write_edl(f"{base}.edl", name, events, fps)
     write_marker_edl(f"{base}.markers.edl", name, events, fps)
+    print(f"\n→ {base}.fcpxml   (import this: File ▸ Import ▸ Timeline…)")
+    print(f"→ {base}.edl      (fallback; then Timeline ▸ Import ▸ Timeline Markers from EDL ▸ {stem}.markers.edl)")
 
-    total = rec / fps
-    print(f"✓ {len(events)} lines · {int(total // 60)}:{float(total) % 60:04.1f} · "
-          f"{float(fps):.3f} fps · {width}×{height}")
-    for e in events:
-        print(f"  {e['L']['n']:>2}. {frames_to_tc(e['rec'] + 3600 * round(fps), fps)}  {e['c']['clip']} "
-              f"{mmss(e['src_in'] / e['m']['fps'])}–{mmss(e['src_out'] / e['m']['fps'])}  {e['L']['text'][:50]}")
+
+def face_center(path, t, width, height):
+    """Face centre (x, y) in source pixels at time t, or None. Needs OpenCV (uv run --with opencv-python-headless)."""
+    try:
+        import cv2, numpy as np
+    except ImportError:
+        return None
+    model = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "assets", "models", "face_detection_yunet_2023mar.onnx")
+    w = 1920; h = round(height * w / width)
+    try:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", path, "-frames:v", "1",
+                              "-vf", f"scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
+                             capture_output=True, check=True, stdin=subprocess.DEVNULL).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    img = np.frombuffer(raw, np.uint8).reshape(h, w, 3)
+    det = cv2.FaceDetectorYN_create(model, "", (w, h), score_threshold=0.6)
+    _, faces = det.detect(img)
+    if faces is None or not len(faces):
+        return None
+    x, y, fw, fh = max(faces, key=lambda f: f[2] * f[3])[:4]
+    k = width / w
+    return (x + fw / 2) * k, (y + fh / 2) * k
+
+
+def add_join_markers(clips_ev, jm, fps, width, height, warnings):
+    """A marker on the first frame of every clip after the first. Alternate clips get a punch-in note
+    with Resolve Inspector values that centre the face (clamped so no frame edge shows)."""
+    zoom = float(jm.get("punch_in", 1.18))
+    no_face = 0
+    for k, e in enumerate(clips_ev[1:], 2):
+        cf = e["m"]["fps"]
+        t0 = e["src_in"] / cf
+        if k % 2 == 0:
+            fc = face_center(e["it"]["path"], (e["src_in"] + e["src_out"]) / 2 / cf, e["m"]["width"], e["m"]["height"])
+            if fc:
+                dx = max(-(zoom - 1) * width / 2, min((zoom - 1) * width / 2, (width / 2 - fc[0]) * zoom))
+                dy = max(-(zoom - 1) * height / 2, min((zoom - 1) * height / 2, (fc[1] - height / 2) * zoom))
+                how = f"Zoom {zoom:.2f}, Position X {dx:+.0f} Y {dy:+.0f} (face at {fc[0]:.0f},{fc[1]:.0f})"
+            else:
+                no_face += 1
+                how = f"Zoom {zoom:.2f}, centre on Brent's face (face not measured)"
+            text, note = f"JOIN {k - 1} · PUNCH IN {zoom * 100:.0f}%", f"{how}. Every other clip is punched in so joins read as cuts."
+        else:
+            text, note = f"JOIN {k - 1} · 100% (wide)", "Wide clip between punch-ins."
+        e["extra"].append({"t_src": t0, "text": text, "dur": 1 / float(fps), "color": jm.get("color", "Green"), "note": note})
+    if no_face:
+        warnings.append(f"{no_face} punch-in marker(s) without a measured face position "
+                        f"(run with: uv run --with opencv-python-headless workflows/script-takes.py …)")
+
+
+def rec_tc(frames, fps):
+    return frames_to_tc(frames + 3600 * round(fps), fps)
+
+
+def report_layout(events, fps, width, height, name, warnings, joins):
+    total = events[-1]["rec"] + events[-1]["dur"]
+    secs = float(total / fps)
+    clips_ev = [e for e in events if not e.get("gap")]
+    print(f"{name}: {len(clips_ev)} clips · {int(secs // 60)}:{secs % 60:04.1f} · {float(fps):.3f} fps · {width}×{height}")
+    for k, e in enumerate(events):
+        if e.get("gap"):
+            print(f"      {rec_tc(e['rec'], fps)}  — gap {float(e['dur'] / fps):.1f}s —")
+            continue
+        it, cf = e["it"], e["m"]["fps"]
+        print(f"  {rec_tc(e['rec'], fps)}  {it['clip']} {mmss(e['src_in'] / cf)}–{mmss(e['src_out'] / cf)} "
+              f"({float(e['dur'] / fps):.1f}s)  {it['label'][:70]}")
+        for x in e["extra"]:
+            at = e["rec"] + round((x["t_src"] - e["src_in"] / cf) * fps)
+            print(f"        ◆ marker {rec_tc(at, fps)} ({x['dur']:.0f}s): {x['text']}"
+                  + (f"  — {x['note']}" if x["text"].startswith("JOIN") and "PUNCH" in x["text"] else ""))
+        for i in it["issues"]:
+            print(f"        ⏸ {i}")
+    if joins:
+        print("\nJoins (listen to each):")
+        prev = None
+        for e in events:
+            if e.get("gap"):
+                prev = None
+                continue
+            if prev is not None:
+                a, b = prev, e
+                af, bf = a["m"]["fps"], b["m"]["fps"]
+                a_out, b_in = a["src_out"] / af, b["src_in"] / bf
+                cont = a["it"]["clip"] == b["it"]["clip"] and abs(a_out - b_in) < 0.05
+                la = speech_db(a["it"]["path"], max(a["src_in"] / af, a_out - 1.5), a_out)
+                lb = speech_db(b["it"]["path"], b_in, min(b["src_out"] / bf, b_in + 1.5))
+                lvl = f"level {la:.1f} → {lb:.1f} dB" if la is not None and lb is not None else "level n/a"
+                diff = f"  ⚠ {abs(la - lb):.1f} dB jump" if la is not None and lb is not None and abs(la - lb) >= 2 else ""
+                kind = "continuous (same take)" if cont else (
+                    f"same clip, {b_in - a_out:+.1f}s jump" if a["it"]["clip"] == b["it"]["clip"] else "different take")
+                tail = " ".join(a["it"]["said"].split()[-3:])
+                head = " ".join(b["it"]["said"].split()[:3])
+                print(f"  {rec_tc(b['rec'], fps)}  “…{tail}” → “{head}…”  [{a['it']['clip']}→{b['it']['clip']}, {kind}; {lvl}{diff}]")
+            prev = e
     for w in warnings:
         print(f"⚠ {w}")
-    print(f"\n→ {base}.fcpxml   (import this: File ▸ Import ▸ Timeline…)")
-    print(f"→ {base}.edl      (fallback; then Timeline ▸ Import ▸ Timeline Markers from EDL ▸ {plan['job']}.markers.edl)")
 
 
 def fcp_format_name(w, h, fps):
@@ -666,22 +930,30 @@ def write_fcpxml(path, name, job, events, fps, width, height, media):
     lib = ET.SubElement(root, "library")
     ev = ET.SubElement(lib, "event", name=job)
     proj = ET.SubElement(ev, "project", name=name)
-    total = sum(e["dur"] for e in events)
-    seq = ET.SubElement(proj, "sequence", format=seq_fmt, duration=rt(total / fps), tcStart="0s",
+    total = events[-1]["rec"] + events[-1]["dur"]
+    seq = ET.SubElement(proj, "sequence", format=seq_fmt, duration=rt(Fraction(total) / fps), tcStart="0s",
                         tcFormat="NDF", audioLayout="stereo", audioRate="48k")
     spine = ET.SubElement(seq, "spine")
     for e in events:
-        aid, a_start = assets[e["c"]["path"]]
+        if e.get("gap"):
+            ET.SubElement(spine, "gap", name="Gap", offset=rt(Fraction(e["rec"]) / fps),
+                          duration=rt(Fraction(e["dur"]) / fps), start="3600s")
+            continue
+        it = e["it"]
+        aid, a_start = assets[it["path"]]
         cfps = e["m"]["fps"]
         clip_start = a_start + Fraction(e["src_in"]) / cfps
-        ac = ET.SubElement(spine, "asset-clip", ref=aid, name=f"{e['L']['n']:02d} {e['c']['clip']}",
+        ac = ET.SubElement(spine, "asset-clip", ref=aid, name=f"{it['label'][:60]}",
                            offset=rt(Fraction(e["rec"]) / fps), start=rt(clip_start),
                            duration=rt(Fraction(e["dur"]) / fps), format=fmt(cfps, e["m"]["width"], e["m"]["height"]),
                            tcFormat="NDF")
-        # marker time is in the clip's own (source) time: first frame of the line
-        ET.SubElement(ac, "marker", start=rt(clip_start), duration=rt(1 / fps),
-                      value=f"{e['L']['n']:02d}. {e['L']['text']}",
-                      note=f"{e['c']['clip']} @ {mmss(e['c']['first_word'])} · {e['L']['why']}")
+        # marker times are in the clip's own (source) time
+        if it.get("marker"):
+            ET.SubElement(ac, "marker", start=rt(clip_start), duration=rt(1 / fps), value=it["marker"], note=it["note"])
+        for x in e["extra"]:
+            t = a_start + Fraction(round(x["t_src"] * cfps)) / cfps
+            ET.SubElement(ac, "marker", start=rt(t), duration=rt(Fraction(round(x["dur"] * fps)) / fps),
+                          value=x["text"], note=x["note"] or "on-screen text")
     ET.indent(root)
     body = ET.tostring(root, encoding="unicode")
     with open(path, "w", encoding="utf-8") as f:
@@ -696,17 +968,21 @@ def write_edl(path, name, events, fps):
     base = round(fps)
     rec0 = 3600 * base  # 01:00:00:00
     lines = [f"TITLE: {name}", "FCM: NON-DROP FRAME", ""]
-    for k, e in enumerate(events, 1):
-        m = e["m"]
+    k = 0
+    for e in events:
+        if e.get("gap"):
+            continue
+        k += 1
+        m, it = e["m"], e["it"]
         s0 = tc_to_frames(m["timecode"], m["fps"])
         # EDL is single-rate: source TC is counted at the timeline rate
         si = s0 + round(e["src_in"] / m["fps"] * fps)
         so = si + e["dur"]
-        lines.append(f"{k:03d}  {_reel(e['c']['clip']):<8} AA/V  C        "
+        lines.append(f"{k:03d}  {_reel(it['clip']):<8} AA/V  C        "
                      f"{frames_to_tc(si, fps)} {frames_to_tc(so, fps)} "
                      f"{frames_to_tc(rec0 + e['rec'], fps)} {frames_to_tc(rec0 + e['rec'] + e['dur'], fps)}")
-        lines.append(f"* FROM CLIP NAME: {e['c']['clip']}")
-        lines.append(f"* LINE {e['L']['n']:02d}: {e['L']['text']}")
+        lines.append(f"* FROM CLIP NAME: {it['clip']}")
+        lines.append(f"* {it['label']}")
         lines.append("")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -716,13 +992,22 @@ def write_marker_edl(path, name, events, fps):
     """Resolve's own marker-EDL shape (what it exports from Timeline ▸ Export ▸ Timeline Markers to EDL)."""
     base = round(fps)
     rec0 = 3600 * base
+    rows = []
+    for e in events:
+        if e.get("gap"):
+            continue
+        cf = e["m"]["fps"]
+        if e["it"].get("marker"):
+            rows.append((rec0 + e["rec"], "Blue", e["it"]["marker"], 1))
+        for x in e["extra"]:
+            at = rec0 + e["rec"] + round((x["t_src"] - e["src_in"] / cf) * fps)
+            rows.append((at, x["color"], x["text"], max(1, round(x["dur"] * fps))))
     lines = [f"TITLE: {name} markers", "FCM: NON-DROP FRAME", ""]
-    for k, e in enumerate(events, 1):
-        t = rec0 + e["rec"]
-        label = f"{e['L']['n']:02d}. {e['L']['text']}".replace("|", "/")
+    for k, (t, color, text, d) in enumerate(sorted(rows), 1):
+        label = text.replace("|", "/")
         lines.append(f"{k:03d}  001      V     C        {frames_to_tc(t, fps)} {frames_to_tc(t + 1, fps)} "
                      f"{frames_to_tc(t, fps)} {frames_to_tc(t + 1, fps)}  ")
-        lines.append(f" |C:ResolveColorBlue |M:{label} |D:1")
+        lines.append(f" |C:ResolveColor{color} |M:{label} |D:{d}")
         lines.append("")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -743,6 +1028,8 @@ def main():
     b.add_argument("--width", type=int); b.add_argument("--height", type=int)
     b.add_argument("--name", help="timeline name in Resolve")
     b.add_argument("--skip-missing", action="store_true", help="build without lines that were never said")
+    b.add_argument("--edit", help="edit spec JSON: script lines + hand-timed takes + extra markers (see script-takes.md)")
+    b.add_argument("--dry-run", action="store_true", help="print layout, runtime and joins; write nothing, no approval needed")
     s = sub.add_parser("show", help="reprint the current picks")
     s.add_argument("job")
     a = ap.parse_args()
