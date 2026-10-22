@@ -1,0 +1,14 @@
+{
+  "auphonic_source": "projects/founder-video/v2/audio/auphonic-output-round5.mp4",
+  "made_from": "projects/founder-video/v2/founder-video-v2.preview.mp4 (round 5)",
+  "method": "straight trim: one constant offset, no drift (all 21 pieces measured at the same offset)",
+  "offset_samples": 309666,
+  "head_padding_s": 6.451375,
+  "length_samples": 12365153,
+  "sample_rate": 48000,
+  "bit_depth": 24,
+  "sync_check": {
+    "windows": 128,
+    "max_lag_samples": 0
+  }
+}

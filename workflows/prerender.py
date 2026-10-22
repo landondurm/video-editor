@@ -1,0 +1,950 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["opencv-python-headless", "numpy", "pillow", "scipy"]
+# ///
+"""
+prerender.py — bake framing, a slow push-in, a grade and loudness into every piece of a cut, so
+the editing app (free Resolve) only has to lay finished clips end to end.
+
+Input: a pieces file (projects/<job>/v2/pieces.json): an ordered list of
+  {"id", "part", "clip", "in", "out", "text", optional "fade_in"/"fade_out" (s), "pickup": true}
+with source seconds into projects/<job>/raw/<clip>.MP4, plus an optional "render" block
+overriding the defaults below.
+
+  uv run workflows/prerender.py stills projects/<job>/v2/pieces.json a g n
+      → v2/stills/<id>-before-after.jpg   (original | processed, at the piece's start / middle / end)
+  uv run workflows/prerender.py render projects/<job>/v2/pieces.json [ids…]
+      → v2/processed/<NN>-<id>.mov   (ProRes 422, 1080p, source timecode, −16 LUFS)
+  uv run workflows/prerender.py preview projects/<job>/v2/pieces.json [--audio <cut-length.wav>]
+      → v2/<job>-v2.preview.mp4      (720p H.264 of all processed pieces in order; --audio swaps in
+                                      a replacement voice track for the clips' own audio)
+  uv run workflows/prerender.py voice projects/<job>/v2/pieces.json
+      → v2/audio/<job>-voice-camera.wav (+ .map.json): the whole cut's voice track built straight
+        from the camera audio: −16 LUFS per piece, join-matched levels, crossfades at every join
+  uv run workflows/prerender.py overlays projects/<job>/v2/pieces.json
+      → v2/overlays/<id>.mov (ProRes 4444 + alpha, at out_w×out_h) for each card in v2/overlays.json,
+        rendered with workflows/remotion-overlays; preview --overlays composites them
+  uv run workflows/prerender.py measure projects/<job>/v2/pieces.json
+      → face offset from centre per piece, measured on the RENDERED files (mean + worst frame),
+        and v2/stills/centre/<NN>-<id>.jpg at each piece's tightest frame
+
+Per piece:
+  • Framing: YuNet face detection ~20×/s on a downscaled decode, outliers removed with a median,
+    then a heavy Gaussian smooth (σ ≈ 1.5 s): it follows slow drifts and ignores small
+    movements. The face is horizontally centred, with the eyes on the upper third, clamped so no
+    frame edge ever shows.
+  • Zoom: a pulse that rotates across pieces (`zoom_pattern`, default in → out → hold). Each
+    move spans `push` (6.5%) above the piece's lowest allowed zoom; an out starts where the
+    previous in ended, so in → out reads as one breath across the cut; a hold sits mid-range.
+    The lowest allowed zoom is zoom_start, raised where needed so that the face stays within
+    `center_tol` of horizontal centre on every frame without the crop crossing the frame edge
+    or an `edge_objects` box. Never above max_zoom (1.4× keeps the crop ≥ 2743 px wide, i.e.
+    sharper than the 1920 px output); where the move would cross it, the move is compressed.
+  • Resample: sub-pixel affine warp (no integer stepping, so no zoom jitter) on 10-bit planes,
+    with a Gaussian anti-alias pre-filter sized to the downscale.
+  • Grade (10-bit, Rec.709 limited range, identical for every piece). Luma contrast is
+    pivoted at `pivot`; chroma saturation is scaled; warmth shifts Cb down and Cr up by
+    `warm` code values.
+  • Audio: original track, static gain to `lufs` integrated (measured per piece with ebur128),
+    tiny fades at the cut points (default 8 ms, longer where the pieces file says so).
+
+The settings actually used are written next to the output (v2/processed/render-settings.json)
+so a pickup shot later can be run through the exact same chain.
+"""
+import json, math, os, re, subprocess, sys
+from fractions import Fraction
+
+import cv2
+import numpy as np
+
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+DEFAULTS = {
+    "out_w": 1920, "out_h": 1080, "fps": "60000/1001",
+    "zoom_start": 1.12, "push": 0.065, "max_zoom": 1.40,
+    "zoom_pattern": ["in", "out", "hold"], "center_tol": 0.018, "edge_margin": 20,
+    "framing": "lock", "pan_threshold": 0.04,   # lock = one aim per piece (or one slow pan); follow = track
+    "eye_line": 1 / 3,            # eyes this far down the output frame
+    "track_hz": 20, "smooth_s": 1.5,
+    "contrast": 1.06, "pivot": 0.42, "saturation": 1.10, "warm": 5.0,
+    "lufs": -16.0, "fade_s": 0.008,
+    "prores_profile": 2,          # 2 = ProRes 422
+}
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODEL = os.path.join(REPO, "assets", "models", "face_detection_yunet_2023mar.onnx")
+
+
+SIZE = None          # --size WxH (e.g. 2560x1440): render at that size into processed-<h>p/ and overlays-<h>p/
+HQ = False           # --hq: ProRes 422 HQ pieces
+
+
+def load(pieces_path):
+    with open(pieces_path, encoding="utf-8") as f:
+        spec = json.load(f)
+    cfg = {**DEFAULTS, **spec.get("render", {})}
+    cfg["_suffix"] = ""
+    if SIZE:
+        cfg["out_w"], cfg["out_h"] = SIZE; cfg["_suffix"] = f"-{SIZE[1]}p"
+    if HQ:
+        cfg["prores_profile"] = 3
+    job_dir = os.path.dirname(os.path.dirname(os.path.abspath(pieces_path)))
+    return spec, cfg, job_dir
+
+
+def vdir(job, cfg, name):
+    """v2/<name>, or v2/<name>-<h>p for a --size render (keeps the working 1080p set intact)."""
+    return os.path.join(job, "v2", name + cfg.get("_suffix", ""))
+
+
+def probe(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path],
+                         capture_output=True, text=True, check=True).stdout
+    d = json.loads(out)
+    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    tc = next(((s.get("tags") or {}).get("timecode") for s in d["streams"] if (s.get("tags") or {}).get("timecode")), None)
+    return {"w": int(v["width"]), "h": int(v["height"]), "fps": Fraction(v["r_frame_rate"]), "tc": tc}
+
+
+def tc_add(tc, frames, fps):
+    """'HH:MM:SS:FF' (NDF) + frames → timecode string, at the clip's rate."""
+    base = round(fps)
+    h, m, s, f = (int(x) for x in re.split(r"[:;.]", tc))
+    n = ((h * 60 + m) * 60 + s) * base + f + frames
+    f = n % base; n //= base
+    return f"{n // 3600 % 24:02d}:{n // 60 % 60:02d}:{n % 60:02d}:{f:02d}"
+
+
+# ── tracking ─────────────────────────────────────────────────────────────────
+def pick_face(faces, prev):
+    """The talent's face: nearest the previous detection (a one-frame false positive elsewhere in
+    shot is ignored), else the largest."""
+    if prev is not None:
+        return min(faces, key=lambda r: abs(r[0] + r[2] / 2 - prev[0] - prev[2] / 2) + abs(r[1] - prev[1]))
+    return max(faces, key=lambda r: r[2] * r[3])
+
+
+def track(src, t_in, t_out, info, cfg):
+    """Smoothed (x_face_centre, y_eyes) per output frame, in source pixels."""
+    sw, sh = 960, round(960 * info["h"] / info["w"])
+    k = info["w"] / sw
+    hz = cfg["track_hz"]
+    cmd = ["ffmpeg", "-v", "error", "-ss", f"{t_in:.4f}", "-i", src, "-t", f"{t_out - t_in:.4f}",
+           "-vf", f"fps={hz},scale={sw}:{sh}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    det = cv2.FaceDetectorYN_create(MODEL, "", (sw, sh), score_threshold=0.6)
+    n = len(raw) // (sw * sh * 3)
+    xs, ys = np.full(n, np.nan), np.full(n, np.nan)
+    prev = None
+    for i in range(n):
+        img = np.frombuffer(raw, np.uint8, sw * sh * 3, i * sw * sh * 3).reshape(sh, sw, 3)
+        _, faces = det.detect(img)
+        if faces is None or not len(faces):
+            continue
+        f = pick_face(faces, prev); prev = f
+        xs[i] = (f[0] + f[2] / 2) * k                     # face box centre (x)
+        ys[i] = (f[5] + f[7]) / 2 * k                     # eye height (mean of both eye landmarks)
+    if np.isnan(xs).all():
+        raise SystemExit(f"no face found in {os.path.basename(src)} {t_in:.2f}–{t_out:.2f}")
+    idx = np.arange(n)
+    for a in (xs, ys):                                     # fill gaps, kill one-off outliers, then smooth
+        good = ~np.isnan(a)
+        a[:] = np.interp(idx, idx[good], a[good])
+        med = np.array([np.median(a[max(0, i - hz // 4):i + hz // 4 + 1]) for i in idx])
+        a[:] = med
+    sig = cfg["smooth_s"] * hz
+    rad = int(3 * sig)
+    ker = np.exp(-0.5 * (np.arange(-rad, rad + 1) / sig) ** 2); ker /= ker.sum()
+    def smooth(a):
+        p = np.pad(a, rad, mode="reflect") if n > rad else np.pad(a, rad, mode="edge")
+        return np.convolve(p, ker, mode="valid")
+    xs, ys = smooth(xs), smooth(ys)
+    fps = float(Fraction(cfg["fps"]))
+    nf = round((t_out - t_in) * fps)
+    t_track = (idx + 0.5) / hz
+    t_frames = (np.arange(nf) + 0.5) / fps
+    return np.interp(t_frames, t_track, xs), np.interp(t_frames, t_track, ys)
+
+
+def edge_object(cfg, piece):
+    """The piece's edge object: the clip's `edge_objects` entry, with the piece's own `edge_box` /
+    `edge_mode` (if any) replacing it: objects get moved between takes of one long clip."""
+    obj = (cfg.get("edge_objects") or {}).get(piece["clip"])
+    if obj:
+        obj = {**obj, "box": piece.get("edge_box", obj["box"]), "mode": piece.get("edge_mode", obj["mode"])}
+    return obj
+
+
+def crops(xs, ys, info, cfg, piece, z0, z1):
+    """Per frame (x0, y0, crop_w, zoom): the source rectangle that becomes the output frame.
+    Zoom runs linearly z0 → z1. `edge_objects` ({clip: {"box": [x_left, x_right], "mode":
+    "exclude"|"include"}}, source px) keeps the frame edge from slicing an object at the left of
+    shot (a cup): "exclude" keeps the crop clear of it, "include" keeps it wholly in frame."""
+    W, H = info["w"], info["h"]
+    z = np.linspace(z0, z1, len(xs))
+    cw, ch = W / z, H / z
+    x0 = np.clip(xs - cw / 2, 0, W - cw)
+    obj = edge_object(cfg, piece)
+    if obj and obj["mode"] == "exclude":
+        x0 = np.minimum(np.maximum(x0, obj["box"][1] + cfg["edge_margin"]), W - cw)
+    elif obj and obj["mode"] == "include":
+        x0 = np.maximum(np.minimum(x0, obj["box"][0] - cfg["edge_margin"]), 0)
+    y0 = np.clip(ys - ch * cfg["eye_line"], 0, H - ch)
+    return x0, y0, cw, z
+
+
+def zoom_limits(xs, info, cfg, piece):
+    """(floor, ceiling): the zoom range in which every frame keeps the face within center_tol of
+    centre. The crop has to fit between the left limit (frame edge, or past an excluded object)
+    and the right frame edge → a floor. An included object pins the crop's left edge at or left
+    of it, and a tighter crop then pulls the face right of centre → a ceiling."""
+    W = info["w"]; tol = cfg["center_tol"]
+    obj = edge_object(cfg, piece)
+    left = obj["box"][1] + cfg["edge_margin"] if obj and obj["mode"] == "exclude" else 0.0
+    floor = max(W / (W - left),
+                float(np.max(W * (0.5 - tol) / np.maximum(xs - left, 1.0))),
+                float(np.max(W * (0.5 - tol) / np.maximum(W - xs, 1.0))))
+    ceil = piece.get("max_zoom", cfg["max_zoom"])
+    if obj and obj["mode"] == "include":
+        ceil = min(ceil, float(np.min(W * (0.5 + tol) / np.maximum(xs - (obj["box"][0] - cfg["edge_margin"]), 1.0))))
+    return floor, ceil
+
+
+def plan_pulse(spec, cfg, floors):
+    """One base zoom for the whole video: a small continuous pulse within base × (1 ± pulse).
+    Every piece starts where the previous one ended (no reset at cuts) and moves the other way,
+    at no more than pulse_rate per second; pieces under 1.5 s hold."""
+    base, amp, rate = cfg["base_zoom"], cfg.get("pulse", 0.03), cfg.get("pulse_rate", 0.012)
+    lo, hi = base * (1 - amp), base * (1 + amp)
+    plan, z, d = [], lo, +1
+    fps = float(Fraction(cfg["fps"]))
+    for p in spec["pieces"]:
+        dur = (round((p["out"] - p["in"]) * fps)) / fps
+        f, c = floors[p["id"]]; notes = []
+        if f > lo + 1e-6:
+            notes.append(f"needs ≥{f:.3f} to keep the face within {cfg['center_tol'] * 100:g}% with the cup out")
+        if dur < 1.5:
+            mv, z1 = "hold", z
+        else:
+            if (d > 0 and z >= hi - 1e-6) or (d < 0 and z <= lo + 1e-6):
+                d = -d
+            step = min(rate * dur, (hi / z - 1) if d > 0 else (1 - lo / z))
+            z1 = z * (1 + step) if d > 0 else z * (1 - step)
+            mv = "in" if d > 0 else "out"; d = -d
+        plan.append({"id": p["id"], "move": mv, "z0": z, "z1": z1, "floor": f, "ceiling": c, "note": "; ".join(notes)})
+        z = z1
+    return plan
+
+
+def plan_zoom(spec, cfg, floors):
+    """Per piece {move, z0, z1, floor, note}: the rotating pulse, chained across cuts."""
+    if cfg.get("base_zoom"):
+        return plan_pulse(spec, cfg, floors)
+    pat, r = cfg["zoom_pattern"], 1 + cfg["push"]
+    plan, prev = [], None
+    for k, p in enumerate(spec["pieces"]):
+        mv = p.get("zoom", pat[k % len(pat)])
+        cap = p.get("max_zoom", cfg["max_zoom"])      # per-piece override of the zoom cap
+        f, c = floors[p["id"]]; notes = []
+        top = min(cap, c)
+        lo = max(cfg["zoom_start"], f); hi = lo * r
+        if hi > top:
+            hi = top; lo = max(f, top / r)
+            if lo < cfg["zoom_start"]:
+                notes.append(f"range lowered to {lo:.3f}–{hi:.3f} to keep the face centred")
+            if hi / lo < r - 1e-6:
+                notes.append(f"move compressed to {(hi / lo - 1) * 100:.1f}%")
+        if lo > hi:
+            notes.append(f"no zoom keeps the face within {cfg['center_tol'] * 100:.1f}% (needs ≥{f:.3f}, ≤{top:.3f})")
+            lo = hi = min(max(f, cfg["zoom_start"]), cap)
+        if mv == "in":
+            z0, z1 = lo, hi
+        elif mv == "out":
+            start = prev["z1"] if prev and prev["move"] == "in" else hi
+            z0 = min(hi, max(start, min(f * r, hi)))
+            z1 = max(z0 / r, lo)
+            if prev and abs(z0 - prev["z1"]) > 0.002:
+                notes.append(f"starts at {z0:.3f}, not the previous end {prev['z1']:.3f}")
+        elif mv == "hold":
+            z0 = z1 = (lo + hi) / 2
+        else:
+            sys.exit(f"{p['id']}: unknown zoom move {mv!r}")
+        prev = {"id": p["id"], "move": mv, "z0": z0, "z1": z1, "floor": f, "ceiling": c, "note": "; ".join(notes)}
+        plan.append(prev)
+    return plan
+
+
+def tracks(spec, cfg, job):
+    """Smoothed face track of every piece, cached in v2/processed/.tracks/ (keyed by its inputs)."""
+    d = os.path.join(job, "v2", "processed", ".tracks"); os.makedirs(d, exist_ok=True)
+    out = {}
+    for p in spec["pieces"]:
+        src = os.path.join(job, "raw", p["clip"] + ".MP4"); info = probe(src)
+        key = f"{p['clip']}|{p['in']}|{p['out']}|{cfg['track_hz']}|{cfg['smooth_s']}|{cfg['fps']}"
+        f = os.path.join(d, f"{p['id']}.npz")
+        if os.path.exists(f):
+            c = np.load(f)
+            if str(c["key"]) == key:
+                out[p["id"]] = (c["xs"], c["ys"], info); continue
+        xs, ys = track(src, p["in"], p["out"], info, cfg)
+        np.savez(f, xs=xs, ys=ys, key=key)
+        out[p["id"]] = (xs, ys, info)
+    return out
+
+
+def lock_path(xs, ys, info, cfg):
+    """Replace the frame-by-frame track with one aim per piece: his median face position. If he
+    drifts further than pan_threshold of the frame width over the piece (judged on a very heavy
+    smooth, so sways don't count), use ONE slow eased pan from where he sits early to where he
+    sits late instead. Never follows small head movements."""
+    n = len(xs); W = info["w"]
+    k = max(1, n // 3)
+    if n > 2 * k and abs(np.median(xs[-k:]) - np.median(xs[:k])) > cfg["pan_threshold"] * W / cfg["zoom_start"]:
+        u = np.linspace(0, 1, n); e = u * u * (3 - 2 * u)            # smoothstep: eases in and out
+        x = np.median(xs[:k]) + (np.median(xs[-k:]) - np.median(xs[:k])) * e
+        y = np.median(ys[:k]) + (np.median(ys[-k:]) - np.median(ys[:k])) * e
+        return x, y, True
+    return np.full(n, np.median(xs)), np.full(n, np.median(ys)), False
+
+
+def framing(spec, cfg, job):
+    """Tracks + zoom plan for every piece → {id: (xs, ys, info, plan_entry)}. With framing=lock
+    the returned xs/ys are the locked aim (or slow pan), not the raw track."""
+    T = tracks(spec, cfg, job)
+    if cfg.get("framing", "lock") == "lock":
+        L = {}
+        for pid, (xs, ys, info) in T.items():
+            x, y, pan = lock_path(xs, ys, info, cfg)
+            L[pid] = (x, y, info); print(f"  {pid}: {'slow pan' if pan else 'locked'} at x {x[0]:.0f}" + (f"→{x[-1]:.0f}" if pan else "")
+                                        + f" (his face ranges {xs.min():.0f}–{xs.max():.0f})", file=sys.stderr)
+        T = L
+    floors = {pid: zoom_limits(xs, info, cfg, next(p for p in spec["pieces"] if p["id"] == pid))
+              for pid, (xs, ys, info) in T.items()}
+    plan = {e["id"]: e for e in plan_zoom(spec, cfg, floors)}
+    return {pid: (*T[pid], plan[pid]) for pid in T}
+
+
+# ── grade ────────────────────────────────────────────────────────────────────
+def grade_planes(Y, U, V, cfg):
+    """10-bit limited-range planes (float32) → graded, clipped."""
+    lo, hi = 64.0, 940.0
+    p = lo + cfg["pivot"] * (hi - lo)
+    Y = (Y - p) * cfg["contrast"] + p
+    U = (U - 512.0) * cfg["saturation"] + 512.0 - cfg["warm"]
+    V = (V - 512.0) * cfg["saturation"] + 512.0 + cfg["warm"]
+    return np.clip(Y, 64, 940), np.clip(U, 64, 960), np.clip(V, 64, 960)
+
+
+def warp(plane, x0, y0, s, out_w, out_h):
+    """Sub-pixel scale+translate of one plane with an anti-alias pre-blur."""
+    sigma = max(0.0, 0.45 / s - 0.3)
+    # only blur the region we sample from (plus a margin): much cheaper than the whole 4K plane
+    m = int(3 * sigma) + 3
+    xa, ya = max(0, int(x0) - m), max(0, int(y0) - m)
+    xb = min(plane.shape[1], int(x0 + out_w / s) + m + 2); yb = min(plane.shape[0], int(y0 + out_h / s) + m + 2)
+    roi = plane[ya:yb, xa:xb]
+    if sigma > 0.05:
+        roi = cv2.GaussianBlur(roi, (0, 0), sigma)
+    M = np.float32([[s, 0, -(x0 - xa) * s], [0, s, -(y0 - ya) * s]])
+    return cv2.warpAffine(roi, M, (out_w, out_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+def render_frame(buf, info, x0, y0, cw, cfg):
+    """yuv420p10le source frame bytes → graded yuv420p10le output bytes."""
+    W, H = info["w"], info["h"]; ow, oh = cfg["out_w"], cfg["out_h"]
+    a = np.frombuffer(buf, np.uint16)
+    Ys = a[:W * H].reshape(H, W).astype(np.float32)
+    Us = a[W * H:W * H + W * H // 4].reshape(H // 2, W // 2).astype(np.float32)
+    Vs = a[W * H + W * H // 4:].reshape(H // 2, W // 2).astype(np.float32)
+    s = ow / cw
+    Y = warp(Ys, x0, y0, s, ow, oh)
+    U = warp(Us, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
+    V = warp(Vs, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
+    Y, U, V = grade_planes(Y, U, V, cfg)
+    return b"".join(np.rint(p).astype(np.uint16).tobytes() for p in (Y, U, V))
+
+
+def full_frame(buf, info, cfg, graded):
+    """Whole source frame scaled to the output size (for 'before' stills)."""
+    return render_frame(buf, info, 0.0, 0.0, float(info["w"]), {**cfg, **({} if graded else
+                        {"contrast": 1.0, "saturation": 1.0, "warm": 0.0})})
+
+
+def to_rgb(yuv, w, h):
+    a = np.frombuffer(yuv, np.uint16)
+    Y = (a[:w * h].reshape(h, w) >> 2).astype(np.uint8)
+    U = (a[w * h:w * h + w * h // 4].reshape(h // 2, w // 2) >> 2).astype(np.uint8)
+    V = (a[w * h + w * h // 4:].reshape(h // 2, w // 2) >> 2).astype(np.uint8)
+    U = cv2.resize(U, (w, h), interpolation=cv2.INTER_LINEAR); V = cv2.resize(V, (w, h), interpolation=cv2.INTER_LINEAR)
+    # BT.709 limited range → RGB
+    y = (Y.astype(np.float32) - 16) * 255 / 219; u = (U.astype(np.float32) - 128) * 255 / 224; v = (V.astype(np.float32) - 128) * 255 / 224
+    r = y + 1.5748 * v; g = y - 0.1873 * u - 0.4681 * v; b = y + 1.8556 * u
+    return np.clip(np.dstack([r, g, b]), 0, 255).astype(np.uint8)
+
+
+def decode_frames(src, t_in, nf, info):
+    cmd = ["ffmpeg", "-v", "error", "-ss", f"{t_in:.4f}", "-i", src, "-frames:v", str(nf),
+           "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
+    size = info["w"] * info["h"] * 3 // 2 * 2
+    for _ in range(nf):
+        buf = p.stdout.read(size)
+        if len(buf) < size:
+            break
+        yield buf
+    p.stdout.close(); p.wait()
+
+
+# ── audio ────────────────────────────────────────────────────────────────────
+def loudness(src, t_in, t_out):
+    err = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-ss", f"{t_in:.4f}", "-t", f"{t_out - t_in:.4f}",
+                          "-i", src, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    summ = err[err.rfind("Summary:"):]
+    I = float(re.search(r"I:\s+(-?[\d.]+) LUFS", summ).group(1))
+    tp = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summ)
+    return I, (float(tp.group(1)) if tp and tp.group(1) != "-inf" else -99.0)
+
+
+# ── commands ─────────────────────────────────────────────────────────────────
+def pieces_by_id(spec, ids):
+    P = spec["pieces"]
+    if not ids:
+        return list(enumerate(P, 1))
+    out = [(k, p) for k, p in enumerate(P, 1) if p["id"] in ids]
+    if len(out) != len(ids):
+        sys.exit(f"unknown piece id(s): {set(ids) - {p['id'] for _, p in out}}")
+    return out
+
+
+def cmd_stills(pieces_path, ids):
+    from PIL import Image, ImageDraw, ImageFont
+    spec, cfg, job = load(pieces_path)
+    os.makedirs(os.path.join(job, "v2", "stills"), exist_ok=True)
+    font = ImageFont.load_default(size=26)
+    F = framing(spec, cfg, job)
+    for k, p in pieces_by_id(spec, ids):
+        src = os.path.join(job, "raw", p["clip"] + ".MP4")
+        xs, ys, info, pl = F[p["id"]]
+        x0, y0, cw, z = crops(xs, ys, info, cfg, p, pl["z0"], pl["z1"])
+        nf = len(xs); fps = float(Fraction(cfg["fps"]))
+        rows = []
+        for lab, i in (("start", 2), ("middle", nf // 2), ("end", nf - 3)):
+            buf = next(decode_frames(src, p["in"] + i / fps, 1, info))
+            ow, oh = cfg["out_w"], cfg["out_h"]
+            before = to_rgb(full_frame(buf, info, cfg, graded=False), ow, oh)
+            after = to_rgb(render_frame(buf, info, x0[i], y0[i], cw[i], cfg), ow, oh)
+            pair = Image.new("RGB", (ow * 2 + 20, oh + 50), (16, 16, 16)); pair.paste(Image.fromarray(before), (0, 50))
+            pair.paste(Image.fromarray(after), (ow + 20, 50)); d = ImageDraw.Draw(pair)
+            t = p["in"] + i / fps
+            d.text((10, 10), f"{p['id']} {lab}  {p['clip']} {int(t // 60)}:{t % 60:04.1f}  BEFORE (original 4K, ungraded)", fill=(255, 230, 0), font=font)
+            d.text((ow + 30, 10), f"AFTER  zoom {z[i]:.3f}×  crop {cw[i]:.0f} px wide  graded", fill=(255, 230, 0), font=font)
+            rows.append(pair)
+        sheet = Image.new("RGB", (rows[0].width, sum(r.height for r in rows)))
+        y = 0
+        for r in rows:
+            sheet.paste(r, (0, y)); y += r.height
+        out = os.path.join(job, "v2", "stills", f"{p['id']}-before-after.jpg")
+        sheet.save(out, quality=88)
+        off = (xs - x0 - cw / 2) / cw * 100
+        print(f"{p['id']}: face off-centre {off.min():+.1f}…{off.max():+.1f}% of width, zoom {z[0]:.3f}→{z[-1]:.3f}, face x drift {xs.max() - xs.min():.0f} px, eye y drift {ys.max() - ys.min():.0f} px → {out}")
+
+
+def cmd_render(pieces_path, ids):
+    spec, cfg, job = load(pieces_path)
+    outdir = vdir(job, cfg, "processed"); os.makedirs(outdir, exist_ok=True)
+    fps = Fraction(cfg["fps"])
+    log = []
+    F = framing(spec, cfg, job)
+    for k, p in pieces_by_id(spec, ids):
+        src = os.path.join(job, "raw", p["clip"] + ".MP4")
+        xs, ys, info, pl = F[p["id"]]
+        x0, y0, cw, z = crops(xs, ys, info, cfg, p, pl["z0"], pl["z1"])
+        nf = len(xs); dur = nf / float(fps); ns = round(nf * 48000 / fps)
+        I, tp = loudness(src, p["in"], p["out"])
+        gain = cfg["lufs"] - I
+        fi = max(cfg["fade_s"], p.get("fade_in", 0)); fo = max(cfg["fade_s"], p.get("fade_out", 0))
+        src_frames = round(p["in"] * float(info["fps"]))
+        tc = tc_add(info["tc"], src_frames, info["fps"]) if info["tc"] else "00:00:00:00"
+        out = os.path.join(outdir, f"{k:02d}-{p['id']}.mov")
+        enc = subprocess.Popen([
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-s", f"{cfg['out_w']}x{cfg['out_h']}", "-r", str(fps), "-i", "-",
+            "-ss", f"{p['in']:.4f}", "-t", f"{dur + 0.2:.4f}", "-i", src,
+            "-map", "0:v", "-map", "1:a:0",
+            "-c:v", "prores_ks", "-profile:v", str(cfg["prores_profile"]), "-pix_fmt", "yuv422p10le", "-vendor", "apl0",
+            "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+            # audio is trimmed/padded to exactly the video's length (never -shortest: it cut the last
+            # video frame on some pieces and left audio up to 19 ms short on others)
+            "-af", f"aresample=48000,atrim=end_sample={ns},apad=whole_len={ns},volume={gain:.2f}dB,"
+                   f"afade=t=in:d={fi},afade=t=out:st={max(0, dur - fo):.4f}:d={fo}",
+            "-c:a", "pcm_s16le", "-ar", "48000", "-timecode", tc, "-metadata", f"comment={p['clip']} {p['in']:.3f}-{p['out']:.3f} :: {p['text'][:80]}",
+            out], stdin=subprocess.PIPE)
+        n = 0
+        for i, buf in enumerate(decode_frames(src, p["in"], nf, info)):
+            enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], cfg)); n += 1
+        enc.stdin.close(); enc.wait()
+        if enc.returncode:
+            sys.exit(f"encode failed for {p['id']}")
+        log.append({"n": k, "id": p["id"], "file": os.path.relpath(out, job), "clip": p["clip"], "in": p["in"], "out": p["out"],
+                    "frames": n, "source_tc": tc, "lufs_before": I, "gain_db": round(gain, 2), "true_peak_after": round(tp + gain, 1),
+                    "move": pl["move"], "zoom": [round(float(z[0]), 3), round(float(z[-1]), 3)],
+                    "zoom_limits": [round(pl["floor"], 3), round(pl["ceiling"], 3)], "zoom_note": pl["note"], "min_crop_px": round(float(cw.min()))})
+        print(f"{k:02d}-{p['id']}: {n} frames ({n / float(fps):.2f}s) · {I:.1f} → {cfg['lufs']:.0f} LUFS ({gain:+.1f} dB, peak {tp + gain:.1f}) · {pl['move']} {z[0]:.3f}→{z[-1]:.3f} · TC {tc}" + (f" · {pl['note']}" if pl["note"] else ""))
+    sp = os.path.join(outdir, "render-settings.json")
+    if ids and os.path.exists(sp):                       # partial re-render: keep the other pieces' entries
+        with open(sp, encoding="utf-8") as f:
+            old = {e["id"]: e for e in json.load(f)["pieces"]}
+        old.update({e["id"]: e for e in log}); log = sorted(old.values(), key=lambda e: e["n"])
+    with open(sp, "w", encoding="utf-8") as f:
+        json.dump({"settings": cfg, "pieces": log}, f, indent=2)
+
+
+# ── on-screen text (Remotion) ────────────────────────────────────────────────
+OVERLAY_APP = os.path.join(REPO, "workflows", "remotion-overlays")
+
+
+def overlay_plan(spec, cfg, job):
+    """Timeline placement of every overlay in v2/overlays.json → [{id, comp, start, frames, props}]
+    plus the end-card tail length in frames.
+
+    Times anywhere in an entry can be anchors: {"@": piece, "src": source s} | {"@": piece, "t": s
+    into the piece} | {"@": piece, "t": "end"}. The entry's `start` / `until` are anchors; any
+    anchor inside `props` becomes seconds from the overlay's own start. Without `until`, a text
+    card lasts long enough to read every word twice at reading_wpm (plus entrance and exit)."""
+    path = os.path.join(job, "v2", "overlays.json")
+    if not os.path.exists(path):
+        return [], 0
+    with open(path, encoding="utf-8") as f:
+        O = json.load(f)
+    fps = float(Fraction(cfg["fps"])); P = spec["pieces"]
+    nfs = [round((p["out"] - p["in"]) * fps) for p in P]; F0 = np.cumsum([0] + nfs)
+    idx = {p["id"]: k for k, p in enumerate(P)}
+    wps = O.get("reading_wpm", 250) / 60
+
+    def at(a):                                            # anchor → timeline seconds
+        k = idx[a["@"]]; p = P[k]
+        if a.get("t") == "end":
+            return F0[k + 1] / fps
+        return F0[k] / fps + (a["src"] - p["in"] if "src" in a else a.get("t", 0.0))
+
+    def resolve(v, t0):
+        if isinstance(v, dict) and "@" in v:
+            return round(at(v) - t0, 4)
+        if isinstance(v, dict):
+            return {k: resolve(x, t0) for k, x in v.items()}
+        if isinstance(v, list):
+            return [resolve(x, t0) for x in v]
+        return v
+
+    plan, tail = [], 0
+    for o in O["overlays"]:
+        if o.get("captions"):
+            pages = caption_pages(spec, cfg, job, O.get("caption_fixes", {}), F0, fps)
+            plan.append({"id": o["id"], "comp": o["comp"], "start": 0, "frames": int(F0[-1]), "props": {"pages": pages}})
+            continue
+        if o.get("after_last"):
+            start = int(F0[-1]); frames = round(o["duration_s"] * fps); tail = max(tail, frames)
+            plan.append({"id": o["id"], "comp": o["comp"], "start": start, "frames": frames, "props": o["props"]}); continue
+        if "start" in o:
+            t0 = at(o["start"])
+        else:                                             # legacy: piece + at_src / offset_s
+            k = idx[o["piece"]]; p = P[k]
+            t0 = F0[k] / fps + ((o["at_src"] - p["in"]) if "at_src" in o else o.get("offset_s", 0.0))
+        start = int(round(t0 * fps)); t0 = start / fps
+        pr = resolve(o["props"], t0)
+        if "until" in o:
+            dur = at(o["until"]) - t0
+        elif o.get("duration_s"):
+            dur = o["duration_s"]
+        else:
+            words = len(pr.get("main", "").split()) + len(pr.get("sub", "").split())
+            entrance = 0.1 + (len(pr.get("main", "").split()) - 1) * 0.075 + 0.4 + (0.3 if pr.get("sub") else 0)
+            dur = entrance + 2 * words / wps + 0.35
+        plan.append({"id": o["id"], "comp": o["comp"], "start": start, "frames": round(dur * fps), "props": pr})
+    return plan, tail
+
+
+def caption_pages(spec, cfg, job, fixes, F0, fps):
+    """Caption pages in timeline seconds, from the canonical transcript (no re-transcribing): every
+    word whose midpoint is inside a piece, remapped through the cut, with the house corrections
+    (presets/caption-corrections.json) and the job's caption_fixes (replace / merge / insert / drop)."""
+    with open(os.path.join(job, "transcript", "words.json"), encoding="utf-8") as f:
+        W = {c["clip"].split(".")[0]: c["words"] for c in json.load(f)["clips"]}
+    with open(os.path.join(REPO, "presets", "caption-corrections.json"), encoding="utf-8") as f:
+        auto = {k.lower(): v for k, v in json.load(f).get("auto", {}).items()}
+    auto.update({k.lower(): v for k, v in fixes.get("replace", {}).items()})
+    drops = {(d["@"], round(d["src"], 2)) for d in fixes.get("drop", [])}
+    words = []
+    for k, p in enumerate(spec["pieces"]):
+        ws = [dict(w) for w in W[p["clip"]] if p["in"] <= (w["start"] + w["end"]) / 2 <= p["out"]
+              and (p["id"], round(w["start"], 2)) not in drops]
+        ws += [{"w": i["w"], "start": i["src"], "end": i["end"]} for i in fixes.get("insert", []) if i["@"] == p["id"]]
+        for w in sorted(ws, key=lambda w: w["start"]):
+            t = F0[k] / fps; a = max(p["in"], w["start"]); b = min(p["out"], w["end"])
+            words.append({"w": w["w"], "s": round(t + a - p["in"], 3), "e": round(t + b - p["in"], 3), "piece": k})
+    for a, b2, joined in fixes.get("merge", []):        # e.g. ["door", "dash", "DoorDash"]
+        out = []
+        for w in words:
+            if out and out[-1]["w"].lower().strip(".,") == a and w["w"].lower().strip(".,?") == b2:
+                out[-1] = {**out[-1], "w": joined + w["w"][len(w["w"].rstrip(".,?!")):], "e": w["e"]}
+            else:
+                out.append(w)
+        words = out
+    for w in words:
+        w["sent_end"] = w["w"].rstrip("\"'").endswith((".", "?", "!"))
+        core = w["w"].strip(".,;:!?\"'")
+        if core.lower() in auto:
+            w["w"] = w["w"].replace(core, auto[core.lower()])
+        w["w"] = w["w"].rstrip(".,;:")                     # captions drop periods and commas; keep ? and !
+    # phrases: break at sentence ends, real pauses (> 0.35 s) and cuts between pieces; a phrase too
+    # long for one line splits into evenly sized lines, so no line is a lone leftover word
+    maxc = fixes.get("max_chars", 38)
+    phrases, cur = [], []
+    for w in words:
+        if cur and (cur[-1]["sent_end"] or w["s"] - cur[-1]["e"] > 0.35 or w["piece"] != cur[-1]["piece"]):
+            phrases.append(cur); cur = []
+        cur.append(w)
+    if cur:
+        phrases.append(cur)
+    pages = []
+    for ph in phrases:
+        L = len(" ".join(x["w"] for x in ph)); n = -(-L // maxc)
+        target = L / n; line, acc = [], 0
+        for i, w in enumerate(ph):
+            if line and acc + len(w["w"]) > target * 1.08 and len(pages) >= 0 and (len(ph) - i) >= 2:
+                pages.append(line); line, acc = [], 0
+            line.append(w); acc += len(w["w"]) + 1
+        pages.append(line)
+    # sentence case: a line that starts a piece or follows a sentence end starts with a capital
+    prev_end = True
+    for pg in pages:
+        first = pg[0]
+        if prev_end or first is next((w for w in words if w["piece"] == first["piece"]), None):
+            first["w"] = first["w"][:1].upper() + first["w"][1:]
+        prev_end = pg[-1]["sent_end"]
+    out = []
+    for n, pg in enumerate(pages):
+        s0 = pg[0]["s"] - 0.05
+        nxt = pages[n + 1][0]["s"] - 0.05 if n + 1 < len(pages) else F0[-1] / fps
+        e0 = min(nxt, pg[-1]["e"] + 0.6)
+        out.append({"s": round(s0, 3), "e": round(e0, 3), "words": [{"w": w["w"], "s": w["s"], "e": w["e"]} for w in pg]})
+    return out
+
+
+def cmd_overlays(pieces_path, ids=()):
+    spec, cfg, job = load(pieces_path)
+    plan, _ = overlay_plan(spec, cfg, job)
+    outdir = vdir(job, cfg, "overlays"); os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(job, "v2", "overlays.json"), encoding="utf-8") as f:
+        assets = json.load(f).get("public_assets", {})
+    os.makedirs(os.path.join(OVERLAY_APP, "public"), exist_ok=True)
+    for name, src in assets.items():                      # brand files live with the brand, not in this repo
+        dst = os.path.join(OVERLAY_APP, "public", name)
+        if not os.path.exists(dst):
+            import shutil; shutil.copy2(os.path.expanduser(src), dst)
+    fps = float(Fraction(cfg["fps"]))
+    for o in plan:
+        if ids and o["id"] not in ids:
+            continue
+        props = {**o["props"], "width": cfg["out_w"], "height": cfg["out_h"], "fps": fps, "durationInFrames": o["frames"]}
+        pf = os.path.join(outdir, f"{o['id']}.props.json")
+        with open(pf, "w", encoding="utf-8") as f:
+            json.dump(props, f)
+        out = os.path.abspath(os.path.join(outdir, f"{o['id']}.mov"))
+        subprocess.run(["npx", "remotion", "render", "src/index.ts", o["comp"], out, f"--props={os.path.abspath(pf)}",
+                        "--codec=prores", "--prores-profile=4444", "--pixel-format=yuva444p10le", "--image-format=png",
+                        "--log=error"], cwd=OVERLAY_APP, check=True)
+        print(f"{o['id']}: {o['frames']} frames ({o['frames'] / fps:.2f}s) at timeline {o['start'] / fps:.2f}s → {out}")
+    with open(os.path.join(outdir, "overlays-timeline.json"), "w", encoding="utf-8") as f:
+        json.dump({"fps": cfg["fps"], "size": [cfg["out_w"], cfg["out_h"]], "overlays": plan}, f, indent=2)
+
+
+def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, out=None):
+    spec, cfg, job = load(pieces_path)
+    files = [os.path.join(vdir(job, cfg, "processed"), f"{k:02d}-{p['id']}.mov") for k, p in enumerate(spec["pieces"], 1)]
+    missing = [f for f in files if not os.path.exists(f)]
+    if missing:
+        sys.exit(f"not rendered yet: {', '.join(os.path.basename(m) for m in missing)}")
+    lst = os.path.join(vdir(job, cfg, "processed"), "concat.txt")
+    with open(lst, "w") as f:
+        f.write("".join(f"file '{os.path.basename(x)}'\n" for x in files))
+    out = out or os.path.join(job, "v2", f"{os.path.basename(job)}-v2.preview.mp4")
+    fps = Fraction(cfg["fps"])
+    plan, tail = overlay_plan(spec, cfg, job) if with_overlays else ([], 0)
+    total = sum(round((p["out"] - p["in"]) * float(fps)) for p in spec["pieces"]) + tail   # frames
+    a0 = round((t0 or 0) * float(fps)); a1 = round(t1 * float(fps)) if t1 else total
+    ins = ["-f", "concat", "-safe", "0", "-i", lst]
+    fc = [f"[0:v]tpad=stop_mode=clone:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]
+    last = "base"
+    for n, o in enumerate(plan, 1):
+        if o["start"] + o["frames"] < a0 or o["start"] > a1:
+            continue
+        ins += ["-i", os.path.join(vdir(job, cfg, "overlays"), f"{o['id']}.mov")]
+        k = ins.count("-i") - 1
+        fc.append(f"[{k}:v]setpts=PTS-STARTPTS+{o['start']}/({fps.numerator}/{fps.denominator})/TB[o{n}];"
+                  f"[{last}][o{n}]overlay=eof_action=pass:format=auto[v{n}]")
+        last = f"v{n}"
+    if audio:
+        ins += ["-i", audio]; ak = ins.count("-i") - 1
+        fc.append(f"[{ak}:a]apad=whole_len={round(total * 48000 / fps)}[aud]")   # silence under the end card
+        amap = "[aud]"
+    else:
+        amap = "[0:a]"
+    fc.append(f"[{last}]trim=start_frame={a0}:end_frame={a1},setpts=PTS-STARTPTS,scale=1280:720,format=yuv420p[vout]")
+    fc.append(f"{amap if audio else '[0:a]'}atrim=start={a0 / float(fps):.6f}:end={a1 / float(fps):.6f},asetpts=PTS-STARTPTS[aout]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
+                    "-r", str(fps), "-c:v", "h264_videotoolbox", "-b:v", "6M", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", out], check=True)
+    print(f"→ {out}  ({(a1 - a0) / float(fps):.2f}s)")
+
+
+# ── voice track (whole cut, from the camera audio) ──────────────────────────
+def k_weight(x):
+    """ITU-R BS.1770 K-weighting at 48 kHz (pre-filter shelf + RLB high-pass)."""
+    from scipy.signal import lfilter
+    x = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585], x)
+    return lfilter([1.0, -2.0, 1.0], [1, -1.99004745483398, 0.99007225036621], x)
+
+
+def speech_lufs(kx):
+    """Gated loudness of a K-weighted mono stretch: 100 ms blocks, absolute gate −50 LUFS and a
+    relative gate 10 dB under the ungated mean, so pauses don't drag it down."""
+    n = len(kx) // 4800
+    if n == 0:
+        return -70.0
+    b = (kx[:n * 4800].reshape(n, 4800) ** 2).mean(1)
+    L = -0.691 + 10 * np.log10(b + 1e-12)
+    keep = L > -50
+    if not keep.any():
+        return -70.0
+    rel = -0.691 + 10 * np.log10(b[keep].mean()) - 10
+    keep &= L > rel
+    return float(-0.691 + 10 * np.log10(b[keep].mean())) if keep.any() else -70.0
+
+
+def cmd_voice(pieces_path):
+    """Build the cut's voice track from the raw camera audio. Each piece is gain-matched to `lufs`;
+    then, at every join, a smooth gain ramp (over up to 1.5 s) brings the last second of the
+    outgoing piece and the first second of the incoming one to the same level; each join is an
+    equal-power crossfade of up to `xfade_s`, centred on the cut and made of each side's real
+    continuation audio, shortened where that continuation would carry speech (another word)."""
+    from scipy.signal import lfilter  # noqa: F401  (k_weight needs scipy)
+    spec, cfg, job = load(pieces_path)
+    SR = 48000; fps = Fraction(cfg["fps"]); P = spec["pieces"]
+    X = cfg.get("xfade_s", 0.07); H = X / 2; ramp = cfg.get("join_ramp_s", 1.5); win = cfg.get("join_window_s", 1.0)
+    nfs = [round((p["out"] - p["in"]) * float(fps)) for p in P]
+    F = np.cumsum([0] + nfs); B = [int(v) for v in np.rint(F * SR / float(fps))]
+    def grab(p, a, b):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.5f}", "-t", f"{b - a:.5f}", "-i", os.path.join(job, "raw", p["clip"] + ".MP4"),
+                              "-map", "0:a:0", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    def env_db(x):
+        m = x.mean(1); n = len(m) // 240
+        return 20 * np.log10(np.sqrt((m[:n * 240].reshape(n, 240) ** 2).mean(1)) + 1e-9)
+    segs, hin, hout, gains = [], [], [], []
+    for k, p in enumerate(P):
+        n = B[k + 1] - B[k]; pad = int(0.25 * SR)
+        a = grab(p, p["in"] - 0.25, p["in"] + n / SR + 0.25)
+        a = a[:pad + n + pad] if len(a) >= pad + n + pad else np.pad(a, ((0, pad + n + pad - len(a)), (0, 0)))
+        I, _ = loudness(os.path.join(job, "raw", p["clip"] + ".MP4"), p["in"], p["out"]); g = 10 ** ((cfg["lufs"] - I) / 20)
+        e = env_db(a); room = np.percentile(e, 10); thr = room + cfg.get("xfade_speech_db", 6)   # anything above this counts as speech
+        def free(blocks):                                  # ms of non-speech next to the cut, outward
+            c = 0
+            for v in blocks:
+                if v > thr: break
+                c += 5
+            return c / 1000
+        before = e[:pad // 240][::-1]; after = e[(pad + n) // 240:]
+        hin.append(max(0.004, min(H, free(before), p.get("xfade_in_max", H))))     # per-piece caps for known
+        hout.append(max(0.004, min(H, free(after), p.get("xfade_out_max", H))))    # bad neighbours (half-width)
+        segs.append(a * g); gains.append(round(cfg["lufs"] - I, 2))
+    # join-level matching: per-piece dB corrections at its start and end, iterated on the real result
+    cs = [0.0] * len(P); ce = [0.0] * len(P)
+    def curve(k, n):
+        t = np.arange(n) / SR; T = min(ramp, n / SR / 2)
+        u1 = np.clip(t / T, 0, 1); u2 = np.clip((t - (n / SR - T)) / T, 0, 1)
+        sm = lambda u: u * u * (3 - 2 * u)
+        return 10 ** ((cs[k] * (1 - sm(u1)) + ce[k] * sm(u2)) / 20)
+    def assemble():
+        out = np.zeros((B[-1], 2)); pad = int(0.25 * SR)
+        for k in range(len(P)):
+            n = B[k + 1] - B[k]; lo = 0 if k == 0 else int(min(hin[k], hout[k - 1]) * SR)
+            hi = 0 if k == len(P) - 1 else int(min(hout[k], hin[k + 1]) * SR)
+            g = curve(k, n); gl = np.concatenate([np.full(lo, g[0]), g, np.full(hi, g[-1])])
+            piece = segs[k][pad - lo: pad + n + hi] * gl[:, None]
+            w = np.ones(len(piece))
+            if lo: w[:2 * lo] = np.sin(np.linspace(0, np.pi / 2, 2 * lo)) if 2 * lo <= len(w) else 1
+            if hi: w[-2 * hi:] = np.cos(np.linspace(0, np.pi / 2, 2 * hi))
+            a0 = B[k] - lo; out[a0: a0 + len(piece)] += (piece * w[:, None])[: B[-1] - a0]
+        return out
+    def joins(out):
+        r = []
+        for k in range(1, len(P)):
+            a = k_weight(out[max(0, B[k] - int(win * SR)):B[k]].mean(1)); b = k_weight(out[B[k]:B[k] + int(win * SR)].mean(1))
+            r.append((speech_lufs(a), speech_lufs(b)))
+        return r
+    out = assemble(); first = joins(out)
+    for _ in range(4):
+        for k, (la, lb) in enumerate(joins(out), 1):
+            d = lb - la
+            ce[k - 1] += d / 2; cs[k] -= d / 2
+        out = assemble()
+    final = joins(out)
+    peak = 20 * np.log10(np.abs(out).max())
+    if peak > -1.0:
+        out *= 10 ** ((-1.0 - peak) / 20)
+    os.makedirs(os.path.join(job, "v2", "audio"), exist_ok=True)
+    name = os.path.join(job, "v2", "audio", f"{os.path.basename(job)}-voice-camera")
+    import wave
+    with wave.open(name + ".wav", "wb") as wv:
+        wv.setnchannels(2); wv.setsampwidth(3); wv.setframerate(SR)
+        q = np.clip(np.rint(out * 8388607), -8388608, 8388607).astype(np.int32)
+        wv.writeframes(q.astype("<i4").view(np.uint8).reshape(-1, 4)[:, :3].tobytes())   # 24-bit PCM
+    rows = []
+    for k in range(1, len(P)):
+        xf = 2 * min(hout[k - 1], hin[k]) * 1000
+        rows.append({"join": f"{P[k-1]['id']}|{P[k]['id']}", "at_s": round(B[k] / SR, 3), "crossfade_ms": round(xf),
+                     "level_before": [round(first[k-1][0], 1), round(first[k-1][1], 1)], "level_after": [round(final[k-1][0], 1), round(final[k-1][1], 1)]})
+        print(f"{rows[-1]['join']:>8}  {B[k] / SR:7.2f}s  crossfade {xf:3.0f} ms   last/first second {first[k-1][0]:6.1f}/{first[k-1][1]:6.1f} "
+              f"(step {first[k-1][1] - first[k-1][0]:+.1f}) → {final[k-1][0]:6.1f}/{final[k-1][1]:6.1f} (step {final[k-1][1] - final[k-1][0]:+.1f}) LUFS")
+    with open(name + ".map.json", "w", encoding="utf-8") as f:
+        json.dump({"length_samples": B[-1], "sample_rate": SR, "pieces": [
+            {"id": p["id"], "cut_start_sample": B[k], "static_gain_db": gains[k], "start_correction_db": round(cs[k], 2),
+             "end_correction_db": round(ce[k], 2)} for k, p in enumerate(P)], "joins": rows}, f, indent=2)
+    print(f"→ {name}.wav  ({B[-1]} samples = {B[-1] / SR:.6f} s, {F[-1]} frames; peak {min(peak, -1.0):.1f} dBFS)")
+
+
+def cmd_master(pieces_path, audio, tp_target=-1.0):
+    """Final deliverables from the --size render: the cut + every overlay + the end-card tail.
+    1) <job>-master.mov: ProRes 422 HQ, the voice WAV untouched as 48 kHz 24-bit PCM (padded with
+       silence under the end card). 2) <job>-upload.mp4: H.264 ~35 Mbps from the master's picture,
+       AAC 320 kbps through a gentle true-peak limiter (4× oversampled), re-run lower until the
+       ENCODED file's true peak is ≤ tp_target."""
+    spec, cfg, job = load(pieces_path)
+    fps = Fraction(cfg["fps"]); name = os.path.basename(job)
+    outdir = os.path.join(job, "v2", "final"); os.makedirs(outdir, exist_ok=True)
+    files = [os.path.join(vdir(job, cfg, "processed"), f"{k:02d}-{p['id']}.mov") for k, p in enumerate(spec["pieces"], 1)]
+    lst = os.path.join(vdir(job, cfg, "processed"), "concat.txt")
+    with open(lst, "w") as f:
+        f.write("".join(f"file '{os.path.basename(x)}'\n" for x in files))
+    plan, tail = overlay_plan(spec, cfg, job)
+    total = sum(round((p["out"] - p["in"]) * float(fps)) for p in spec["pieces"]) + tail
+    ns = round(total * 48000 / fps)
+    ins = ["-f", "concat", "-safe", "0", "-i", lst]
+    fc = [f"[0:v]tpad=stop_mode=clone:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]; last = "base"
+    for n, o in enumerate(plan, 1):
+        ins += ["-i", os.path.join(vdir(job, cfg, "overlays"), f"{o['id']}.mov")]; k = ins.count("-i") - 1
+        fc.append(f"[{k}:v]setpts=PTS-STARTPTS+{o['start']}/({fps.numerator}/{fps.denominator})/TB[o{n}];"
+                  f"[{last}][o{n}]overlay=eof_action=pass:format=auto[v{n}]"); last = f"v{n}"
+    ins += ["-i", audio]; ak = ins.count("-i") - 1
+    fc.append(f"[{last}]trim=end_frame={total},setpts=PTS-STARTPTS,format=yuv422p10le[vout]")
+    fc.append(f"[{ak}:a]apad=whole_len={ns},atrim=end_sample={ns}[aout]")
+    master = os.path.join(outdir, f"{name}-master.mov")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
+                    "-r", str(fps), "-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0", "-pix_fmt", "yuv422p10le",
+                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+                    "-c:a", "pcm_s24le", "-ar", "48000", master], check=True)
+    print(f"→ {master}")
+    # upload copy: audio first (limit, encode, measure; tighten if needed), then mux with the H.264 picture
+    m4a = os.path.join(outdir, f"{name}-upload-audio.m4a"); limit_db = tp_target - 0.3
+    for _ in range(6):
+        lin = 10 ** (limit_db / 20)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-map", "0:a", "-af",
+                        f"aresample=192000,alimiter=limit={lin:.5f}:level=disabled:attack=5:release=50:asc=1:latency=1,aresample=48000",
+                        "-c:a", "aac", "-b:a", "320k", m4a], check=True)
+        I, tp = loudness(m4a, 0, total / float(fps))
+        print(f"  limiter {limit_db:.1f} dBFS → encoded true peak {tp:.2f} dBFS, {I:.1f} LUFS")
+        if tp <= tp_target:
+            break
+        limit_db -= 0.3
+    upload = os.path.join(outdir, f"{name}-upload.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-i", m4a, "-map", "0:v", "-map", "1:a",
+                    "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                    "-b:v", "35M", "-maxrate", "40M", "-bufsize", "80M", "-r", str(fps),
+                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
+                    "-c:a", "copy", "-movflags", "+faststart", upload], check=True)
+    os.remove(m4a)
+    print(f"→ {upload}")
+
+
+def cmd_measure(pieces_path):
+    """Face offset from horizontal centre, measured on the rendered pieces (YuNet, ~20×/s)."""
+    from PIL import Image, ImageDraw, ImageFont
+    spec, cfg, job = load(pieces_path)
+    with open(os.path.join(vdir(job, cfg, "processed"), "render-settings.json"), encoding="utf-8") as f:
+        R = {e["id"]: e for e in json.load(f)["pieces"]}
+    sd = os.path.join(job, "v2", "stills", "centre"); os.makedirs(sd, exist_ok=True)
+    sw, sh = 960, 540; hz = cfg["track_hz"]; tol = cfg.get("measure_tol", 0.02) * 100
+    det = cv2.FaceDetectorYN_create(MODEL, "", (sw, sh), score_threshold=0.6)
+    font = ImageFont.load_default(size=30)
+    rows = []
+    for k, p in enumerate(spec["pieces"], 1):
+        e = R[p["id"]]; mov = os.path.join(job, e["file"])
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", mov, "-vf", f"fps={hz},scale={sw}:{sh}",
+                              "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], capture_output=True, check=True).stdout
+        n = len(raw) // (sw * sh * 3); offs = []; fc = None
+        for i in range(n):
+            img = np.frombuffer(raw, np.uint8, sw * sh * 3, i * sw * sh * 3).reshape(sh, sw, 3)
+            _, faces = det.detect(img)
+            if faces is not None and len(faces):
+                fc = pick_face(faces, fc)
+                offs.append(((fc[0] + fc[2] / 2) / sw - 0.5) * 100)
+        offs = np.array(offs)
+        worst = offs[np.argmax(np.abs(offs))] if len(offs) else float("nan")
+        over = float(np.mean(np.abs(offs) > tol) * 100) if len(offs) else 0.0
+        rows.append((k, p["id"], e.get("move", "?"), e["zoom"], float(np.mean(offs)), float(worst), over))
+        # still at the tightest frame
+        ti = e["frames"] - 1 if e["zoom"][1] >= e["zoom"][0] else 0
+        if e.get("move") == "hold":
+            ti = e["frames"] // 2
+        fr = subprocess.run(["ffmpeg", "-v", "error", "-i", mov, "-vf", f"select=eq(n\\,{ti})", "-frames:v", "1",
+                             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+        im = Image.frombytes("RGB", (cfg["out_w"], cfg["out_h"]), fr); d = ImageDraw.Draw(im)
+        W = cfg["out_w"]
+        for x, c in ((W / 2, (0, 255, 255)), (W * (0.5 - tol / 100), (255, 255, 0)), (W * (0.5 + tol / 100), (255, 255, 0))):
+            d.line([(x, 0), (x, cfg["out_h"])], fill=c, width=2)
+        small = cv2.resize(np.asarray(im)[:, :, ::-1].copy(), (sw, sh)); _, faces = det.detect(small)
+        txt = f"{k:02d}-{p['id']}  {e.get('move')}  tightest zoom {max(e['zoom']):.3f}"
+        if faces is not None and len(faces):
+            fc = max(faces, key=lambda r: r[2] * r[3]) * (W / sw)
+            cx = fc[0] + fc[2] / 2
+            d.line([(cx, fc[1]), (cx, fc[1] + fc[3])], fill=(255, 60, 60), width=4)
+            txt += f"  face {(cx / W - 0.5) * 100:+.1f}%"
+        d.rectangle([0, 0, W, 46], fill=(0, 0, 0)); d.text((12, 8), txt + f"   (cyan = centre, yellow = ±{tol:g}%)", fill=(255, 230, 0), font=font)
+        im.save(os.path.join(sd, f"{k:02d}-{p['id']}.jpg"), quality=88)
+    print(f"{'piece':<7}{'move':<6}{'zoom':<15}{'mean':>7}{'worst':>8}{f'>{tol:g}%':>8}")
+    for k, pid, mv, z, m, w, over in rows:
+        flag = f"  ⚠ over {tol:g}%" if abs(w) > tol else ""
+        print(f"{k:02d}-{pid:<4}{mv:<6}{z[0]:.3f}→{z[1]:.3f}  {m:+6.1f}% {w:+6.1f}% {over:6.1f}%{flag}")
+    print(f"stills → {sd}")
+
+
+def main():
+    if len(sys.argv) < 3 or sys.argv[1] not in ("stills", "render", "preview", "measure", "voice", "overlays", "master"):
+        sys.exit(__doc__)
+    global SIZE, HQ
+    argv = sys.argv[1:]
+    if "--size" in argv:
+        i = argv.index("--size"); SIZE = tuple(int(v) for v in argv[i + 1].lower().split("x")); del argv[i:i + 2]
+    if "--hq" in argv:
+        argv.remove("--hq"); HQ = True
+    cmd, path, ids = argv[0], argv[1], argv[2:]
+    if cmd == "master":
+        return cmd_master(path, ids[ids.index("--audio") + 1])
+    if cmd == "preview":
+        import argparse
+        ap = argparse.ArgumentParser(prog="prerender.py preview")
+        ap.add_argument("--audio"); ap.add_argument("--overlays", action="store_true")
+        ap.add_argument("--from", dest="t0", type=float); ap.add_argument("--to", dest="t1", type=float); ap.add_argument("--out")
+        a = ap.parse_args(ids)
+        return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out)
+    {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
+     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,285 @@
+{
+  "note": "Founder video v2 cut. Source seconds into each raw clip; in/out sit on measured silences (or the quietest dip where speech runs on).",
+  "pieces": [
+    {
+      "id": "a",
+      "part": "1 Hook",
+      "clip": "C0127",
+      "in": 48.0,
+      "out": 53.39,
+      "text": "Do you know where your last 10 estimates came from? Not leads, not leads, but estimates."
+    },
+    {
+      "id": "b",
+      "part": "1 Hook",
+      "clip": "C0129",
+      "in": 8.24,
+      "out": 15.98,
+      "text": "A lead is a name and a phone number. An estimate is somebody that wants you out there to price the job and that's one step away from a sale."
+    },
+    {
+      "id": "c",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 41.53,
+      "out": 46.45,
+      "text": "So that's what we get you. Estimates, a set number every month, guaranteed."
+    },
+    {
+      "id": "d",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 82.3,
+      "out": 86.95,
+      "text": "If we don't hit it in your first 45 days, you get back every single dollar you paid.",
+      "note": "Replaces the C0129 1:42.1 placeholder (eyes off-camera). Producer's 'Perfect.' starts 88.24; a pickup with 'us' (into the lens) is optional and may replace this read.",
+      "markers": [
+        {
+          "type": "TEXT",
+          "span": "piece",
+          "color": "Red",
+          "lines": [
+            "Hit your number in 45 days, or every dollar you paid us back.",
+            "Ad spend not included."
+          ],
+          "note": "Two lines: main line, then a smaller second line. Drop the second line if a pickup with 'us' replaces this read."
+        }
+      ]
+    },
+    {
+      "id": "e",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 120.2,
+      "out": 124.0,
+      "text": "You've got nothing to lose except another month of guessing."
+    },
+    {
+      "id": "f",
+      "part": "2 The problem",
+      "clip": "C0131",
+      "in": 129.39,
+      "out": 165.42,
+      "text": "Let me give you an example. You order something online … we simply provided those systems and estimates."
+    },
+    {
+      "id": "g",
+      "part": "2 The problem",
+      "clip": "C0131",
+      "in": 337.755,
+      "out": 367.5,
+      "text": "The challenge with marketing agencies … that's how you grow a business.",
+      "fade_in": 0.015
+    },
+    {
+      "id": "h2",
+      "part": "3 What we built",
+      "clip": "C0131",
+      "in": 203.04,
+      "out": 227.44,
+      "text": "To create the most value for any business owner … does it get estimates, period."
+    },
+    {
+      "id": "i",
+      "part": "4 What's in it for us",
+      "clip": "C0131",
+      "in": 429.26,
+      "out": 449.4,
+      "text": "How private equity or a buyer would view your business … worth way more money.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "j",
+      "part": "4 What's in it for us",
+      "clip": "C0131",
+      "in": 455.45,
+      "out": 466.28,
+      "text": "The bigger goal for us is to raise the value of the contractors across the entire industry … how others can view the data.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude",
+      "fade_in": 0.015,
+      "note": "Starts after Brent's 'Yeah,' (455.11–455.31, found by re-transcribing; Whisper had merged it into 'The')."
+    },
+    {
+      "id": "lev",
+      "part": "4 What's in it for us",
+      "clip": "C0131",
+      "in": 485.81,
+      "out": 519.65,
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude",
+      "text": "Imagine a dashboard where you have all these levers you can pull … That's what Xtimates does for you.",
+      "note": "Starts after the 'So it's almost like imagine having' false start. Whisper hears 'Xtimence' at 518.22 (twice) — listen for a mispronunciation."
+    },
+    {
+      "id": "k",
+      "part": "5 Guarantee",
+      "clip": "C0131",
+      "in": 717.18,
+      "out": 734.05,
+      "fade_out": 0.02,
+      "text": "The guarantee is so strong … If not, we give you back 100% of every money that you've put into it. That's how confident we are that we can deliver.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude",
+      "markers": [
+        {
+          "type": "TEXT",
+          "from": 728.35,
+          "to": "out",
+          "color": "Red",
+          "lines": [
+            "Every dollar you paid us back.",
+            "Ad spend not included."
+          ],
+          "note": "Over the extension, from 'If not,' to the end of the piece."
+        }
+      ]
+    },
+    {
+      "id": "l",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 798.52,
+      "out": 807.13,
+      "fade_in": 0.02,
+      "text": "You have to imagine waking up every single day … plan growth in any business.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "m",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 839.95,
+      "out": 851.0,
+      "text": "Imagine you're asked as a contractor to go do a job … That makes it very difficult to grow your business.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude",
+      "note": "Ends after 'business.' (850.92), before the breath into 'And sometimes you feel that way… growth side.' (removed, round 4)."
+    },
+    {
+      "id": "m2",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 857.595,
+      "out": 862.67,
+      "fade_in": 0.008,
+      "fade_out": 0.015,
+      "text": "What we've done is simply put all of that data together and then drive that into estimates",
+      "note": "Starts 10 ms after the old cut: 857.57–857.59 still carried the 'ee' of 'agency' (high-band energy); from 857.595 it is the rounded 'Wh' only. Whisper hears only 'What we've done…' from here.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude",
+      "xfade_in_max": 0.004
+    },
+    {
+      "id": "s0",
+      "part": "6 Close · 3 steps",
+      "clip": "C0131",
+      "in": 901.69,
+      "out": 904.85,
+      "fade_in": 0.015,
+      "text": "Getting started is very easy. It's three simple steps.",
+      "note": "The only read with 'very easy … three simple steps'. Starts at his restart (after 'so getting started—'), so there's no 'So'.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "s1",
+      "part": "6 Close · 3 steps",
+      "clip": "C0131",
+      "in": 935.02,
+      "out": 940.15,
+      "text": "So step one is simple. Hit Get Started on the website and simply enter your info.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "s2",
+      "part": "6 Close · 3 steps",
+      "clip": "C0131",
+      "in": 965.3,
+      "out": 970.21,
+      "fade_out": 0.015,
+      "text": "Step two is all on us. You start getting estimates within the 45-day guarantee,",
+      "note": "Ends before 'and if not, you get 100% of the money…' (970.28): only a 60 ms dip at −25 dB, mid-sentence pitch. Refund half NOT included pending approval.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "n",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 1000.93,
+      "out": 1009.11,
+      "text": "Step three, estimates land inside of your dashboard. All you got to do, go out, book them, give them a price. You're one step away from the sale.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    }
+  ],
+  "render": {
+    "edge_objects": {
+      "C0130": {
+        "box": [
+          168,
+          412
+        ],
+        "mode": "exclude"
+      },
+      "C0131": {
+        "box": [
+          310,
+          550
+        ],
+        "mode": "exclude"
+      }
+    },
+    "_edge_objects": "coffee cup at the left of shot, source px incl. lid (measured from the sleeve, every piece). Cropped out on every piece (round 4). C0131 f–h2: 310–550; C0131 i onward: 128–370 (moved between takes); C0130: 168–412.",
+    "max_zoom": 1.4,
+    "smooth_s": 0.5,
+    "center_tol": 0.03,
+    "saturation": 1.05,
+    "warm": 3.0,
+    "framing": "lock",
+    "pan_threshold": 0.04,
+    "measure_tol": 0.04,
+    "xfade_speech_db": 10,
+    "base_zoom": 1.356,
+    "pulse": 0.03,
+    "pulse_rate": 0.012,
+    "_base_zoom": "round 4: one base zoom for the whole video; f, g, h2 (cup at 310–550) set it (1.356 vs 1.32 for the rest). Pulse ±3% continuous across cuts, ≤1.2%/s."
+  }
+}

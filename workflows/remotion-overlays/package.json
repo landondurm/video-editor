@@ -1,0 +1,25 @@
+{
+  "name": "remotion-overlays",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-screen text overlays (transparent ProRes 4444) for a cut, styled per a job's brand. Same Remotion version as the short-form editor's nick-ig-style project.",
+  "scripts": {
+    "studio": "remotion studio",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.240",
+    "@remotion/google-fonts": "4.0.240",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.240"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
+    "typescript": "5.6.3"
+  },
+  "allowScripts": {
+    "esbuild@0.24.0": true
+  }
+}

@@ -5,14 +5,21 @@ Main10 4:2:0, 59.94 fps NDF, 2-ch 48 kHz PCM; both channels carry the same mic).
 scripted open → four interview answers → close. Edited for **free DaVinci Resolve**: no MCP and
 nothing installed into Resolve. The handoff is FCPXML via `workflows/script-takes.py`.
 
-## Status (2026-10-21)
+## Status (2026-10-22)
 
-- ✅ Main timeline + short-form selects exported (approved). Nothing rendered.
-- ⏳ **Pickups needed** (placeholders are in the timeline, each carrying a purple `PICKUP` marker):
-  1. **Line 8, the guarantee:** "If we don't hit it in your first 45 days, you get back every
-     dollar you paid us." The only word-for-word read (C0129 1:41.9) is rushed: 6.2 syllables/s
-     against 4.3–4.6 for the lines either side. Every slower read drops "us", so none of them can
-     substitute. Get one clean, unhurried read with "us".
+- ✅ **v2 delivered:** final master + upload copy rendered (see "v2 — FINAL" below). The v1 FCPXML
+  timeline below is superseded by v2 for this video; it's kept for reference.
+- ✅ v1: main timeline + short-form selects exported (approved).
+- ⏳ **Pickups** (placeholders are in the v1 timeline, each carrying a purple `PICKUP` marker):
+  1. **Line 8, the guarantee: OPTIONAL (v2, 2026-10-21).** The C0129 1:41.9 read was dropped:
+     Brent looks off-camera toward the producer for all of it. v2 piece d uses **C0130 1:22.4**
+     ("If we don't hit it in your first 45 days, you get back every single dollar you paid."),
+     eyes on the lens throughout, cut before the producer's "Perfect." The video **ships with this
+     read plus on-screen text** spanning the line: main line "Hit your number in 45 days, or every
+     dollar you paid us back." and a smaller second line "Ad spend not included." If a pickup is
+     ever shot (looking straight into the lens, producer standing directly behind the camera,
+     saying "If we don't hit it in your first 45 days, you get back every dollar you paid us."
+     with "us" required), it can replace this read and the text can drop the second line.
   2. **Line 10:** "We've built businesses across a lot of industries, and it's the same everywhere.
      Owners make good decisions when they can see their numbers." The read (C0130 2:09) opens with
      a false start ("We've built the business— we've built…") and a 1.0 s pause. The placeholder
@@ -35,6 +42,70 @@ nothing installed into Resolve. The handoff is FCPXML via `workflows/script-take
 | `takes/selects.edit.json` | Short-form selects reel |
 | `takes/founder-video-main.fcpxml` (+ `.edl`, `.markers.edl`) | Main timeline, 3:24.3, 21 clips, 46 markers |
 | `takes/founder-video-selects.fcpxml` (+ `.edl`, `.markers.edl`) | Selects, 1:18.6, 4 clips with 1 s gaps |
+
+## v2 — FINAL (delivered 2026-10-22)
+
+**Deliverables** (in `v2/final/`, copies in `~/Downloads/`; media is git-ignored):
+
+| File | Format | Size |
+|---|---|---|
+| `founder-video-master.mov` | Archive master. ProRes 422 HQ, 2560×1440, 59.94 fps (60000/1001), yuv422p10le, Rec.709; audio = `founder-voice-auphonic.wav` **untouched**, 48 kHz 24-bit PCM (bit-identical over the cut), silence under the end card. −13.7 LUFS, −0.8 dBTP | 25.75 GB |
+| `founder-video-upload.mp4` | Upload copy. H.264 High, 2560×1440, 59.94 fps, ~35 Mbps (max 40), yuv420p; AAC 320 kbps through a gentle true-peak limiter (192 kHz oversampled `alimiter`, limit −1.3 dBFS, `latency=1`). −13.8 LUFS, **−1.2 dBTP** | 1.14 GB |
+
+Both: **15,741 frames = 4:22.612** (the 15,441-frame cut + a 300-frame end card), the same as the
+approved preview. Audio sync: master bit-identical to the voice WAV; upload copy 0 offset at the start,
+middle and end (the limiter's 5 ms lookahead showed up once as a +5 ms offset; fixed with `latency=1`).
+
+**The edit:** `v2/pieces.json`, 21 pieces (a b c d e f g h2 i j lev k l m m2 m3 s0 s1 s2 s3 n), source
+in/out per piece. Earlier rounds: `v2/pieces.round2.json`, `v2/pieces.round4.json`.
+
+**Picture** (`render` block in pieces.json; `workflows/prerender.py`):
+- Grade: contrast 1.06 at a 42 % pivot, saturation 1.05, warmth +3/−3 (Cb/Cr code values), 10-bit.
+- Framing locked per piece at his median face position (no tracking moves; one slow eased pan only if
+  he drifts > 4 % of the frame; none needed). One base zoom for the whole video: **1.356**, a ±3 % pulse
+  (1.315–1.397) that carries across cuts (≤ 1.2 %/s; m3 holds, 1.4 s). f, g, h2 set the base (cup at
+  x 310–550 there). The cup is cropped out of every piece.
+- Final render: from the 4K originals at **2560×1440** (the crop is ~2,750–2,900 px wide; no upscale),
+  ProRes 422 HQ pieces in `v2/processed-1440p/`, overlays in `v2/overlays-1440p/`.
+
+**Voice:** `v2/audio/founder-voice-auphonic.wav` = Auphonic's output of the round-5 preview (which
+carried `founder-video-voice-camera.wav`: −16 LUFS per piece, join-matched levels within 0.3 dB, up to
+70 ms crossfades), trimmed by a constant 309,666 samples (6.451 s jingle padding; 0 drift across all
+21 pieces). Map: `founder-voice-auphonic.map.json`. **It fits only this cut;** any in/out change means a
+new Auphonic pass and rebuild (method in the map files / below).
+
+**On-screen text and graphics** (`v2/overlays.json`, rendered by `workflows/remotion-overlays`, Remotion
+4.0.240, as ProRes 4444 + alpha, then composited). Look and motion from `~/xtimates/packages/ui`
+(DESIGN.md, globals.css, fonts.ts): Saira Condensed 700 sentence-case headings, Inter body, #0A0A0A
+panels, violet #9D8FFF as a highlighter only, one radius; panel fade-up 12 px / 0.4 s easeOut, word
+reveal 10 px / 0.4 s / 75 ms stagger, ease [0.44, 0, 0.56, 1]; holds still; 0.35 s fade out. Each card
+stays up long enough to read twice at 250 wpm. Logo: `xtimates-logo-light.png` (copied in at render
+time from `~/xtimates/packages/brand/logo`). Cards: d guarantee, h2 "You own your accounts and your
+data.", i "What's in it for us?", k and s2 refund lines ("Ad spend not included."), a "Not leads. →
+Estimates.", b voice-only "A lead vs An estimate" (Brent off screen), f DoorDash tracker + "Your
+marketing: No data", lev ad-spend slider → estimates bar (no numbers), the "Getting started" step
+tracker (s0 → n), the 5 s end card ("See if your area's open, or talk to our team."). Skipped on
+purpose: "Elevated Coatings — live client dashboard" (no dashboard footage yet).
+**Captions:** whole video, one line at a time, active word on a violet highlighter; words from the
+canonical transcript remapped through the cut (no re-transcribing), with fixes in overlays.json
+`caption_fixes` (Xtimence→Xtimates, DoorDash, Get Started, the restored "The" at j's start).
+
+**Re-render** (from the repo root; nothing to do by hand):
+```
+P=projects/founder-video/v2/pieces.json
+uv run workflows/prerender.py render   $P --size 2560x1440 --hq
+uv run workflows/prerender.py overlays $P --size 2560x1440
+uv run workflows/prerender.py master   $P --audio projects/founder-video/v2/audio/founder-voice-auphonic.wav --size 2560x1440
+```
+(1080p working set: the same commands without `--size/--hq`; `preview … --audio … --overlays` for a
+720p check.) First run of the overlay app: `npm install` in `workflows/remotion-overlays/`.
+
+**Known, accepted:** blinks on the first frame of g, l and m2 (no clean cut point); brief head sways
+past ±4 % of centre on d, f, g, lev, k, n (framing is locked, so the frame never moves).
+
+**If the guarantee pickup is ever shot** (see the pickups list above): replace piece d's in/out, re-render
+d, re-run Auphonic on a new preview and rebuild the voice track with the same constant-offset trim
+(check per-piece offsets first; rebuild piece by piece only if they differ).
 
 `main.edit.json` reproduces the exported timeline (`build --edit … --dry-run` shows it), but **once
 finishing has started in Resolve, never re-import a rebuilt timeline over it**. Changes from then

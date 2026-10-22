@@ -1,0 +1,197 @@
+{
+  "note": "Founder video v2 cut. Source seconds into each raw clip; in/out sit on measured silences (or the quietest dip where speech runs on).",
+  "pieces": [
+    {
+      "id": "a",
+      "part": "1 Hook",
+      "clip": "C0127",
+      "in": 48.0,
+      "out": 53.39,
+      "text": "Do you know where your last 10 estimates came from? Not leads, not leads, but estimates."
+    },
+    {
+      "id": "b",
+      "part": "1 Hook",
+      "clip": "C0129",
+      "in": 8.24,
+      "out": 15.98,
+      "text": "A lead is a name and a phone number. An estimate is somebody that wants you out there to price the job and that's one step away from a sale."
+    },
+    {
+      "id": "c",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 41.53,
+      "out": 46.45,
+      "text": "So that's what we get you. Estimates, a set number every month, guaranteed."
+    },
+    {
+      "id": "d",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 82.3,
+      "out": 86.95,
+      "text": "If we don't hit it in your first 45 days, you get back every single dollar you paid.",
+      "note": "Replaces the C0129 1:42.1 placeholder (eyes off-camera). Producer's 'Perfect.' starts 88.24; a pickup with 'us' (into the lens) is optional and may replace this read.",
+      "markers": [
+        {
+          "type": "TEXT",
+          "span": "piece",
+          "color": "Red",
+          "lines": [
+            "Hit your number in 45 days, or every dollar you paid us back.",
+            "Ad spend not included."
+          ],
+          "note": "Two lines: main line, then a smaller second line. Drop the second line if a pickup with 'us' replaces this read."
+        }
+      ],
+      "max_zoom": 1.4
+    },
+    {
+      "id": "e",
+      "part": "1 Hook",
+      "clip": "C0130",
+      "in": 120.2,
+      "out": 124.0,
+      "text": "You've got nothing to lose except another month of guessing.",
+      "max_zoom": 1.4
+    },
+    {
+      "id": "f",
+      "part": "2 The problem",
+      "clip": "C0131",
+      "in": 129.39,
+      "out": 165.42,
+      "text": "Let me give you an example. You order something online … we simply provided those systems and estimates."
+    },
+    {
+      "id": "g",
+      "part": "2 The problem",
+      "clip": "C0131",
+      "in": 337.755,
+      "out": 367.5,
+      "text": "The challenge with marketing agencies … that's how you grow a business.",
+      "fade_in": 0.015
+    },
+    {
+      "id": "h1",
+      "part": "3 What we built",
+      "clip": "C0131",
+      "in": 196.06,
+      "out": 197.76,
+      "text": "So this is what we built."
+    },
+    {
+      "id": "h2",
+      "part": "3 What we built",
+      "clip": "C0131",
+      "in": 203.04,
+      "out": 227.44,
+      "text": "To create the most value for any business owner … does it get estimates, period."
+    },
+    {
+      "id": "i",
+      "part": "4 What's in it for us",
+      "clip": "C0131",
+      "in": 429.26,
+      "out": 449.4,
+      "text": "How private equity or a buyer would view your business … worth way more money.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "j",
+      "part": "4 What's in it for us",
+      "clip": "C0131",
+      "in": 455.06,
+      "out": 466.28,
+      "text": "The bigger goal for us is to raise the value of the contractors across the entire industry … how others can view the data.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "k",
+      "part": "5 Guarantee",
+      "clip": "C0131",
+      "in": 717.18,
+      "out": 728.4,
+      "fade_out": 0.02,
+      "text": "The guarantee is so strong … we're confident that we'll reach it.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "l",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 798.52,
+      "out": 807.13,
+      "fade_in": 0.02,
+      "text": "You have to imagine waking up every single day … plan growth in any business.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "m",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 839.95,
+      "out": 855.79,
+      "text": "Imagine you're asked as a contractor to go do a job … the marketing and advertising and growth side.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    },
+    {
+      "id": "n",
+      "part": "6 Close",
+      "clip": "C0131",
+      "in": 1001.92,
+      "out": 1009.11,
+      "text": "Estimates land inside of your dashboard. All you got to do, go out, book them, give them a price. You're one step away from the sale.",
+      "edge_box": [
+        128,
+        370
+      ],
+      "edge_mode": "exclude"
+    }
+  ],
+  "render": {
+    "edge_objects": {
+      "C0130": {
+        "box": [
+          168,
+          412
+        ],
+        "mode": "exclude"
+      },
+      "C0131": {
+        "box": [
+          310,
+          550
+        ],
+        "mode": "include"
+      }
+    },
+    "_edge_objects": "coffee cup at the left of shot, source px incl. lid (measured from the sleeve, every piece). C0130: cropped out. C0131 f–h2 (cup at 310–550): kept whole. C0131 i–n: the cup was moved to 128–370 between takes, where cropping it out keeps him centred with room for the pulse",
+    "max_zoom": 1.35,
+    "smooth_s": 0.5,
+    "center_tol": 0.012,
+    "saturation": 1.05,
+    "warm": 3.0
+  }
+}

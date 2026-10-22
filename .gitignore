@@ -89,8 +89,8 @@ projects/*/premiere/*.prin
 
 # Footage never goes in git, at any depth under projects/: raw takes, whole pickups/ folders (copied off
 # the card later; see workflows/script-takes.md), and camera/video files wherever they land.
-# Bracketed extensions match both cases (cameras write .MP4). Audio files are NOT covered here
-# on purpose: job audio/ folders are handled case by case.
+# Bracketed extensions match both cases (cameras write .MP4). Auphonic's video output is an .mp4,
+# so it is covered by the mp4 line.
 projects/**/raw/
 projects/**/pickups/
 projects/**/*.[mM][pP]4
@@ -101,3 +101,17 @@ projects/**/*.[mM]4[vV]
 projects/**/*.[aA][vV][iI]
 projects/**/*.[bB][rR][aA][wW]
 projects/**/*.[rR]3[dD]
+
+# Audio files under projects/ only (voice tracks, Auphonic outputs, music beds): large and
+# regenerable. Small sidecars next to them (e.g. a .map.json of cut offsets) stay committable.
+# Scoped to projects/ on purpose: audio elsewhere in the repo is unaffected.
+projects/**/*.[wW][aA][vV]
+projects/**/*.[mM][pP]3
+projects/**/*.[mM]4[aA]
+projects/**/*.[aA][aA][cC]
+projects/**/*.[aA][iI][fF][fF]
+projects/**/*.[aA][iI][fF]
+
+# Remotion overlay app: brand files are copied into public/ at render time (from overlays.json
+# public_assets), so no logos or images live in this repo.
+workflows/remotion-overlays/public/

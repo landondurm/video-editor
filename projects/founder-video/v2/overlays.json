@@ -1,0 +1,363 @@
+{
+  "note": "On-screen text for the v2 cut, rendered by workflows/remotion-overlays (prerender.py overlays). Each card is anchored to a piece and a SOURCE time inside it (or an offset from the piece start), so it follows the piece if the cut moves. Duration 'auto' = entrance + long enough to read every word twice at reading_wpm + exit.",
+  "reading_wpm": 250,
+  "overlays": [
+    {
+      "id": "d-guarantee",
+      "comp": "Card",
+      "piece": "d",
+      "offset_s": 0.15,
+      "props": {
+        "main": "Hit your number in 45 days, or every dollar you paid us back.",
+        "sub": "Ad spend not included.",
+        "highlight": [
+          "every",
+          "dollar"
+        ]
+      }
+    },
+    {
+      "id": "h2-own",
+      "comp": "Card",
+      "piece": "h2",
+      "at_src": 211.6,
+      "props": {
+        "main": "You own your accounts and your data."
+      },
+      "note": "Over '…a dashboard with all of their … business information on it.'"
+    },
+    {
+      "id": "i-question",
+      "comp": "Card",
+      "piece": "i",
+      "offset_s": 0.2,
+      "props": {
+        "main": "What's in it for us?"
+      }
+    },
+    {
+      "id": "k-refund",
+      "comp": "Card",
+      "piece": "k",
+      "at_src": 728.35,
+      "props": {
+        "main": "Every dollar you paid us back.",
+        "sub": "Ad spend not included.",
+        "highlight": [
+          "every",
+          "dollar"
+        ]
+      },
+      "note": "From 'If not,'"
+    },
+    {
+      "id": "s2-refund",
+      "comp": "Card",
+      "piece": "s2",
+      "at_src": 970.28,
+      "props": {
+        "main": "Every dollar you paid us back.",
+        "sub": "Ad spend not included.",
+        "highlight": [
+          "every",
+          "dollar"
+        ]
+      },
+      "note": "From 'and if not,'"
+    },
+    {
+      "id": "a-contrast",
+      "comp": "Contrast",
+      "start": {
+        "@": "a",
+        "t": 2.7
+      },
+      "until": {
+        "@": "a",
+        "t": "end"
+      },
+      "props": {
+        "before": "Not leads.",
+        "after": "Estimates.",
+        "switchAt": {
+          "@": "a",
+          "t": 4.35
+        }
+      },
+      "note": "Over 'Not leads, not leads, but estimates.'"
+    },
+    {
+      "id": "b-compare",
+      "comp": "Compare",
+      "start": {
+        "@": "b",
+        "t": 0
+      },
+      "until": {
+        "@": "b",
+        "t": "end"
+      },
+      "props": {
+        "left": {
+          "eyebrow": "",
+          "title": "A lead",
+          "at": {
+            "@": "b",
+            "t": 0.05
+          },
+          "rows": [
+            {
+              "text": "A name",
+              "at": {
+                "@": "b",
+                "t": 1.05
+              }
+            },
+            {
+              "text": "A phone number",
+              "at": {
+                "@": "b",
+                "t": 1.45
+              }
+            }
+          ]
+        },
+        "right": {
+          "eyebrow": "",
+          "title": "An estimate",
+          "violet": true,
+          "at": {
+            "@": "b",
+            "t": 2.25
+          },
+          "rows": [
+            {
+              "text": "Wants you out there",
+              "at": {
+                "@": "b",
+                "t": 3.45
+              }
+            },
+            {
+              "text": "To price the job",
+              "at": {
+                "@": "b",
+                "t": 4.35
+              }
+            },
+            {
+              "text": "One step away from a sale",
+              "at": {
+                "@": "b",
+                "t": 5.85
+              }
+            }
+          ]
+        }
+      },
+      "note": "Voice only: the dark background covers Brent for all of piece b."
+    },
+    {
+      "id": "f-tracker",
+      "comp": "Checklist",
+      "start": {
+        "@": "f",
+        "t": 4.4
+      },
+      "until": {
+        "@": "f",
+        "t": 14.8
+      },
+      "props": {
+        "eyebrow": "Your DoorDash order",
+        "rows": [
+          {
+            "title": "Driver on the way",
+            "at": {
+              "@": "f",
+              "t": 8.55
+            }
+          },
+          {
+            "title": "Arriving in",
+            "value": "12 min",
+            "at": {
+              "@": "f",
+              "t": 9.25
+            }
+          },
+          {
+            "title": "Picked up",
+            "at": {
+              "@": "f",
+              "t": 11.35
+            }
+          },
+          {
+            "title": "Dropped off",
+            "at": {
+              "@": "f",
+              "t": 12.05
+            }
+          }
+        ]
+      },
+      "note": "Over the DoorDash example: rows tick in as he lists them."
+    },
+    {
+      "id": "f-nodata",
+      "comp": "Checklist",
+      "start": {
+        "@": "f",
+        "t": 16.3
+      },
+      "until": {
+        "@": "f",
+        "t": 24.9
+      },
+      "props": {
+        "eyebrow": "Your marketing",
+        "rows": [
+          {
+            "title": "Ad performance",
+            "value": "No data",
+            "faint": true,
+            "on": false,
+            "at": {
+              "@": "f",
+              "t": 21.25
+            }
+          },
+          {
+            "title": "Website performance",
+            "value": "No data",
+            "faint": true,
+            "on": false,
+            "at": {
+              "@": "f",
+              "t": 22.55
+            }
+          }
+        ]
+      },
+      "note": "'…contractors have access to almost no data when it comes to how their ads are performing and how their website performs.'"
+    },
+    {
+      "id": "lev-lever",
+      "comp": "Lever",
+      "start": {
+        "@": "lev",
+        "t": 23.2
+      },
+      "until": {
+        "@": "lev",
+        "t": 31.6
+      },
+      "props": {
+        "eyebrow": "Now you know",
+        "slider": "Ad spend on Facebook",
+        "bar": "Estimates",
+        "note": "Based on your historical data",
+        "moveAt": {
+          "@": "lev",
+          "t": 24.75
+        },
+        "fillAt": {
+          "@": "lev",
+          "t": 26.8
+        },
+        "noteAt": {
+          "@": "lev",
+          "t": 27.8
+        }
+      },
+      "note": "'Now you do. You know if I add more ad spend on Facebook, this is the yield… based on the historical data.' No numbers."
+    },
+    {
+      "id": "steps",
+      "comp": "Steps",
+      "start": {
+        "@": "s0",
+        "src": 903.4
+      },
+      "until": {
+        "@": "n",
+        "t": "end"
+      },
+      "props": {
+        "eyebrow": "Getting started",
+        "steps": [
+          {
+            "title": "Get started",
+            "at": {
+              "@": "s1",
+              "t": 0.25
+            }
+          },
+          {
+            "title": "Get estimates",
+            "at": {
+              "@": "s2",
+              "t": 0.3
+            }
+          },
+          {
+            "title": "Make more money",
+            "at": {
+              "@": "s3",
+              "t": 0.25
+            }
+          }
+        ]
+      },
+      "note": "From 'three simple steps' to the end of the last line; each step lights as he starts it."
+    },
+    {
+      "id": "end-card",
+      "comp": "EndCard",
+      "after_last": true,
+      "duration_s": 5.0,
+      "props": {
+        "line": "See if your area's open, or talk to our team."
+      },
+      "note": "Appended after the last piece over its frozen last frame; the video gets 5 s longer (audio padded with silence)."
+    },
+    {
+      "id": "captions",
+      "comp": "Captions",
+      "captions": true,
+      "note": "Whole cut, one line at a time; the spoken word gets the violet highlighter. Drawn on top of everything."
+    }
+  ],
+  "caption_fixes": {
+    "replace": {
+      "Xtimence": "Xtimates",
+      "Xtimate": "Xtimates"
+    },
+    "merge": [
+      [
+        "door",
+        "dash",
+        "DoorDash"
+      ],
+      [
+        "get",
+        "started",
+        "Get Started"
+      ]
+    ],
+    "insert": [
+      {
+        "@": "j",
+        "w": "The",
+        "src": 455.52,
+        "end": 455.62
+      }
+    ],
+    "max_chars": 38,
+    "_note": "j: Whisper merged Brent's 'Yeah,' into 'The' (455.25); the real 'the' is 455.52–455.62 (re-transcribed)."
+  },
+  "public_assets": {
+    "xtimates-logo-light.png": "~/xtimates/packages/brand/logo/xtimates-logo-light.png"
+  }
+}
