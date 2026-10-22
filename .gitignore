@@ -115,3 +115,6 @@ projects/**/*.[aA][iI][fF]
 # Remotion overlay app: brand files are copied into public/ at render time (from overlays.json
 # public_assets), so no logos or images live in this repo.
 workflows/remotion-overlays/public/
+
+# Generated LUTs (hdr-conform.py rebuilds them on first use)
+workflows/luts/*.cube

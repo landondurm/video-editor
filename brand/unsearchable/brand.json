@@ -1,0 +1,53 @@
+{
+  "name": "Unsearchable",
+  "source": "Unsearchable design system (claude.ai artifact, 2026-10-22), adapted for 16:9 talking-head video",
+  "color": {
+    "brand-black": "#000000",
+    "brand-white": "#FFFFFF",
+    "brand-teal": "#19A6A0",
+    "surface": "#141414",
+    "line": "#2A2A2A",
+    "muted": "#9A9A9A",
+    "caption-body": "#D6D6D6"
+  },
+  "fonts": {
+    "display": { "family": "Audiowide", "source": "Google Fonts", "weight": 400, "case": "uppercase only" },
+    "text": { "family": "Inter", "source": "Google Fonts", "weights": [400, 500, 600] }
+  },
+  "type_at_1080p": {
+    "_note": "Pixel sizes for a 1920x1080 canvas. Scale linearly for other delivery sizes (x1.333 at 1440p, x2 at 2160p).",
+    "graphic-headline": { "font": "display", "size": 76, "lineHeight": 1.06, "tracking": "0.01em", "color": "brand-white" },
+    "graphic-number":   { "font": "display", "size": 132, "lineHeight": 1.0, "color": "brand-white" },
+    "eyebrow":          { "font": "text", "weight": 600, "size": 22, "tracking": "0.28em", "case": "uppercase", "color": "muted or brand-teal" },
+    "graphic-body":     { "font": "text", "weight": 500, "size": 32, "lineHeight": 1.4, "color": "caption-body" },
+    "caption":          { "font": "text", "weight": 600, "size": 44, "lineHeight": 1.2, "color": "brand-white" },
+    "end-tagline":      { "font": "text", "weight": 600, "size": 22, "tracking": "0.28em", "case": "uppercase", "color": "muted" }
+  },
+  "strokes_at_1080p": {
+    "teal-rule": { "width": 150, "thickness": 6, "caps": "round", "color": "brand-teal" },
+    "lens-arc":  { "thickness": 18, "caps": "round", "color": "surface" }
+  },
+  "layout_at_1080p": {
+    "safe-margin": 96,
+    "graphics-zone": "x 1040-1824 (right side, clear of Brent)",
+    "caption-zone": "left-aligned, baseline ~ y 960, x from 96, max width 860"
+  },
+  "motion": {
+    "enter-ms": [350, 450],
+    "exit-ms": [220, 300],
+    "stagger-ms": 90,
+    "easing-enter": "cubic-bezier(0.22, 1, 0.36, 1)",
+    "easing-exit": "cubic-bezier(0.4, 0, 1, 1)",
+    "slide-px": 24,
+    "rule-draw-ms": 400
+  },
+  "logos": {
+    "lockup_white": "logos/lockup_white.png",
+    "lockup_black": "logos/lockup_black.png",
+    "mark_white": "logos/mark_white.png",
+    "mark_black": "logos/mark_black.png",
+    "icon_512": "logos/icon_512.png"
+  },
+  "tagline": "The next generation of operators starts here",
+  "spellings": ["Unsearchable", "Skool", "Brent Engelman", "Lance Engelman", "Landon Durm", "The Table", "founding 50"]
+}
