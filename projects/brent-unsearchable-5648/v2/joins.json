@@ -1,0 +1,301 @@
+{
+  "variant": "A",
+  "joins": [
+    {
+      "join": "a \u2192 b",
+      "air_s": 0.175,
+      "audio_out_src": 5.17,
+      "audio_in_src": 15.07,
+      "picture_out_src": 5.1667,
+      "picture_in_src": 15.0667,
+      "audio_tail_s": 0.003,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 5.133,
+        "score": 1.29,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 15.067,
+        "score": 1.41,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "b \u2192 c",
+      "air_s": 0.158,
+      "audio_out_src": 17.233,
+      "audio_in_src": 21.2,
+      "picture_out_src": 17.2333,
+      "picture_in_src": 21.2,
+      "audio_tail_s": 0.0,
+      "kind": "straight",
+      "last_frame": {
+        "t": 17.2,
+        "score": 1.74,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 21.2,
+        "score": 0.82,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "c \u2192 d",
+      "air_s": 0.16,
+      "audio_out_src": 23.825,
+      "audio_in_src": 28.325,
+      "picture_out_src": 23.8333,
+      "picture_in_src": 28.3333,
+      "audio_tail_s": -0.008,
+      "kind": "J-cut",
+      "last_frame": {
+        "t": 23.8,
+        "score": 0.53,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 28.333,
+        "score": 0.85,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "d \u2192 e",
+      "air_s": 0.163,
+      "audio_out_src": 33.065,
+      "audio_in_src": 35.732,
+      "picture_out_src": 33.0667,
+      "picture_in_src": 35.7333,
+      "audio_tail_s": -0.002,
+      "kind": "J-cut",
+      "last_frame": {
+        "t": 33.033,
+        "score": 1.63,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 35.733,
+        "score": 1.85,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "e \u2192 f",
+      "air_s": 0.515,
+      "audio_out_src": 41.235,
+      "audio_in_src": 42.935,
+      "picture_out_src": 41.1667,
+      "picture_in_src": 42.8667,
+      "audio_tail_s": 0.068,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 41.133,
+        "score": 1.47,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 42.867,
+        "score": 1.95,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "f \u2192 g",
+      "air_s": 0.172,
+      "audio_out_src": 48.587,
+      "audio_in_src": 51.42,
+      "picture_out_src": 48.6,
+      "picture_in_src": 51.4333,
+      "audio_tail_s": -0.013,
+      "kind": "J-cut",
+      "last_frame": {
+        "t": 48.567,
+        "score": 1.64,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 51.433,
+        "score": 1.24,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "g \u2192 h",
+      "air_s": 0.488,
+      "audio_out_src": 53.858,
+      "audio_in_src": 56.925,
+      "picture_out_src": 53.8667,
+      "picture_in_src": 56.9333,
+      "audio_tail_s": -0.008,
+      "kind": "J-cut",
+      "last_frame": {
+        "t": 53.833,
+        "score": 1.79,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 56.933,
+        "score": 2.64,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "h \u2192 i",
+      "air_s": 0.167,
+      "audio_out_src": 59.385,
+      "audio_in_src": 62.518,
+      "picture_out_src": 59.4,
+      "picture_in_src": 62.5333,
+      "audio_tail_s": -0.015,
+      "kind": "J-cut",
+      "last_frame": {
+        "t": 59.367,
+        "score": 1.09,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 62.533,
+        "score": 1.22,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "i \u2192 j",
+      "air_s": 0.19,
+      "audio_out_src": 70.78,
+      "audio_in_src": 89.28,
+      "picture_out_src": 70.7667,
+      "picture_in_src": 89.2667,
+      "audio_tail_s": 0.013,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 70.733,
+        "score": 1.07,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 89.267,
+        "score": 1.16,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "j \u2192 k",
+      "air_s": 0.175,
+      "audio_out_src": 95.805,
+      "audio_in_src": 97.905,
+      "picture_out_src": 95.6667,
+      "picture_in_src": 97.7667,
+      "audio_tail_s": 0.138,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 95.633,
+        "score": 1.16,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 97.767,
+        "score": 0.72,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "k \u2192 end",
+      "picture_out_src": 99.8333,
+      "audio_tail_s": -0.003,
+      "last_frame": {
+        "t": 99.8,
+        "score": 0.92,
+        "on_lens": true
+      }
+    }
+  ],
+  "mid_piece_glances": [
+    {
+      "piece": "d",
+      "from_src": 30.967,
+      "to_src": 31.167,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "d",
+      "from_src": 32.533,
+      "to_src": 32.767,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 38.1,
+      "to_src": 38.367,
+      "frames": 8,
+      "kind": "off-lens"
+    },
+    {
+      "piece": "e",
+      "from_src": 38.4,
+      "to_src": 38.6,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "f",
+      "from_src": 44.7,
+      "to_src": 44.9,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "f",
+      "from_src": 47.633,
+      "to_src": 47.867,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "i",
+      "from_src": 66.7,
+      "to_src": 67.0,
+      "frames": 9,
+      "kind": "blink"
+    },
+    {
+      "piece": "i",
+      "from_src": 68.833,
+      "to_src": 69.033,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "i",
+      "from_src": 69.233,
+      "to_src": 69.467,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "i",
+      "from_src": 70.367,
+      "to_src": 70.567,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "j",
+      "from_src": 90.567,
+      "to_src": 90.767,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "j",
+      "from_src": 94.567,
+      "to_src": 94.767,
+      "frames": 6,
+      "kind": "blink"
+    }
+  ]
+}

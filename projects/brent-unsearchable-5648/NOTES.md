@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Checkpoint 2 approved with fixes (2026-10-22) · ⏸ **Checkpoint 3: 720p previews A and B sent** (`v2/brent-unsearchable-5648_preview-{A,B}_720p.mp4`), waiting for notes.
+- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected (pacing, eye line) · ⏸ **Checkpoint 3b: new previews A/B sent**, waiting.
 
 ## Source
 
@@ -53,6 +53,46 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 | "Built the Hard Way" (course title) | Built the Hard Way |
 | "club strategy" story: formal title? | club strategy story (captions, title case if it's a title) |
 
+
+### Checkpoint 3 REJECTED (2026-10-22): rulings
+- **The cut is NOT locked.** Any earlier instruction to lock or export for Auphonic is void.
+- **Join pacing:** total air across a join (end of last sound → start of next sound, breaths count as sound)
+  ~150–200 ms, never > 250 ms. Exception (5648 only): ~0.5 s after "Then I sold it." and "handshake.".
+- **Eye line at EVERY cut, per frame:** the first and last picture frame of every piece on-lens, measured with
+  `workflows/gaze.py`; L-cut / J-cut where the eyes and the words disagree; conflicts reported, never silently broken.
+- **5641 regraded to match 5648** (5648's grade is the reference). **Grain stays off.**
+- Versions: A = continuous pulse; B = ~5 % punch at EVERY join, alternating in/out (never stacking), inside
+  `zoom_floor`/`zoom_ceiling`.
+
+### How the cut is built now
+`v2/picks.json` (approved picks; word times only locate the words) → `uv run workflows/join-planner.py
+v2/picks.json [A|B|addressB]` → `v2/pieces*.json` + `v2/joins*.json`. Every edge is measured: sound edges incl.
+breaths, air per join snapped so both picture edges sit on the frame grid, the smallest L/J-cut that puts the cut
+frames on-lens. Table: `v2/cut-table.md`. (`make-pieces.py` is retired.)
+
+Gaze (`transcript/gaze.json`): MediaPipe iris + head pose, calibrated on his own mid-sentence gaze. Two fixes
+found by checking frames: (1) score the iris residual after head-pose compensation (a head tilt with eyes on the
+lens is not a glance); (2) MediaPipe lags lids ~1 frame, so 2 frames either side of a blink and half-closed lids
+(< 80 % of normal) are unusable.
+
+### Banding (checked, both videos)
+The chain is 10-bit end to end (HEVC 10-bit → conform ProRes 10-bit → grade in float → ProRes 10-bit; wall code
+values step by 1, not 4). ffmpeg's single 10 → 8-bit step already dithers (errors spread ±3 codes). The blotches
+come from (a) the iPhone's own HEVC blocking on the flat wall (visible in the untouched source when contrast is
+stretched ×20), amplified by (b) the old 6 Mbps VideoToolbox preview encode, and (c) the stills script truncating
+10 → 8 bits without dither. Fixed: previews now libx264 CRF 16 with aq-mode 3; stills TPDF-dithered; the
+upload encode also gets aq-mode 3.
+
+### 5648 specifics (Checkpoint 3b)
+- **Runtime 44.73 s + 4 s black = 48.73 s** (was 50.57 s).
+- **Piece j held a 2.56 s note-reading pause** between "…hit you the hardest." and "And why." (inside one piece,
+  so the join rules never touched it). Split into j + k: now a normal 175 ms join (L +138).
+- Joins (all on-lens at both cut frames, no conflicts): 158–190 ms; the two beats 515 ms (e→f) and 488 ms (g→h).
+- Mid-piece glance (report only): **e, 38.10–38.37 s** (8 frames) inside "…up to $12 million in sales…".
+- **Room-tone steps at some joins** (this is the noisy room): each piece's speech is gain-matched, and pieces need up
+  to ~6 dB different gain, so the noise floor jumps with them (g→h: ~−40 dB before vs ~−58 dB after, in the preview
+  track). Auphonic's noise reduction at Checkpoint 4 is the fix; not chased in the preview.
+- B punch frames (in at joins 1/3/5/7/9, zoom 1.11–1.17): hair headroom ≥ 3 % on all, checked on stills.
 
 ### Checkpoint 2 rulings (2026-10-22)
 - Approved as-is: HDR conform; grade (black 0.03, contrast 1.08 @ 0.48, shoulder 0.9, warm 1.5, shadow

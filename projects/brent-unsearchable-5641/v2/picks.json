@@ -1,0 +1,157 @@
+{
+  "clip": "IMG_5641",
+  "_note": "Approved picks (Checkpoint 1). from/to = WhisperX word times that LOCATE the words; every edge is measured by workflows/join-planner.py.",
+  "air": [
+    0.15,
+    0.2
+  ],
+  "air_max": 0.25,
+  "render": {
+    "source_dir": "conformed",
+    "source_ext": ".mov",
+    "fps": "30",
+    "out_w": 1920,
+    "out_h": 1080,
+    "framing": "lock",
+    "base_zoom": 1.105,
+    "pulse": 0.025,
+    "pulse_rate": 0.015,
+    "center_tol": 0.02,
+    "xfade_speech_db": 20,
+    "voice_limiter": true,
+    "black": 0.0286,
+    "contrast": 1.091,
+    "pivot": 0.48,
+    "shoulder": 0.9,
+    "saturation": 1.1517,
+    "warm": 0.0,
+    "shadow_neutral": 0.7,
+    "grain": 0.0,
+    "max_move": 0.052,
+    "headroom": "max",
+    "face_x": 0.36,
+    "eye_line": 0.284,
+    "edge_objects": {
+      "IMG_5641": {
+        "box": [
+          0,
+          160
+        ],
+        "mode": "exclude"
+      }
+    },
+    "rgb_gain": [
+      0.9367,
+      0.9431,
+      0.9373
+    ]
+  },
+  "picks": [
+    {
+      "id": "a",
+      "from": 6.68,
+      "to": 14.29,
+      "text": "Hey, welcome to Unsearchable. You found it. It's not searchable, but you still found it. What I want you to do next is the following."
+    },
+    {
+      "id": "b",
+      "from": 24.86,
+      "to": 27.76,
+      "text": "Introduce yourself in the comments below. Put your name,"
+    },
+    {
+      "id": "c",
+      "from": 32.1,
+      "to": 36.08,
+      "text": "and more importantly, what are you building or what is it that you want to build?"
+    },
+    {
+      "id": "d",
+      "from": 40.82,
+      "to": 45.06,
+      "text": "And most importantly, one thing that you're stuck on right now."
+    },
+    {
+      "id": "e",
+      "from": 53.57,
+      "to": 62.04,
+      "text": "Your action? Post that introduction in the comments. Then I want you to check out the freebies I've got for you. I'm giving them away. They're amazing."
+    },
+    {
+      "id": "f",
+      "from": 66.16,
+      "to": 68.24,
+      "text": "It's just above in the Founder Perks section.",
+      "air_after": [
+        0.09,
+        0.13
+      ],
+      "_air_note": "f\u2192g conflict: eyes need picture-out \u2264 68.033 (last frame 68.000) and picture-in \u2265 70.267, which caps the air at ~112 ms (floor ~150)."
+    },
+    {
+      "id": "g",
+      "from": 70.63,
+      "to": 75.32,
+      "text": "They're free programs, hundreds of thousands of dollars worth of free stuff. Go check it out right now."
+    }
+  ],
+  "variants": {
+    "B": {
+      "punch_every_join": 0.05,
+      "render": {
+        "zoom_floor": 1.077,
+        "zoom_ceiling": 1.2
+      }
+    },
+    "addressB": {
+      "picks": {
+        "c": {
+          "splice_in": 30.835,
+          "text": "where you're located, and more importantly, what are you building or what is it that you want to build?"
+        }
+      },
+      "render": {}
+    }
+  },
+  "grade_options": {
+    "A": {
+      "black": 0.0286,
+      "contrast": 1.091,
+      "saturation": 1.1517,
+      "warm": 0.0,
+      "rgb_gain": [
+        0.9367,
+        0.9431,
+        0.9373
+      ]
+    },
+    "B": {
+      "black": 0.0286,
+      "contrast": 1.091,
+      "saturation": 1.1517,
+      "warm": 2.0,
+      "rgb_gain": [
+        0.9367,
+        0.9431,
+        0.9373
+      ]
+    },
+    "C": {
+      "black": 0.0286,
+      "contrast": 1.131,
+      "saturation": 1.1517,
+      "warm": 0.0,
+      "rgb_gain": [
+        0.9367,
+        0.9431,
+        0.9373
+      ]
+    },
+    "_note": "Fitted to 5648's approved grade on measured patches: door-trim COLOUR (white-balance reference), wall RGB, shirt black, and skin over 24 face-tracked cheek patches (hue + level). B = A + warm 2; C = A + contrast 0.04."
+  },
+  "verified_on_lens": [
+    68.0,
+    70.2667
+  ],
+  "_verified_note": "Checked at full resolution on the rendered join frame: 68.000 s (eyes open, on lens; flagged only by the blink pad before the 68.067 blink) and 70.267 s (eyes open and on lens right after the 70.2 blink). 68.033 was first marked verified from a small strip and was WRONG (half-closed at full res, 2026-10-22)."
+}

@@ -7,7 +7,7 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Checkpoint 2 approved with fixes (2026-10-22) · ⏸ **Checkpoint 3: 720p previews A and B sent** (`v2/brent-unsearchable-5641_preview-{A,B}_720p.mp4`), waiting for notes.
+- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected (pacing, eye line, grade) · ⏸ **Checkpoint 3b: new previews A/B + grade options sent**, waiting.
 
 ## Source
 
@@ -56,6 +56,70 @@ One thing you're stuck on. The alternative splice ("Put your name, | where you'r
 importantly…", 30 ms crossfade at the 30.835 s energy dip) is in `v2/audio/address-ab.wav` (A = built,
 B = alternative, 1.2 s apart) for a listen.
 
+
+### Checkpoint 3 REJECTED (2026-10-22): rulings
+- **The cut is NOT locked.** Any earlier instruction to lock or export for Auphonic is void.
+- **Join pacing:** total air across a join (end of last sound → start of next sound, breaths count as sound)
+  ~150–200 ms, never > 250 ms. Exception (5648 only): ~0.5 s after "Then I sold it." and "handshake.".
+- **Eye line at EVERY cut, per frame:** the first and last picture frame of every piece on-lens, measured with
+  `workflows/gaze.py`; L-cut / J-cut where the eyes and the words disagree; conflicts reported, never silently broken.
+- **5641 regraded to match 5648** (5648's grade is the reference). **Grain stays off.**
+- Versions: A = continuous pulse; B = ~5 % punch at EVERY join, alternating in/out (never stacking), inside
+  `zoom_floor`/`zoom_ceiling`.
+
+### How the cut is built now
+`v2/picks.json` (approved picks; word times only locate the words) → `uv run workflows/join-planner.py
+v2/picks.json [A|B|addressB]` → `v2/pieces*.json` + `v2/joins*.json`. Every edge is measured: sound edges incl.
+breaths, air per join snapped so both picture edges sit on the frame grid, the smallest L/J-cut that puts the cut
+frames on-lens. Table: `v2/cut-table.md`. (`make-pieces.py` is retired.)
+
+Gaze (`transcript/gaze.json`): MediaPipe iris + head pose, calibrated on his own mid-sentence gaze. Two fixes
+found by checking frames: (1) score the iris residual after head-pose compensation (a head tilt with eyes on the
+lens is not a glance); (2) MediaPipe lags lids ~1 frame, so 2 frames either side of a blink and half-closed lids
+(< 80 % of normal) are unusable.
+
+### Banding (checked, both videos)
+The chain is 10-bit end to end (HEVC 10-bit → conform ProRes 10-bit → grade in float → ProRes 10-bit; wall code
+values step by 1, not 4). ffmpeg's single 10 → 8-bit step already dithers (errors spread ±3 codes). The blotches
+come from (a) the iPhone's own HEVC blocking on the flat wall (visible in the untouched source when contrast is
+stretched ×20), amplified by (b) the old 6 Mbps VideoToolbox preview encode, and (c) the stills script truncating
+10 → 8 bits without dither. Fixed: previews now libx264 CRF 16 with aq-mode 3; stills TPDF-dithered; the
+upload encode also gets aq-mode 3.
+
+### 5641 specifics (Checkpoint 3b)
+- **Runtime 36.17 s + 4 s black = 40.17 s** (was 37.93 s).
+- Joins (both cut frames on-lens at every join): a→b 178 ms (L +125), b→c 185 ms (L +152), c→d 180 ms,
+  d→e 177 ms, e→f 177 ms, **f→g 112 ms (L +298)**.
+- **Conflict, f→g ("…Founder Perks section." → "They're free programs"):** blink at 68.067 (preceded by a
+  look-away), and a blink at 70.2 on the way back. Eyes need picture-out ≤ 68.033 (last frame 68.000) and
+  picture-in ≥ 70.267; with "section." ending at 68.29 and "They're" starting at 70.64 in the source, that caps
+  the air at **112 ms**, under the ~150 floor. Chosen: 112 ms. Alternatives: 145 ms with a half-closed last frame
+  (68.033), or a +665 ms L-cut (~0.4 s of visible lip-sync slip). 70.267 is on lens but his lids are still a
+  little heavy after the blink; the next clean frame (70.300) would cut the air to ~79 ms.
+- Correction logged: 68.033 was first marked "verified" from a small frame strip; at full resolution it is
+  half-closed. The first 3b render used it; it was re-planned and re-rendered before delivery.
+- Mid-piece: 0 glances. One 0.62 s pause inside d ("one thing ⏸ that you're stuck on"); eyes on the lens through
+  it, so it reads as emphasis: kept, flagged.
+- Address B (`pieces.addressB.json`) now has its own conflict at the splice (b→c); resolve only if B is chosen.
+
+### 5641 regrade (option A baked into the previews; B and C in `picks.json` "grade_options")
+Fitted to 5648's approved grade on measured patches: door-trim COLOUR (white-balance reference), wall RGB, shirt
+black, skin over 24 face-tracked cheek patches. A = rgb_gain [0.937, 0.943, 0.937], black 0.0286, contrast 1.091
+@ 0.48, saturation 1.152, shoulder 0.9, warm 0, shadow neutral 0.7. B = A + warm 2. C = A + contrast 0.04.
+
+| Patch (8-bit RGB) | 5641 before | 5641 A | 5648 reference |
+|---|---|---|---|
+| Door trim | 199 190 184 | 187 179 171 | 202 192 179 |
+| Wall | 168 176 175 | 155 166 165 | 155 166 166 |
+| Skin (24 cheeks) | 176 132 129 (R/G 1.341, luma 141) | 169 122 120 (R/G 1.382, luma 132) | 167 121 121 (R/G 1.379, luma 131) |
+| Black (shirt) | 15 15 17 | 12 12 15 | 12 12 14 |
+
+Findings vs the brief: "flat/milky" confirmed (lifted blacks, brighter wall); overall ~7 % brighter than 5648.
+"Ruddy skin" NOT confirmed: averaged over 24 patches 5641's skin was slightly LESS red than 5648 (a single cheek
+patch in shadow said the opposite). "Cyan door trim" NOT the trim (it's a warm white): the cyan-gray surface is the
+large frosted-glass door panel on the right of 5641's frame (118 132 132 before), real tinted glass that 5648 doesn't
+have. A matches the trim's colour, so it leaves the glass cyan; a hue-targeted fix is possible if you want it.
+The trim reads darker than 5648's (187 vs 202) at matched wall/skin: the two setups are lit differently.
 
 ### Checkpoint 2 rulings (2026-10-22)
 - Approved as-is: HDR conform; grade (black 0.03, contrast 1.08 @ 0.48, shoulder 0.9, warm 1.5, shadow

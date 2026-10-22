@@ -1,0 +1,112 @@
+{
+  "clip": "IMG_5648",
+  "_note": "Approved picks (Checkpoint 1). from/to = WhisperX word times that LOCATE the words; every edge is measured by workflows/join-planner.py.",
+  "air": [
+    0.15,
+    0.2
+  ],
+  "air_max": 0.25,
+  "render": {
+    "source_dir": "conformed",
+    "source_ext": ".mov",
+    "fps": "30",
+    "out_w": 1920,
+    "out_h": 1080,
+    "framing": "lock",
+    "base_zoom": 1.08,
+    "pulse": 0.03,
+    "pulse_rate": 0.015,
+    "center_tol": 0.02,
+    "xfade_speech_db": 20,
+    "voice_limiter": true,
+    "black": 0.03,
+    "contrast": 1.08,
+    "pivot": 0.48,
+    "shoulder": 0.9,
+    "saturation": 1.0,
+    "warm": 1.5,
+    "shadow_neutral": 0.7,
+    "grain": 0.0,
+    "face_x": 0.43,
+    "eye_line": 0.305
+  },
+  "picks": [
+    {
+      "id": "a",
+      "from": 2.83,
+      "to": 4.86,
+      "text": "Day two, learn from my mistakes first."
+    },
+    {
+      "id": "b",
+      "from": 15.24,
+      "to": 16.98,
+      "text": "Open the Built the Hard Way course."
+    },
+    {
+      "id": "c",
+      "from": 21.32,
+      "to": 23.44,
+      "text": "And read my club strategy story."
+    },
+    {
+      "id": "d",
+      "from": 28.53,
+      "to": 32.91,
+      "text": "It's how I slept on the beach for several days just to land one, one client."
+    },
+    {
+      "id": "e",
+      "from": 35.85,
+      "to": 41.13,
+      "text": "And then built that company up to $12 million in sales and 24 staff members. Then I sold it.",
+      "beat_after": 0.5
+    },
+    {
+      "id": "f",
+      "from": 43.41,
+      "to": 48.37,
+      "text": "But not before I lost $500,000 and one of my best friends in the process."
+    },
+    {
+      "id": "g",
+      "from": 51.55,
+      "to": 53.37,
+      "text": "All because I did it on a handshake.",
+      "beat_after": 0.5
+    },
+    {
+      "id": "h",
+      "from": 57.0,
+      "to": 59.26,
+      "text": "But like I said, then I sold it all."
+    },
+    {
+      "id": "i",
+      "from": 62.78,
+      "to": 70.56,
+      "text": "Every single expensive, very expensive lesson is in there for you. I've already paid the price, so you don't have to. That's Unsearchable."
+    },
+    {
+      "id": "j",
+      "from": 89.32,
+      "to": 95.62,
+      "text": "Here's your action. Comment on the welcome post and post the one thing, the one lesson that hit you the hardest."
+    },
+    {
+      "id": "k",
+      "from": 98.19,
+      "to": 99.41,
+      "text": "And why."
+    }
+  ],
+  "variants": {
+    "B": {
+      "punch_every_join": 0.05,
+      "render": {
+        "zoom_floor": 1.02,
+        "zoom_ceiling": 1.18
+      }
+    }
+  }
+}

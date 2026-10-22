@@ -55,11 +55,14 @@ Render-block options added for phone footage / graphics-side layouts (brent-unse
     0.5 centres it; a graphics-side layout keeps the talent's natural off-centre position. The zoom
     pivots on that point, so the face stays planted while the frame breathes. If an edge_objects
     exclusion would push the crop (and so the face) around, raise base_zoom until it doesn't.
+  • rgb_gain [r, g, b]: white balance in R'G'B' (per-channel gains around black), applied before the
+    rest of the grade; set by matching a measured neutral (door trim) to the reference clip.
   • black / shoulder / shadow_neutral / grain: black point, soft highlight roll-off (whites stay
     white, never clip), chroma pulled out of deep shadows (clean neutral blacks), fine luma grain.
   • headroom: "max" → per-piece vertical lock with the most headroom the source allows (crop at the
     source's top edge at the piece's widest frame; face planted through the piece).
-  • per piece "punch": a deliberate punch-in at that join (cut straight to a frame that much tighter;
+  • zoom_floor / zoom_ceiling: the range a punch may land in (light-switch floor, headroom ceiling).
+  • per piece "punch": a deliberate punch-in (> 0) or punch-out (< 0) at that join (cut straight to a frame that much tighter;
     the pulse continues from there). A top-level "variant": "B" renders to processed-B/.
   • preview --tail <s>: black after the cut where the end card will go, so the runtime is final.
   • per piece "audio_tail": an L-cut. The piece's audio runs on under the next piece's picture (a
@@ -269,7 +272,8 @@ def plan_pulse(spec, cfg, floors):
         if f > lo + 1e-6:
             notes.append(f"needs ≥{f:.3f} to keep the face within {cfg['center_tol'] * 100:g}% with the cup out")
         if p.get("punch"):                                 # deliberate punch-in AT this join: cut straight
-            z = z * (1 + p["punch"]); notes.append(f"punch-in +{p['punch'] * 100:g}% at the join")   # to the tighter frame
+            z = min(max(z * (1 + p["punch"]), cfg.get("zoom_floor", 0.0)), cfg.get("zoom_ceiling", 9.0))   # (or out), clamped
+            notes.append(f"punch {'in' if p['punch'] > 0 else 'out'} {p['punch'] * 100:+.1f}% at the join → {z:.3f}")       # to the allowed range
         if dur < 1.5:
             mv, z1 = "hold", z
         else:
@@ -375,8 +379,26 @@ def framing(spec, cfg, job):
 
 
 # ── grade ────────────────────────────────────────────────────────────────────
+def rgb_balance(Y, U, V, gains):
+    """White balance in R'G'B': per-channel gains (around black), done at chroma resolution so it
+    stays cheap; the luma change is carried back to full-res Y as an offset (detail untouched)."""
+    lo = 64.0; g = np.asarray(gains, np.float32)
+    Yc = Y if U.shape == Y.shape else cv2.resize(Y, (U.shape[1], U.shape[0]), interpolation=cv2.INTER_AREA)
+    y = (Yc - lo) / 876; u = (U - 512) / 896; v = (V - 512) / 896
+    r = y + 1.5748 * v; gg = y - 0.1873 * u - 0.4681 * v; b = y + 1.8556 * u
+    r, gg, b = r * g[0], gg * g[1], b * g[2]
+    y2 = 0.2126 * r + 0.7152 * gg + 0.0722 * b
+    U2 = (b - y2) / 1.8556 * 896 + 512; V2 = (r - y2) / 1.5748 * 896 + 512
+    dY = (y2 - y) * 876
+    if dY.shape != Y.shape:
+        dY = cv2.resize(dY, (Y.shape[1], Y.shape[0]), interpolation=cv2.INTER_LINEAR)
+    return Y + dY, U2.astype(np.float32), V2.astype(np.float32)
+
+
 def grade_planes(Y, U, V, cfg):
     """10-bit limited-range planes (float32) → graded, clipped."""
+    if cfg.get("rgb_gain"):                                # white balance first, on the conform
+        Y, U, V = rgb_balance(Y, U, V, cfg["rgb_gain"])
     lo, hi = 64.0, 940.0
     b = cfg.get("black", 0.0)                              # black point: this fraction of range → black
     if b:
@@ -446,15 +468,17 @@ def full_frame(buf, info, cfg, graded):
 
 
 def to_rgb(yuv, w, h):
-    a = np.frombuffer(yuv, np.uint16)
-    Y = (a[:w * h].reshape(h, w) >> 2).astype(np.uint8)
-    U = (a[w * h:w * h + w * h // 4].reshape(h // 2, w // 2) >> 2).astype(np.uint8)
-    V = (a[w * h + w * h // 4:].reshape(h // 2, w // 2) >> 2).astype(np.uint8)
-    U = cv2.resize(U, (w, h), interpolation=cv2.INTER_LINEAR); V = cv2.resize(V, (w, h), interpolation=cv2.INTER_LINEAR)
-    # BT.709 limited range → RGB
-    y = (Y.astype(np.float32) - 16) * 255 / 219; u = (U.astype(np.float32) - 128) * 255 / 224; v = (V.astype(np.float32) - 128) * 255 / 224
+    """10-bit limited-range BT.709 → 8-bit RGB for stills: converted in float from the 10-bit codes,
+    then TPDF-dithered to 8 bits (truncating 10 → 8 bits first made smooth walls look blotchy)."""
+    a = np.frombuffer(yuv, np.uint16).astype(np.float32)
+    Y = a[:w * h].reshape(h, w)
+    U = cv2.resize(a[w * h:w * h + w * h // 4].reshape(h // 2, w // 2), (w, h), interpolation=cv2.INTER_LINEAR)
+    V = cv2.resize(a[w * h + w * h // 4:].reshape(h // 2, w // 2), (w, h), interpolation=cv2.INTER_LINEAR)
+    y = (Y - 64) * 255 / 876; u = (U - 512) * 255 / 896; v = (V - 512) * 255 / 896
     r = y + 1.5748 * v; g = y - 0.1873 * u - 0.4681 * v; b = y + 1.8556 * u
-    return np.clip(np.dstack([r, g, b]), 0, 255).astype(np.uint8)
+    rgb = np.dstack([r, g, b]); rng = np.random.default_rng(0)
+    rgb += rng.random(rgb.shape, dtype=np.float32) - rng.random(rgb.shape, dtype=np.float32)
+    return np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
 
 
 def decode_frames(src, t_in, nf, info):
@@ -773,7 +797,10 @@ def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, 
     fc.append(f"[{last}]trim=start_frame={a0}:end_frame={a1},setpts=PTS-STARTPTS,scale=1280:720,format=yuv420p[vout]")
     fc.append(f"{amap if audio else '[0:a]'}atrim=start={a0 / float(fps):.6f}:end={a1 / float(fps):.6f},asetpts=PTS-STARTPTS[aout]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
-                    "-r", str(fps), "-c:v", "h264_videotoolbox", "-b:v", "6M", "-c:a", "aac", "-b:a", "192k",
+                    # libx264 at high quality with aq-mode 3 (keeps flat walls smooth): the old 6 Mbps
+                    # VideoToolbox encode turned the camera's faint wall blocking into visible steps
+                    "-r", str(fps), "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-x264-params", "aq-mode=3",
+                    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", out], check=True)
     print(f"→ {out}  ({(a1 - a0) / float(fps):.2f}s)")
 
@@ -819,7 +846,8 @@ def cmd_voice(pieces_path):
     # piece's own audio starts that much later, so the next piece needs at least that much silence
     # before its first word. Audio boundaries move; picture boundaries and total length don't.
     tails = [float(p.get("audio_tail", 0.0)) for p in P]
-    B = [B[0]] + [B[k] + int(round(tails[k - 1] * SR)) for k in range(1, len(P))] + [B[-1]]
+    B = [B[0]] + [B[k] + int(round(tails[k - 1] * SR)) for k in range(1, len(P))] + [B[-1] + int(round(max(0.0, tails[-1]) * SR))]
+    # (a last piece's audio_tail runs on into the end-card black: the voice track is that much longer than the cut)
     def grab(p, a, b):
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.5f}", "-t", f"{b - a:.5f}", "-i", src_path(job, cfg, p["clip"]),
                               "-map", "0:a:0", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -974,7 +1002,7 @@ def cmd_master(pieces_path, audio, tp_target=-1.0):
         limit_db -= 0.3
     upload = os.path.join(outdir, f"{name}-upload.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-i", m4a, "-map", "0:v", "-map", "1:a",
-                    "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p",
+                    "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p", "-x264-params", "aq-mode=3",
                     "-b:v", "35M", "-maxrate", "40M", "-bufsize", "80M", "-r", str(fps),
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
                     "-c:a", "copy", "-movflags", "+faststart", upload], check=True)

@@ -27,72 +27,88 @@
     {
       "id": "a",
       "clip": "IMG_5648",
+      "text": "Day two, learn from my mistakes first.",
       "in": 2.7333,
-      "out": 5.5,
-      "text": "Day two, learn from my mistakes first."
+      "out": 5.1667,
+      "audio_tail": 0.0033
     },
     {
       "id": "b",
       "clip": "IMG_5648",
-      "in": 15.0333,
-      "out": 17.6,
-      "text": "Open the Built the Hard Way course."
+      "text": "Open the Built the Hard Way course.",
+      "in": 15.0667,
+      "out": 17.2333
     },
     {
       "id": "c",
       "clip": "IMG_5648",
-      "in": 21.1667,
-      "out": 24.3,
-      "text": "And read my club strategy story."
+      "text": "And read my club strategy story.",
+      "in": 21.2,
+      "out": 23.8333,
+      "audio_tail": -0.0083
     },
     {
       "id": "d",
       "clip": "IMG_5648",
-      "in": 28.4,
-      "out": 33.4667,
-      "text": "It's how I slept on the beach for several days just to land one, one client."
+      "text": "It's how I slept on the beach for several days just to land one, one client.",
+      "in": 28.3333,
+      "out": 33.0667,
+      "audio_tail": -0.0017
     },
     {
       "id": "e",
       "clip": "IMG_5648",
+      "text": "And then built that company up to $12 million in sales and 24 staff members. Then I sold it.",
       "in": 35.7333,
-      "out": 42.0,
-      "text": "And then built that company up to $12 million in sales and 24 staff members. Then I sold it."
+      "out": 41.1667,
+      "audio_tail": 0.0683
     },
     {
       "id": "f",
       "clip": "IMG_5648",
-      "in": 43.3333,
-      "out": 49.0,
-      "text": "But not before I lost $500,000 and one of my best friends in the process."
+      "text": "But not before I lost $500,000 and one of my best friends in the process.",
+      "in": 42.8667,
+      "out": 48.6,
+      "audio_tail": -0.0133
     },
     {
       "id": "g",
       "clip": "IMG_5648",
-      "in": 51.3667,
-      "out": 54.2333,
-      "text": "All because I did it on a handshake."
+      "text": "All because I did it on a handshake.",
+      "in": 51.4333,
+      "out": 53.8667,
+      "audio_tail": -0.0083
     },
     {
       "id": "h",
       "clip": "IMG_5648",
-      "in": 56.9,
-      "out": 59.8667,
-      "text": "But like I said, then I sold it all."
+      "text": "But like I said, then I sold it all.",
+      "in": 56.9333,
+      "out": 59.4,
+      "audio_tail": -0.015
     },
     {
       "id": "i",
       "clip": "IMG_5648",
+      "text": "Every single expensive, very expensive lesson is in there for you. I've already paid the price, so you don't have to. That's Unsearchable.",
       "in": 62.5333,
-      "out": 71.1667,
-      "text": "Every single expensive, very expensive lesson is in there for you. I've already paid the price, so you don't have to. That's Unsearchable."
+      "out": 70.7667,
+      "audio_tail": 0.0133
     },
     {
       "id": "j",
       "clip": "IMG_5648",
-      "in": 89.2333,
-      "out": 99.8667,
-      "text": "Here's your action. Comment on the welcome post and post the one thing, the one lesson that hit you the hardest. And why."
+      "text": "Here's your action. Comment on the welcome post and post the one thing, the one lesson that hit you the hardest.",
+      "in": 89.2667,
+      "out": 95.6667,
+      "audio_tail": 0.1383
+    },
+    {
+      "id": "k",
+      "clip": "IMG_5648",
+      "text": "And why.",
+      "in": 97.7667,
+      "out": 99.8333
     }
   ]
 }

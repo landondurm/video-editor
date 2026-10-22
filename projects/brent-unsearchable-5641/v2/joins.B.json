@@ -1,0 +1,221 @@
+{
+  "variant": "B",
+  "joins": [
+    {
+      "join": "a \u2192 b",
+      "air_s": 0.178,
+      "audio_out_src": 14.458,
+      "audio_in_src": 24.725,
+      "picture_out_src": 14.3333,
+      "picture_in_src": 24.6,
+      "audio_tail_s": 0.125,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 14.3,
+        "score": 1.19,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 24.6,
+        "score": 0.67,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "b \u2192 c",
+      "air_s": 0.185,
+      "audio_out_src": 27.985,
+      "audio_in_src": 31.985,
+      "picture_out_src": 27.8333,
+      "picture_in_src": 31.8333,
+      "audio_tail_s": 0.152,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 27.8,
+        "score": 1.32,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 31.833,
+        "score": 0.65,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "c \u2192 d",
+      "air_s": 0.18,
+      "audio_out_src": 36.245,
+      "audio_in_src": 40.645,
+      "picture_out_src": 36.2333,
+      "picture_in_src": 40.6333,
+      "audio_tail_s": 0.012,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 36.2,
+        "score": 0.62,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 40.633,
+        "score": 1.22,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "d \u2192 e",
+      "air_s": 0.177,
+      "audio_out_src": 45.237,
+      "audio_in_src": 53.47,
+      "picture_out_src": 45.2333,
+      "picture_in_src": 53.4667,
+      "audio_tail_s": 0.003,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 45.2,
+        "score": 0.68,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 53.467,
+        "score": 1.06,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "e \u2192 f",
+      "air_s": 0.177,
+      "audio_out_src": 62.137,
+      "audio_in_src": 66.07,
+      "picture_out_src": 62.1333,
+      "picture_in_src": 66.0667,
+      "audio_tail_s": 0.003,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 62.1,
+        "score": 2.84,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 66.067,
+        "score": 0.72,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "f \u2192 g",
+      "air_s": 0.112,
+      "audio_out_src": 68.332,
+      "audio_in_src": 70.565,
+      "picture_out_src": 68.0333,
+      "picture_in_src": 70.2667,
+      "audio_tail_s": 0.298,
+      "kind": "L-cut",
+      "last_frame": {
+        "t": 68.0,
+        "score": 0.3,
+        "on_lens": true
+      },
+      "first_frame": {
+        "t": 70.267,
+        "score": 1.32,
+        "on_lens": true
+      }
+    },
+    {
+      "join": "g \u2192 end",
+      "picture_out_src": 75.7333,
+      "audio_tail_s": 0.002,
+      "last_frame": {
+        "t": 75.7,
+        "score": 0.88,
+        "on_lens": true
+      }
+    }
+  ],
+  "mid_piece_glances": [
+    {
+      "piece": "a",
+      "from_src": 8.133,
+      "to_src": 8.4,
+      "frames": 8,
+      "kind": "blink"
+    },
+    {
+      "piece": "a",
+      "from_src": 10.667,
+      "to_src": 10.9,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "c",
+      "from_src": 32.433,
+      "to_src": 32.667,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "c",
+      "from_src": 33.5,
+      "to_src": 33.733,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "d",
+      "from_src": 41.9,
+      "to_src": 42.1,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 55.567,
+      "to_src": 55.8,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 56.333,
+      "to_src": 56.533,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 58.0,
+      "to_src": 58.233,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 58.867,
+      "to_src": 59.1,
+      "frames": 7,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 60.0,
+      "to_src": 60.2,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "e",
+      "from_src": 61.1,
+      "to_src": 61.3,
+      "frames": 6,
+      "kind": "blink"
+    },
+    {
+      "piece": "g",
+      "from_src": 71.267,
+      "to_src": 71.467,
+      "frames": 6,
+      "kind": "blink"
+    }
+  ]
+}

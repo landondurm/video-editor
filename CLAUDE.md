@@ -369,6 +369,14 @@ The project root **is** the editing workspace — job folders live directly in `
   footage. Measure skin, walls and blacks before and after; pivot contrast at skin level.
   **No grain on bright-room footage headed to a re-encoding platform** (Skool, YouTube, socials):
   the platform's re-encode turns fine grain into compression noise.
+- **Eye line is verified per frame at every cut point**, with `uv run workflows/gaze.py projects/<job>`
+  (MediaPipe iris + head pose, calibrated on the talent's own mid-sentence gaze; scores the iris residual after
+  head-pose compensation, so a head tilt with eyes on the lens is NOT a glance). Never by sampling a few frames
+  per take: a talent reading notes off-camera glances away right before and after lines.
+- **Two clips from the same shoot: grade one, then MATCH the other to it on measured patches** (a neutral
+  reference such as door trim for colour, the wall, the blacks, and skin averaged over many face-tracked cheek
+  patches for hue and level). Never trust a per-clip HDR conversion to make them match. Measure skin over many
+  frames: one patch can sit in shadow and point the wrong way (it did on brent-unsearchable-5641).
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

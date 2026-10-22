@@ -52,6 +52,15 @@ Unsearchable: talent left of centre, graphics zone x 1040–1824), **don't centr
 - **A zoom that's continuous across joins does not hide a jump cut** (no size change at the cut). What hides
   it is the locked face position. Flag joins where hands pop in/out or the head tilts; the fix, if wanted, is
   a deliberate 4–6 % step at that join only.
+- **Join pacing for talking-head jump cuts: ~150–200 ms of total air** (end of the last sound → start of the next
+  sound, breaths counted as sound), never more than 250 ms. Longer only for a deliberate, named beat (e.g. 0.5 s
+  after a punchline). Also measure silences INSIDE pieces: a 2.6 s note-reading pause inside one piece is dead air
+  just like a slow join (split the piece). `workflows/join-planner.py` does all of this from `v2/picks.json`.
+- **Eye line at every cut is measured per frame** (`workflows/gaze.py`), see CLAUDE.md. The planner puts the
+  first and last picture frame of every piece on-lens and uses an L-cut / J-cut when his eyes leave or arrive
+  while a word is still sounding.
+- B-roll-free jump-cut variant: a ~5 % punch at EVERY join, alternating in/out so punches never stack, inside
+  `zoom_floor` / `zoom_ceiling` (the light-switch floor and the headroom ceiling).
 - Check the graphics zone against the real footage: hands and pointing gestures rise into the lower half of
   the zone, so stack graphics from the top of the zone.
 
