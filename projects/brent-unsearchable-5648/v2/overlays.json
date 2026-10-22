@@ -1,0 +1,133 @@
+{
+  "entry": "src/unsearchable/index.ts",
+  "public_assets": {
+    "lockup_white.png": "brand/unsearchable/logos/lockup_white.png"
+  },
+  "_rules": "BRAND-VIDEO.md: one graphic at a time, \u22654 s apart, entrance on the trigger word, read-twice hold (2 s + 0.3 s/word, min 2.5 s) + entrance/exit; panel default; one teal use; screen space.",
+  "overlays": [
+    {
+      "id": "g1-built-the-hard-way",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "b",
+        "src": 15.66
+      },
+      "duration_s": 5.4,
+      "_trigger": "\"Open the Built the Hard Way course\"",
+      "_pending": "course title PENDING",
+      "props": {
+        "x": 1080,
+        "eyebrow": "Day two \u00b7 Open the course",
+        "head": [
+          "Built the",
+          "Hard Way"
+        ],
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "g2-12-million",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "e",
+        "src": 37.21
+      },
+      "duration_s": 6.6,
+      "_trigger": "\"up to $12 million in sales and 24 staff members\"",
+      "_pending": "$12 million / 24 staff PENDING",
+      "props": {
+        "x": 1080,
+        "eyebrow": "Built that company up to",
+        "number": "$12 MILLION",
+        "numberSize": 98,
+        "label": "in sales and 24 staff members",
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "g3-handshake",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "g",
+        "src": 52.79
+      },
+      "duration_s": 7.2,
+      "_trigger": "\"All because I did it on a handshake.\"",
+      "_pending": "$500,000 PENDING",
+      "props": {
+        "x": 1080,
+        "eyebrow": "The expensive lesson",
+        "head": [
+          "All on a",
+          "handshake"
+        ],
+        "body": "Lost $500,000 and one of my best friends.",
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "g4-your-action",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "j",
+        "src": 89.32
+      },
+      "duration_s": 7.2,
+      "_trigger": "\"Here's your action.\" (not \"lesson\": leaves time to read it twice before the end card)",
+      "props": {
+        "x": 1080,
+        "eyebrow": "Your action",
+        "head": [
+          "The one",
+          "lesson that",
+          "hit hardest"
+        ],
+        "body": "Comment on the welcome post, and why.",
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "end-card",
+      "comp": "UnsEndCard",
+      "start": {
+        "@": "k",
+        "src": 99.41
+      },
+      "duration_s": 4.423,
+      "props": {
+        "logo": "lockup_white.png",
+        "tagline": "The next generation of operators starts here",
+        "fadeS": 0.5
+      }
+    },
+    {
+      "id": "captions",
+      "comp": "UnsCaptions",
+      "captions": true
+    }
+  ],
+  "caption_fixes": {
+    "replace": {
+      "unsearchable": "Unsearchable",
+      "club": "Club",
+      "strategy": "Strategy"
+    },
+    "max_chars": 36,
+    "max_words": 7,
+    "max_px": 860,
+    "font": "assets/fonts/inter-variable/Inter-var.ttf",
+    "font_px": 44,
+    "font_axes": [
+      14,
+      600
+    ]
+  },
+  "lint": {
+    "comp": "UnsGraphic",
+    "display_font": "assets/fonts/Audiowide-Regular.ttf",
+    "headline_px": 76,
+    "number_px": 104,
+    "safe": 96,
+    "pad": 40
+  }
+}

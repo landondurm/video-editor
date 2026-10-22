@@ -1,0 +1,132 @@
+{
+  "entry": "src/unsearchable/index.ts",
+  "public_assets": {
+    "lockup_white.png": "brand/unsearchable/logos/lockup_white.png"
+  },
+  "_rules": "BRAND-VIDEO.md: one graphic at a time, \u22654 s apart, entrance on the trigger word, read-twice hold (2 s + 0.3 s/word, min 2.5 s) + entrance/exit; panel default; one teal use; screen space.",
+  "overlays": [
+    {
+      "id": "g1-found-it",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "a",
+        "src": 7.75
+      },
+      "duration_s": 4.5,
+      "_trigger": "\"\u2026welcome to Unsearchable. You found it.\" (on \"Unsearchable\" so the list keeps \u22654 s spacing)",
+      "props": {
+        "x": 1040,
+        "eyebrow": "Welcome to Unsearchable",
+        "head": [
+          "You found it."
+        ],
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "g2-introduce",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "b",
+        "src": 27.14
+      },
+      "duration_s": 10.5,
+      "_trigger": "\"Put your name,\" then each item on its own words",
+      "props": {
+        "x": 1040,
+        "eyebrow": "In the comments below",
+        "head": [
+          "Introduce",
+          "yourself"
+        ],
+        "teal": "marker",
+        "list": [
+          {
+            "text": "Your name",
+            "at": {
+              "@": "b",
+              "src": 27.48
+            }
+          },
+          {
+            "text": "What you're building",
+            "at": {
+              "@": "c",
+              "src": 33.71
+            }
+          },
+          {
+            "text": "One thing you're stuck on",
+            "at": {
+              "@": "d",
+              "src": 42.54
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "g3-founder-perks",
+      "comp": "UnsGraphic",
+      "start": {
+        "@": "f",
+        "src": 67.14
+      },
+      "duration_s": 3.9,
+      "_trigger": "\"\u2026the Founder Perks section\"",
+      "_pending": "section name 'Founder Perks' PENDING Brent's confirmation",
+      "props": {
+        "x": 1040,
+        "eyebrow": "Free programs",
+        "head": [
+          "Founder",
+          "Perks"
+        ],
+        "teal": "rule"
+      }
+    },
+    {
+      "id": "end-card",
+      "comp": "UnsEndCard",
+      "start": {
+        "@": "g",
+        "src": 75.32
+      },
+      "duration_s": 4.413,
+      "props": {
+        "logo": "lockup_white.png",
+        "tagline": "The next generation of operators starts here",
+        "fadeS": 0.5
+      }
+    },
+    {
+      "id": "captions",
+      "comp": "UnsCaptions",
+      "captions": true
+    }
+  ],
+  "caption_fixes": {
+    "replace": {
+      "unsearchable": "Unsearchable",
+      "founder": "Founder",
+      "perk": "Perks"
+    },
+    "max_chars": 36,
+    "max_words": 7,
+    "max_px": 860,
+    "font": "assets/fonts/inter-variable/Inter-var.ttf",
+    "font_px": 44,
+    "font_axes": [
+      14,
+      600
+    ]
+  },
+  "lint": {
+    "comp": "UnsGraphic",
+    "display_font": "assets/fonts/Audiowide-Regular.ttf",
+    "headline_px": 76,
+    "number_px": 104,
+    "safe": 96,
+    "pad": 40
+  }
+}

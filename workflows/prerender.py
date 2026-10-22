@@ -18,7 +18,11 @@ overriding the defaults below.
   uv run workflows/prerender.py preview projects/<job>/v2/pieces.json [--audio <cut-length.wav>]
       → v2/<job>-v2.preview.mp4      (720p H.264 of all processed pieces in order; --audio swaps in
                                       a replacement voice track for the clips' own audio)
-  uv run workflows/prerender.py voice projects/<job>/v2/pieces.json
+  uv run workflows/prerender.py voice projects/<job>/v2/pieces.json [--raw [--mono]]
+      --raw → v2/audio/<job>_for-auphonic.wav: the AUPHONIC hand-off. Every piece at its ORIGINAL
+        level, crossfades only: no per-piece leveling, join matching, normalization or limiter, and
+        exactly the cut's length. (Per-piece leveling is preview-only: it made a noisy room's floor
+        jump at the joins.) --mono when the source voice is effectively mono.
       → v2/audio/<job>-voice-camera.wav (+ .map.json): the whole cut's voice track built straight
         from the camera audio: −16 LUFS per piece, join-matched levels, crossfades at every join
   uv run workflows/prerender.py overlays projects/<job>/v2/pieces.json
@@ -711,12 +715,18 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
     auto.update({k.lower(): v for k, v in fixes.get("replace", {}).items()})
     drops = {(d["@"], round(d["src"], 2)) for d in fixes.get("drop", [])}
     words = []
-    for k, p in enumerate(spec["pieces"]):
-        ws = [dict(w) for w in W[p["clip"]] if p["in"] <= (w["start"] + w["end"]) / 2 <= p["out"]
-              and (p["id"], round(w["start"], 2)) not in drops]
+    P_ = spec["pieces"]
+    for k, p in enumerate(P_):
+        # a word belongs to the piece whose AUDIO plays it: with L/J-cuts (audio_tail) the audio span is
+        # [in + previous tail, out + own tail], which is where the word is heard on the timeline
+        a_in = p["in"] + (P_[k - 1].get("audio_tail", 0.0) if k else 0.0)
+        a_out = p["out"] + p.get("audio_tail", 0.0)
+        ws = [dict(w) for w in W[p["clip"]] if a_in <= (w["start"] + w["end"]) / 2 <= a_out
+              and (p["id"], round(w["start"], 2)) not in drops
+              and w["w"].lower().strip(".,?!") not in ("um", "uh", "uhm", "erm", "hmm")]
         ws += [{"w": i["w"], "start": i["src"], "end": i["end"]} for i in fixes.get("insert", []) if i["@"] == p["id"]]
         for w in sorted(ws, key=lambda w: w["start"]):
-            t = F0[k] / fps; a = max(p["in"], w["start"]); b = min(p["out"], w["end"])
+            t = F0[k] / fps; a = max(a_in, w["start"]); b = min(a_out, w["end"])
             words.append({"w": w["w"], "s": round(t + a - p["in"], 3), "e": round(t + b - p["in"], 3), "piece": k})
     for a, b2, joined in fixes.get("merge", []):        # e.g. ["door", "dash", "DoorDash"]
         out = []
@@ -726,12 +736,15 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
             else:
                 out.append(w)
         words = out
+    maxw_ = fixes.get("max_words")
     for w in words:
         w["sent_end"] = w["w"].rstrip("\"'").endswith((".", "?", "!"))
+        w["comma"] = w["w"].rstrip("\"'").endswith((",", ";", ":"))
         core = w["w"].strip(".,;:!?\"'")
         if core.lower() in auto:
             w["w"] = w["w"].replace(core, auto[core.lower()])
-        w["w"] = w["w"].rstrip(".,;:")                     # captions drop periods and commas; keep ? and !
+        if not maxw_:
+            w["w"] = w["w"].rstrip(".,;:")                 # captions drop periods and commas; keep ? and !
     # phrases: break at sentence ends, real pauses (> 0.35 s) and cuts between pieces; a phrase too
     # long for one line splits into evenly sized lines, so no line is a lone leftover word
     maxc = fixes.get("max_chars", 38)
@@ -742,8 +755,59 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
         cur.append(w)
     if cur:
         phrases.append(cur)
+    maxw = fixes.get("max_words")
     pages = []
-    for ph in phrases:
+    if maxw:
+        # DP line-breaker (one line of ~5–7 words): sentences are hard breaks, so are pauses > 0.7 s;
+        # inside a sentence choose breaks that keep lines 3–maxw words and ≤ max chars, prefer a break
+        # after a comma, at a pause, or before a connective, and never end a line on a function word.
+        END_BAD = {"the", "a", "an", "of", "to", "my", "your", "in", "on", "at", "and", "or", "but", "for", "with", "i",
+                   "that", "this", "is", "was", "just", "very", "so", "then", "it's", "you", "one", "did", "best"}
+        START_GOOD = {"and", "but", "or", "so", "that", "because", "then", "in", "on", "for", "with", "just", "which", "if"}
+        sents, cur = [], []
+        for w in words:
+            if cur and (w["s"] - cur[-1]["e"] > 0.7):
+                sents.append(cur); cur = []
+            cur.append(w)
+            if w["sent_end"]:
+                sents.append(cur); cur = []
+        if cur:
+            sents.append(cur)
+        meas = None
+        if fixes.get("max_px"):                            # real width in the caption font, if we have it
+            try:
+                from PIL import ImageFont
+                ft = ImageFont.truetype(os.path.join(REPO, fixes["font"]), fixes.get("font_px", 44))
+                if fixes.get("font_axes"): ft.set_variation_by_axes(fixes["font_axes"])
+                meas = lambda txt: ft.getlength(txt) <= fixes["max_px"]
+            except Exception as e:
+                print(f"  (caption width: falling back to max_chars: {e})", file=sys.stderr)
+        def cost(line, nxt):
+            n = len(line); txt = " ".join(x["w"] for x in line)
+            if n > maxw or (meas(txt.rstrip(".,;:")) is False if meas else len(txt) > maxc):
+                return 1e9
+            c = 3.0 + (n - 5.5) ** 2 * 0.4 + (8 if n <= 2 else 1.5 if n == 3 else 0)   # +3/line: fewer, fuller lines
+            last = line[-1]["w"].lower().strip(".,?!;:")
+            if nxt is not None:                            # a break after this line
+                if line[-1]["comma"]: c -= 2.0
+                gap = nxt["s"] - line[-1]["e"]
+                if gap > 0.25: c -= 1.5
+                if nxt["w"].lower().strip(".,?!;:") in START_GOOD: c -= 1.5
+                if last in END_BAD: c += 9
+            return c
+        for sw in sents:
+            N = len(sw); best = [0.0] + [1e18] * N; back = [0] * (N + 1)
+            for b in range(1, N + 1):
+                for a in range(max(0, b - maxw), b):
+                    v = best[a] + cost(sw[a:b], sw[b] if b < N else None)
+                    if v < best[b]:
+                        best[b], back[b] = v, a
+            cuts, b = [], N
+            while b > 0:
+                cuts.append((back[b], b)); b = back[b]
+            for a, b in reversed(cuts):
+                pages.append(sw[a:b])
+    for ph in (phrases if not maxw else []):
         L = len(" ".join(x["w"] for x in ph)); n = -(-L // maxc)
         target = L / n; line, acc = [], 0
         for i, w in enumerate(ph):
@@ -751,6 +815,9 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
                 pages.append(line); line, acc = [], 0
             line.append(w); acc += len(w["w"]) + 1
         pages.append(line)
+    if maxw_:                                              # punctuation stays inside a line; a line's own
+        for pg in pages:                                   # trailing period / comma goes (? and ! stay)
+            pg[-1]["w"] = pg[-1]["w"].rstrip(".,;:")
     # sentence case: a line that starts a piece or follows a sentence end starts with a capital
     prev_end = True
     for pg in pages:
@@ -772,13 +839,33 @@ def cmd_overlays(pieces_path, ids=()):
     plan, _ = overlay_plan(spec, cfg, job)
     outdir = vdir(job, cfg, "overlays"); os.makedirs(outdir, exist_ok=True)
     with open(os.path.join(job, "v2", "overlays.json"), encoding="utf-8") as f:
-        assets = json.load(f).get("public_assets", {})
+        OJ = json.load(f)
+    assets = OJ.get("public_assets", {}); entry = OJ.get("entry", "src/index.ts")   # a brand's own composition set
     os.makedirs(os.path.join(OVERLAY_APP, "public"), exist_ok=True)
     for name, src in assets.items():                      # brand files live with the brand, not in this repo
         dst = os.path.join(OVERLAY_APP, "public", name)
         if not os.path.exists(dst):
-            import shutil; shutil.copy2(os.path.expanduser(src), dst)
+            import shutil; shutil.copy2(os.path.join(REPO, os.path.expanduser(src)), dst)
     fps = float(Fraction(cfg["fps"]))
+    lint = OJ.get("lint")                                  # measure display lines with the real fonts before rendering:
+    if lint:                                               # a line that would break out of its panel / the safe margin stops the render
+        from PIL import ImageFont
+        bad = []
+        for o in plan:
+            pr_ = o["props"]
+            if o["comp"] != lint["comp"]:
+                continue
+            room = 1920 - lint["safe"] - pr_.get("x", 1040) - 2 * lint["pad"]
+            fd = ImageFont.truetype(os.path.join(REPO, lint["display_font"]), lint["headline_px"])
+            for line in pr_.get("head", []):
+                w = fd.getlength(line.upper()) + 0.01 * lint["headline_px"] * len(line)
+                if w > room: bad.append(f"{o['id']}: headline line {line!r} is {w:.0f} px, room {room} px")
+            if pr_.get("number"):
+                fn = ImageFont.truetype(os.path.join(REPO, lint["display_font"]), pr_.get("numberSize", lint["number_px"]))
+                w = fn.getlength(pr_["number"])
+                if w > room: bad.append(f"{o['id']}: number {pr_['number']!r} is {w:.0f} px, room {room} px (shrink the type, one line)")
+        if bad:
+            sys.exit("overlay lint failed:\n  " + "\n  ".join(bad))
     for o in plan:
         if ids and o["id"] not in ids:
             continue
@@ -787,7 +874,7 @@ def cmd_overlays(pieces_path, ids=()):
         with open(pf, "w", encoding="utf-8") as f:
             json.dump(props, f)
         out = os.path.abspath(os.path.join(outdir, f"{o['id']}.mov"))
-        subprocess.run(["npx", "remotion", "render", "src/index.ts", o["comp"], out, f"--props={os.path.abspath(pf)}",
+        subprocess.run(["npx", "remotion", "render", entry, o["comp"], out, f"--props={os.path.abspath(pf)}",
                         "--codec=prores", "--prores-profile=4444", "--pixel-format=yuva444p10le", "--image-format=png",
                         "--log=error"], cwd=OVERLAY_APP, check=True)
         print(f"{o['id']}: {o['frames']} frames ({o['frames'] / fps:.2f}s) at timeline {o['start'] / fps:.2f}s → {out}")
@@ -865,7 +952,7 @@ def speech_lufs(kx):
     return float(-0.691 + 10 * np.log10(b[keep].mean())) if keep.any() else -70.0
 
 
-def cmd_voice(pieces_path):
+def cmd_voice(pieces_path, raw=False, mono=False):
     """Build the cut's voice track from the raw camera audio. Each piece is gain-matched to `lufs`;
     then, at every join, a smooth gain ramp (over up to 1.5 s) brings the last second of the
     outgoing piece and the first second of the incoming one to the same level; each join is an
@@ -908,7 +995,9 @@ def cmd_voice(pieces_path):
         before = e[:pad // 240][::-1]; after = e[(pad + n) // 240:]
         hin.append(max(0.004, min(H, free(before), p.get("xfade_in_max", H))))     # per-piece caps for known
         hout.append(max(0.004, min(H, free(after), p.get("xfade_out_max", H))))    # bad neighbours (half-width)
-        segs.append(a * g); gains.append(round(cfg["lufs"] - I, 2))
+        if raw:
+            g = 1.0                                        # Auphonic hand-off: every piece at its original level
+        segs.append(a * g); gains.append(0.0 if raw else round(cfg["lufs"] - I, 2))
     # join-level matching: per-piece dB corrections at its start and end, iterated on the real result
     cs = [0.0] * len(P); ce = [0.0] * len(P)
     def curve(k, n):
@@ -944,7 +1033,7 @@ def cmd_voice(pieces_path):
             r.append((speech_lufs(a), speech_lufs(b)))
         return r
     out = assemble(); first = joins(out)
-    for _ in range(4):
+    for _ in range(0 if raw else 4):                      # raw: no join matching (Auphonic levels the voice)
         for k, (la, lb) in enumerate(joins(out), 1):
             d = lb - la
             ce[k - 1] += d / 2; cs[k] -= d / 2
@@ -959,7 +1048,7 @@ def cmd_voice(pieces_path):
         e = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "ebur128",
                             "-f", "null", "-"], input=x.astype("<f8").tobytes(), capture_output=True).stderr.decode()
         return float(re.search(r"I:\s+(-?[\d.]+) LUFS", e[e.rfind("Summary:"):]).group(1))
-    if cfg.get("voice_limiter"):
+    if cfg.get("voice_limiter") and not raw:
         # whole-track make-up gain to the target (join matching shifts the total a little), then a
         # transparent lookahead limiter at −1 dBFS for the few peaks; twice, since limiting costs a bit
         base = out.copy(); g = 0.0
@@ -970,13 +1059,20 @@ def cmd_voice(pieces_path):
             g += cfg["lufs"] - I
         print(f"  whole track {g:+.1f} dB make-up → {I:.1f} LUFS integrated, peaks limited at −1 dBFS")
     peak = 20 * np.log10(np.abs(out).max())
-    if peak > -1.0:
+    if raw:
+        # the Auphonic export: exactly the cut's length (no end-card tail), untouched gain, optional mono
+        out = out[:int(np.rint(F[-1] * SR / float(fps)))]
+        if peak > -0.01:
+            print(f"  ⚠ raw export clips: peak {peak:+.2f} dBFS")
+        if mono:
+            out = out.mean(1, keepdims=True)
+    elif peak > -1.0:
         out *= 10 ** ((-1.0 - peak) / 20)
     os.makedirs(os.path.join(job, "v2", "audio"), exist_ok=True)
-    name = os.path.join(job, "v2", "audio", f"{os.path.basename(job)}-voice-camera")
+    name = os.path.join(job, "v2", "audio", f"{os.path.basename(job)}_for-auphonic" if raw else f"{os.path.basename(job)}-voice-camera")
     import wave
     with wave.open(name + ".wav", "wb") as wv:
-        wv.setnchannels(2); wv.setsampwidth(3); wv.setframerate(SR)
+        wv.setnchannels(out.shape[1]); wv.setsampwidth(3); wv.setframerate(SR)
         q = np.clip(np.rint(out * 8388607), -8388608, 8388607).astype(np.int32)
         wv.writeframes(q.astype("<i4").view(np.uint8).reshape(-1, 4)[:, :3].tobytes())   # 24-bit PCM
     rows = []
@@ -1119,7 +1215,7 @@ def main():
         a = ap.parse_args(ids)
         return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out, a.tail)
     {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
-     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
+     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
 
 
 if __name__ == "__main__":

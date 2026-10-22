@@ -373,6 +373,12 @@ The project root **is** the editing workspace — job folders live directly in `
   (MediaPipe iris + head pose, calibrated on the talent's own mid-sentence gaze; scores the iris residual after
   head-pose compensation, so a head tilt with eyes on the lens is NOT a glance). Never by sampling a few frames
   per take: a talent reading notes off-camera glances away right before and after lines.
+  **Contact sheets are checked at FULL resolution, never from thumbnails** (a half-closed lid read as open on a
+  small strip once; brent-unsearchable-5641).
+- **The Auphonic export is always raw-gain pieces with crossfades only** (`prerender.py voice --raw [--mono]`):
+  every piece at its original level, no per-piece leveling, join matching, normalization, limiter or EQ, cut length
+  only. Per-piece leveling is preview-only: it moves the room's noise floor at every join. Keep the preview voice
+  track as the sync reference for when the cleaned file comes back.
 - **Two clips from the same shoot: grade one, then MATCH the other to it, fitting on SHARED OBJECTS across the
   whole frame** (`workflows/match-grade.py`: skin from a face mesh, clothes, walls, furniture, neutrals → one smooth
   OKLab transform baked into a 3D LUT, applied at decode). Report ΔE2000 per region, and **judge the result by a

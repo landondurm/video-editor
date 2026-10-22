@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected (pacing, eye line) · ⏸ **Checkpoint 3b: new previews A/B sent**, waiting.
+- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✅ 3b approved · ✅ Cut LOCKED · ✅ Checkpoint 4 Auphonic export · ⏸ **Checkpoint 5: graphics/caption test clips sent**, waiting.
 
 ## Source
 
@@ -53,6 +53,52 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 | "Built the Hard Way" (course title) | Built the Hard Way |
 | "club strategy" story: formal title? | club strategy story (captions, title case if it's a title) |
 
+
+### Checkpoint 3b + grade APPROVED, cut LOCKED (2026-10-22)
+- **5648 = zoom version B** (alternating ~5 % punch at every join) + the approved grade.
+- **The cut is LOCKED.** No timing changes from here; any change after the Auphonic export means rerunning Auphonic.
+- Approved: pacing, eye-line fixes, the split of "…hit you the hardest." / "And why.", and the mid-piece glance at 38.10–38.37 s (left as a natural glance).
+- `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
+  at full resolution only.
+
+### Checkpoint 4: Auphonic export (2026-10-22)
+- `v2/audio/brent-unsearchable-5648_for-auphonic.wav` (+ copy in ~/Downloads): 48 kHz / 24-bit, **STEREO (not effectively mono: L/R correlation 0.66 on speech, left channel 2.75 dB quieter, side channel only −6.4 dB; the iPhone's mic pair hears this room differently, so it's left for Auphonic rather than summed)**, **44.733 s**
+  (cut only, no end-card tail). RAW gain: every piece at its original level, only the 70 ms crossfades (and the
+  L/J-cut audio tails), no leveling / normalization / limiter / EQ. Peak −5.3 dBFS.
+- Kept stereo (see above).
+- Noise floor: the export adds no gain changes (the preview's per-piece leveling added up to 6 dB at joins), but this ROOM's noise itself drifts ~9 dB over the recording (source pauses: −57 → −66 → −58 dB median), so the floor still steps at some joins where the pieces come from different moments. Auphonic's noise reduction is the fix; nothing in the export can make it constant without re-leveling the voice.
+- Sync reference for the returned file: `v2/audio/brent-unsearchable-5648_sync-reference.wav` (+ `.map.json` with every
+  piece's start sample): the −16 LUFS preview track of the locked cut.
+- When the Auphonic file comes back: strip jingles, cross-correlate against the sync reference, check drift
+  start/middle/end, rebuild piece by piece at measured offsets if needed, verify with p/b lip frames, report offsets.
+
+### Checkpoint 5: graphics + captions test clips (2026-10-22)
+Built in Remotion with the Unsearchable set (`workflows/remotion-overlays/src/unsearchable/`, its own entry point);
+plan in `v2/overlays.json` (anchors on source word times), rendered with `prerender.py overlays` (+ a font lint
+that stops any display line from breaking out of its panel / the 96 px safe margin). Graphics are screen-space
+overlays: they don't move with zoom or punch-ins (checked across the 5648 punch at 25.56 s: graphic text pixels
+91 % identical before/after; the rest is footage showing through the 85 % panel).
+| Graphic | Trigger (timeline) | On screen | Eyebrow (proposed) | Display / content | Teal |
+|---|---|---|---|---|---|
+| Built the Hard Way | "Open the **Built** the Hard Way course" 3.03 s | 5.4 s | DAY TWO · OPEN THE COURSE. Alt: LEARN FROM MY MISTAKES FIRST | BUILT THE / HARD WAY | rule |
+| $12 MILLION | "up to **$12** million in sales…" 13.43 s | 6.6 s | BUILT THAT COMPANY UP TO (his words) | $12 MILLION (98 px, one line) · in sales and 24 staff members | rule |
+| All on a handshake | "…on a **handshake**." 24.50 s | 7.2 s | THE EXPENSIVE LESSON (his "very expensive lesson"). Alt: none | ALL ON A / HANDSHAKE · Lost $500,000 and one of my best friends. | rule |
+| Your action | "**Here's** your action." 36.33 s | 7.2 s | YOUR ACTION (his words) | THE ONE / LESSON THAT / HIT HARDEST · Comment on the welcome post, and why. | rule |
+
+⚠ PENDING CONFIRMATION (built exactly as said, not final): $12 million in sales, 24 staff members, lost $500,000,
+the beach story, the course title "Built the Hard Way", and whether "Club Strategy" is the story's formal name
+(captioned "Club Strategy" in title case until confirmed).
+"Your action" triggers on "Here's your action" (not "lesson") so it can be read twice before the end card.
+Captions: `v2/captions.json` (chunking list in the report). Inter 600 44 px white, soft shadow, lower-left from x 96,
+baseline ≈ y 960, ≤ 860 px wide (measured in the real font), 3–7 words per line chosen by a small line-breaker
+(prefers breaks after commas / at pauses / before connectives; never ends a line on "the", "of", "my"…).
+Captions follow the AUDIO across L/J-cuts. Never overlap a graphic: captions end by x ≈ 890, graphics start at
+x 1080. Brand fixes: Unsearchable, Club Strategy (title case, pending); no "Skool"/"school" is said.
+End card: from his last word, footage → brand-black over 500 ms, white lockup at 34 % width, tagline (eyebrow
+style, muted) 300 ms later; ends at cut + 4 s. No CTA, no URL.
+**Phone width (390 px):** headlines read (~15 pt); captions small but legible (~9 pt); supporting lines marginal
+(~6.5 pt); eyebrows and the end-card tagline are NOT legible (~4.5 pt) unless the phone is turned sideways.
+Clips: `v2/test/` (test-1 Built the Hard Way, test-2 $12 million, test-3 handshake, test-4 your action, test-5 captions + graphic through the 25.56 s punch-in, test-6 end card), `v2/test/*phone-width-390px.png`, full previews `*_full-with-overlays_720p.mp4`.
 
 ### Checkpoint 3 REJECTED (2026-10-22): rulings
 - **The cut is NOT locked.** Any earlier instruction to lock or export for Auphonic is void.

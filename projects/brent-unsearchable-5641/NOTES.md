@@ -8,7 +8,7 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
 - ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✗ 3b grade options rejected ("make it look like 5648")
-- ⏸ **Grade match sent** (shared-object LUT): stills, flicker clip, ΔE table, preview A. Waiting.
+- ✅ Cut LOCKED · ✅ Checkpoint 4 Auphonic export done · ⏸ **Checkpoint 5: graphics/caption test clips sent**, waiting.
 
 ## Source
 
@@ -57,6 +57,49 @@ One thing you're stuck on. The alternative splice ("Put your name, | where you'r
 importantly…", 30 ms crossfade at the 30.835 s energy dip) is in `v2/audio/address-ab.wav` (A = built,
 B = alternative, 1.2 s apart) for a listen.
 
+
+### Checkpoint 3b + grade APPROVED, cut LOCKED (2026-10-22)
+- **5641 = zoom version A** (continuous pulse) + the shared-object matched grade (LUT + clarity 0.08 + glass panel at half saturation). **Address = version A** (clean cut, 3-item list).
+- **The cut is LOCKED.** No timing changes from here; any change after the Auphonic export means rerunning Auphonic.
+- Approved: pacing, eye-line fixes, the kept 0.62 s emphasis pause, and the 30.73 s join at 112 ms with the heavy-lid incoming frame (eyes on lens): clean eye line beats extra air.
+- `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
+  at full resolution only.
+
+### Checkpoint 4: Auphonic export (2026-10-22)
+- `v2/audio/brent-unsearchable-5641_for-auphonic.wav` (+ copy in ~/Downloads): 48 kHz / 24-bit, **mono (source L/R correlation 0.99 on speech, side channel −23 dB: effectively mono)**, **36.167 s**
+  (cut only, no end-card tail). RAW gain: every piece at its original level, only the 70 ms crossfades (and the
+  L/J-cut audio tails), no leveling / normalization / limiter / EQ. Peak −11.1 dBFS.
+- Mono because the two iPhone channels carry the same voice.
+- Noise floor: constant by construction (one gain everywhere) and the room is steady: room tone in the source's own pauses holds within 2 dB across the whole recording.
+- Sync reference for the returned file: `v2/audio/brent-unsearchable-5641_sync-reference.wav` (+ `.map.json` with every
+  piece's start sample): the −16 LUFS preview track of the locked cut.
+- When the Auphonic file comes back: strip jingles, cross-correlate against the sync reference, check drift
+  start/middle/end, rebuild piece by piece at measured offsets if needed, verify with p/b lip frames, report offsets.
+
+### Checkpoint 5: graphics + captions test clips (2026-10-22)
+Built in Remotion with the Unsearchable set (`workflows/remotion-overlays/src/unsearchable/`, its own entry point);
+plan in `v2/overlays.json` (anchors on source word times), rendered with `prerender.py overlays` (+ a font lint
+that stops any display line from breaking out of its panel / the 96 px safe margin). Graphics are screen-space
+overlays: they don't move with zoom or punch-ins (checked across the 5648 punch at 25.56 s: graphic text pixels
+91 % identical before/after; the rest is footage showing through the 85 % panel).
+| Graphic | Trigger (timeline) | On screen | Eyebrow (proposed) | Display / content | Teal |
+|---|---|---|---|---|---|
+| You found it | "…welcome to **Unsearchable**. You found it." 1.27 s | 4.5 s | WELCOME TO UNSEARCHABLE (his words) | YOU FOUND IT. | rule |
+| Introduce yourself (list) | "**Put** your name," 10.37 s; items on "name" / "building" / "one thing" | 10.5 s | IN THE COMMENTS BELOW (his words). Alt: none | INTRODUCE / YOURSELF · Your name / What you're building / One thing you're stuck on | active marker |
+| Founder Perks | "the **Founder** Perks section" 29.80 s | 3.9 s | FREE PROGRAMS (his words). Alt: YOUR FREEBIES | FOUNDER / PERKS | rule |
+
+⚠ PENDING CONFIRMATION (built exactly as said, not final): the section name "Founder Perks".
+"You found it" triggers on "Unsearchable" (same breath) so the list keeps ≥ 4 s spacing; "FREE · JUST ABOVE" dropped.
+Captions: `v2/captions.json` (chunking list in the report). Inter 600 44 px white, soft shadow, lower-left from x 96,
+baseline ≈ y 960, ≤ 860 px wide (measured in the real font), 3–7 words per line chosen by a small line-breaker
+(prefers breaks after commas / at pauses / before connectives; never ends a line on "the", "of", "my"…).
+Captions follow the AUDIO across L/J-cuts. Never overlap a graphic: captions end by x ≈ 890, graphics start at
+x 1040. Brand fixes: Unsearchable, Founder Perks (no "Skool"/"school" is said).
+End card: from his last word, footage → brand-black over 500 ms, white lockup at 34 % width, tagline (eyebrow
+style, muted) 300 ms later; ends at cut + 4 s. No CTA, no URL.
+**Phone width (390 px):** headlines read (~15 pt); captions small but legible (~9 pt); supporting lines marginal
+(~6.5 pt); eyebrows and the end-card tagline are NOT legible (~4.5 pt) unless the phone is turned sideways.
+Clips: `v2/test/` (test-1 You found it, test-2 list, test-3 Founder Perks, test-4 captions with graphic, test-5 end card), `v2/test/*phone-width-390px.png`, full previews `*_full-with-overlays_720p.mp4`.
 
 ### Grade, round 3 (2026-10-22): full match to 5648 via a shared-object LUT
 Ruling: option A matched 4 patches by the numbers but still read warmer/yellower, oranger in the face, hazier,
