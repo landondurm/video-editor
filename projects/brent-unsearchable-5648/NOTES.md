@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ Auphonic #1 synced · ⏸ **Checkpoint 5b: re-rendered previews, phone stills, captions sent**, waiting.
+- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ 5b approved (captions final, figures/titles confirmed) · ⏸ **Checkpoint 5c previews sent**, waiting. Final render only after "approved" + synced Auphonic audio for each video.
 
 ## Source
 
@@ -43,7 +43,7 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 - Graphics approved: "Built the Hard Way", "$12 MILLION", "All on a handshake" (+ $500,000 in the
   supporting line), "Your action".
 
-### ⚠ PENDING CONFIRMATION (final graphics don't render until Lance confirms with Brent)
+### ✅ CONFIRMED by Brent (2026-10-22): figures and titles (were pending)
 | Item | Used until confirmed (his wording) |
 |---|---|
 | $12 million in sales | `$12 MILLION` / `in sales · 24 staff members` |
@@ -60,6 +60,20 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 - Approved: pacing, eye-line fixes, the split of "…hit you the hardest." / "And why.", and the mid-piece glance at 38.10–38.37 s (left as a natural glance).
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### Checkpoint 5b APPROVED → 5c (2026-10-22)
+- Captions FINAL as delivered in 5b (52 px, ≤ 6 words, one line). Do not re-chunk.
+- **Figures and titles CONFIRMED as spoken** by Brent: $12 million in sales, 24 staff, $500,000, the beach story,
+  "Founder Perks", "Built the Hard Way", "Club Strategy". The PENDING flags are removed; nothing is blocked.
+- Approved: phone sizes (eyebrow 30, supporting 38, captions 52), the expanded overflow check, the duplicate-word
+  check, the "Your action" headline POST THE LESSON THAT HIT HARDEST.
+- **End-card tagline: two lines**, "THE NEXT GENERATION" / "OF OPERATORS STARTS HERE", Inter 600, 0.28em tracking,
+  40 px at 1080p, muted, centered under the lockup (centering compensates the trailing letter-space), 300 ms after the
+  lockup. Wider line 850 px = 44 % of frame. BRAND-VIDEO.md updated.
+- "Your action" supporting line → "Comment on the welcome post and say why."
+- The mono Auphonic pass had NOT arrived at 5c: preview `v2/brent-unsearchable-5648_full-with-overlays_720p.mp4` is on the
+  PREVIEW audio (−16.1 LUFS). When the mono Auphonic file arrives: sync it like 5641 and replace
+  `…_auphonic-synced.wav` (the current one is from the stereo export).
 
 ### Checkpoint 5 review → 5b (2026-10-22)
 - **Sizes raised for phones** (brand.json + BRAND-VIDEO.md defaults): eyebrow 30, supporting line 38, captions 52,
@@ -116,7 +130,7 @@ overlays: they don't move with zoom or punch-ins (checked across the 5648 punch 
 | All on a handshake | "…on a **handshake**." 24.50 s | 7.2 s | THE EXPENSIVE LESSON (his "very expensive lesson"). Alt: none | ALL ON A / HANDSHAKE · Lost $500,000 and one of my best friends. | rule |
 | Your action | "**Here's** your action." 36.33 s | 7.2 s | YOUR ACTION (his words) | THE ONE / LESSON THAT / HIT HARDEST · Comment on the welcome post, and why. | rule |
 
-⚠ PENDING CONFIRMATION (built exactly as said, not final): $12 million in sales, 24 staff members, lost $500,000,
+✅ CONFIRMED by Brent (2026-10-22), was pending: $12 million in sales, 24 staff members, lost $500,000,
 the beach story, the course title "Built the Hard Way", and whether "Club Strategy" is the story's formal name
 (captioned "Club Strategy" in title case until confirmed).
 "Your action" triggers on "Here's your action" (not "lesson") so it can be read twice before the end card.

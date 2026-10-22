@@ -17,7 +17,8 @@ export const T = {
   number: { size: 104, lh: 1.0 },          // brand.json graphic-number (one line; shrink per video to fit)
   eyebrow: { size: 30, track: "0.28em" },     // 22 → 30 (2026-10-22): legible on a phone (Skool is watched on phones)
   body: { size: 38, lh: 1.35 },            // 32 → 38, same reason
-  caption: { size: 52, lh: 1.2 },          // 44 → 52, same reason
+  caption: { size: 52, lh: 1.2 },
+  tagline: { size: 40, lh: 1.5, track: "0.28em" },  // end card, two lines (2026-10-22): ~6 pt on a phone at 30 px was unreadable          // 44 → 52, same reason
 };
 
 export const M = {

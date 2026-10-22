@@ -8,7 +8,7 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
 - ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✗ 3b grade options rejected ("make it look like 5648")
-- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ Auphonic #1 synced · ⏸ **Checkpoint 5b: re-rendered previews, phone stills, captions sent**, waiting.
+- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ 5b approved (captions final, figures/titles confirmed) · ⏸ **Checkpoint 5c previews sent**, waiting. Final render only after "approved" + synced Auphonic audio for each video.
 
 ## Source
 
@@ -43,7 +43,7 @@ the textbook BT.2408 mapping ran ~1 stop hot and blew the daylight room out.
 - **"your address" is CUT, non-negotiable** (we don't tell members to post a home address publicly).
 - "hundreds of thousands of dollars' worth of free stuff": audio only, never on screen.
 - Graphics approved: "You found it", "Introduce yourself" list (minus address), "Founder Perks". No
-  "Your action" card. **"Founder Perks" is PENDING CONFIRMATION** of the exact section name (title case
+  "Your action" card. "Founder Perks" (confirmed 2026-10-22) of the exact section name (title case
   as said until confirmed).
 
 ### The address cut couldn't keep "where you're located" (measured)
@@ -64,6 +64,21 @@ B = alternative, 1.2 s apart) for a listen.
 - Approved: pacing, eye-line fixes, the kept 0.62 s emphasis pause, and the 30.73 s join at 112 ms with the heavy-lid incoming frame (eyes on lens): clean eye line beats extra air.
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### Checkpoint 5b APPROVED → 5c (2026-10-22)
+- Captions FINAL as delivered in 5b (52 px, ≤ 6 words, one line). Do not re-chunk.
+- **Figures and titles CONFIRMED as spoken** by Brent: $12 million in sales, 24 staff, $500,000, the beach story,
+  "Founder Perks", "Built the Hard Way", "Club Strategy". The PENDING flags are removed; nothing is blocked.
+- Approved: phone sizes (eyebrow 30, supporting 38, captions 52), the expanded overflow check, the duplicate-word
+  check, the "Your action" headline POST THE LESSON THAT HIT HARDEST.
+- **End-card tagline: two lines**, "THE NEXT GENERATION" / "OF OPERATORS STARTS HERE", Inter 600, 0.28em tracking,
+  40 px at 1080p, muted, centered under the lockup (centering compensates the trailing letter-space), 300 ms after the
+  lockup. Wider line 850 px = 44 % of frame. BRAND-VIDEO.md updated.
+- **Auphonic audio for 5641 is FINAL** (synced, 0-sample drift). Preview `v2/brent-unsearchable-5641_full-with-overlays_720p.mp4`
+  is on it: −14.9 LUFS integrated, −0.9 dBTP, LRA 3.1 LU (the synced WAV itself: −14.8 LUFS, −0.9 dBTP).
+- End-card audio: Auphonic delivered no end jingle (the file ends exactly at the cut; all 6.41 s of padding was at
+  the start) and fades the tail itself: room tone −62…−72 dBFS after the last word, −87 dBFS in the final 50 ms,
+  largest sample step in the last 0.1 s = 0.0003 (no click); digital silence under the card. No room-tone jump.
 
 ### Checkpoint 5 review → 5b (2026-10-22)
 - **Sizes raised for phones** (brand.json + BRAND-VIDEO.md defaults): eyebrow 30, supporting line 38, captions 52,
@@ -111,7 +126,7 @@ overlays: they don't move with zoom or punch-ins (checked across the 5648 punch 
 | Introduce yourself (list) | "**Put** your name," 10.37 s; items on "name" / "building" / "one thing" | 10.5 s | IN THE COMMENTS BELOW (his words). Alt: none | INTRODUCE / YOURSELF · Your name / What you're building / One thing you're stuck on | active marker |
 | Founder Perks | "the **Founder** Perks section" 29.80 s | 3.9 s | FREE PROGRAMS (his words). Alt: YOUR FREEBIES | FOUNDER / PERKS | rule |
 
-⚠ PENDING CONFIRMATION (built exactly as said, not final): the section name "Founder Perks".
+✅ CONFIRMED by Brent (2026-10-22), was pending: the section name "Founder Perks".
 "You found it" triggers on "Unsearchable" (same breath) so the list keeps ≥ 4 s spacing; "FREE · JUST ABOVE" dropped.
 Captions: `v2/captions.json` (chunking list in the report). Inter 600 44 px white, soft shadow, lower-left from x 96,
 baseline ≈ y 960, ≤ 860 px wide (measured in the real font), 3–7 words per line chosen by a small line-breaker

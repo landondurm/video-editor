@@ -14,7 +14,6 @@
       },
       "duration_s": 5.4,
       "_trigger": "\"Open the Built the Hard Way course\"",
-      "_pending": "course title PENDING",
       "props": {
         "x": 1080,
         "eyebrow": "Day two \u00b7 Open the course",
@@ -23,7 +22,8 @@
           "Hard Way"
         ],
         "teal": "rule"
-      }
+      },
+      "_confirmed": "course title confirmed by Brent 2026-10-22"
     },
     {
       "id": "g2-12-million",
@@ -34,7 +34,6 @@
       },
       "duration_s": 6.6,
       "_trigger": "\"up to $12 million in sales and 24 staff members\"",
-      "_pending": "$12 million / 24 staff PENDING",
       "props": {
         "x": 1080,
         "eyebrow": "From one client",
@@ -42,7 +41,8 @@
         "numberSize": 98,
         "label": "in sales and 24 staff members",
         "teal": "rule"
-      }
+      },
+      "_confirmed": "$12 million / 24 staff confirmed by Brent 2026-10-22"
     },
     {
       "id": "g3-handshake",
@@ -53,7 +53,6 @@
       },
       "duration_s": 7.2,
       "_trigger": "\"All because I did it on a handshake.\"",
-      "_pending": "$500,000 PENDING",
       "props": {
         "x": 1080,
         "eyebrow": "The expensive lesson",
@@ -63,7 +62,8 @@
         ],
         "body": "Lost $500,000 and one of my best friends.",
         "teal": "rule"
-      }
+      },
+      "_confirmed": "$500,000 confirmed by Brent 2026-10-22"
     },
     {
       "id": "g4-your-action",
@@ -82,7 +82,7 @@
           "lesson that",
           "hit hardest"
         ],
-        "body": "Comment on the welcome post, and why.",
+        "body": "Comment on the welcome post and say why.",
         "teal": "rule"
       },
       "_headline": "POST THE LESSON THAT HIT HARDEST (his words: \"post the one thing, the one lesson that hit you the hardest\"; 6 words, the action itself, not repeating the eyebrow)"
@@ -97,7 +97,10 @@
       "duration_s": 4.423,
       "props": {
         "logo": "lockup_white.png",
-        "tagline": "The next generation of operators starts here",
+        "tagline": [
+          "The next generation",
+          "of operators starts here"
+        ],
         "fadeS": 0.5
       }
     },

@@ -87,6 +87,7 @@ Original guidance: if the background behind a graphic is busy or bright, add the
 
 - About 4 seconds. Footage fades to `brand-black` over 500 ms.
 - `lockup_white.png` centered at about 34% of frame width, with the tagline below it in eyebrow style in `muted`: "THE NEXT GENERATION OF OPERATORS STARTS HERE."
+- **On video end cards the tagline runs on two lines at ~40 px (1080p) for phone legibility** (2026-10-22): "THE NEXT GENERATION" / "OF OPERATORS STARTS HERE", Inter 600, 0.28em tracking, `muted`, centered under the lockup. On one line at 22–30 px it was ~4.5–6 pt on a phone, unreadable. At 40 px the wider line is ~850 px (44 % of frame), comfortably inside ~70 %; going bigger makes the tagline outweigh the 653 px lockup.
 - The lockup fades in, and the tagline follows 300 ms later. Hold, then cut.
 - No call to action, no "join now," no URL.
 

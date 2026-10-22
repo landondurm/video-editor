@@ -74,7 +74,6 @@
       },
       "duration_s": 3.9,
       "_trigger": "\"\u2026the Founder Perks section\"",
-      "_pending": "section name 'Founder Perks' PENDING Brent's confirmation",
       "props": {
         "x": 1040,
         "eyebrow": "Free programs",
@@ -83,7 +82,8 @@
           "Perks"
         ],
         "teal": "rule"
-      }
+      },
+      "_confirmed": "section name 'Founder Perks' confirmed by Brent 2026-10-22 Brent's confirmation"
     },
     {
       "id": "end-card",
@@ -95,7 +95,10 @@
       "duration_s": 4.413,
       "props": {
         "logo": "lockup_white.png",
-        "tagline": "The next generation of operators starts here",
+        "tagline": [
+          "The next generation",
+          "of operators starts here"
+        ],
         "fadeS": 0.5
       }
     },
