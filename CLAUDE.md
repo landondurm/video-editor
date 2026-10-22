@@ -395,6 +395,9 @@ The project root **is** the editing workspace — job folders live directly in `
   in `prerender.py` now ends its filter chain with `setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`.
   QC every deliverable with `uv run workflows/final-qc.py <pieces.json> <file> --preview <approved preview> --expect <s>`
   (tags, duration, black/frozen frames, audio dropouts, loudness/true peak, full-res stills, grade vs the preview).
+  A delivered file that's only missing tags is fixed LOSSLESSLY: stream-copy remux with `-bsf:v h264_metadata=colour_primaries=1:
+  transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0` + the container `-color_*` flags, then prove
+  it with decoded `framemd5` hashes (founder-video upload, 2026-10-22: 15,741 frames identical).
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

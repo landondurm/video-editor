@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Everything approved at Checkpoint 5c. ⏸ **Waiting for the cleaned MONO Auphonic file** → sync → render finals.
+- ✅ **FINAL delivered (2026-10-22).** Mono Auphonic audio synced; finals rendered and QC'd (below).
 
 ## Source
 
@@ -60,6 +60,33 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 - Approved: pacing, eye-line fixes, the split of "…hit you the hardest." / "And why.", and the mid-piece glance at 38.10–38.37 s (left as a natural glance).
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### FINAL (2026-10-22): mono Auphonic synced → delivered
+**Audio.** `~/Downloads/brent-unsearchable-5648_for-auphonic_mono (1).wav` = Auphonic's output of the MONO (right-channel)
+export: 1 ch, 51.142 s, title "…for auphonic mono", −14.6 LUFS. (The "(1).wav" without "_mono" sent first was the OLD
+stereo output, same checksum as before, not used.) → `v2/audio/brent-unsearchable-5648_auphonic-output-mono.wav` →
+`workflows/auphonic-sync.py` → `v2/audio/brent-unsearchable-5648_auphonic-synced.wav` (+ `.sync.json`); the stereo-derived
+file is kept as `…_auphonic-synced_stereo-v1.wav`.
+- Start padding **307,617 samples = 6.4087 s** (1 sample less than 5641: the sync reference was built from L+R, this file
+  is the right mic only, and the two mics sit 1 sample apart). No end jingle; trimmed to exactly 44.733 s.
+- Per-piece offsets vs global −2 … 0 samples; drift start/middle/end −1 / −1 / −1 samples: constant offset, no rebuild.
+- Lip check (`v2/stills/lips-pb-check.jpg`): "Built", "beach", "best", "post": lips closed 1–2 frames before the burst,
+  opening on it ✓ ("paid" follows an open mouth: inconclusive).
+- Synced audio −14.7 LUFS, −0.9 dBTP.
+
+**Loudness across the pair:** 5648 upload −14.8 LUFS vs 5641 −15.0 → 0.2 LU apart (within 0.5): **no upload gain applied.**
+
+| File | Format | Size | Duration | Loudness |
+|---|---|---|---|---|
+| `brent-unsearchable-5648_master_1440p.mov` | ProRes 422 HQ 2560×1440, yuv422p10le, PCM 48 kHz/24-bit mono, Auphonic audio untouched | 2,254 MB | 48.733 s (1,462 fr) | −14.7 LUFS, −0.9 dBTP |
+| `brent-unsearchable-5648_skool_1440p.mp4` | H.264 High 31.9 Mbps (max 40), AAC dual-mono (236 kbps avg), faststart | 196.0 MB | 48.733 s | −14.8 LUFS, −4.2 dBTP |
+| `brent-unsearchable-5648_skool_1440p_nocaptions.mp4` | same, no burned-in captions | 196.0 MB | 48.733 s | −14.8 LUFS, −4.2 dBTP |
+| `brent-unsearchable-5648.srt` | 33 cues, final chunking | | | |
+
+QC (`workflows/final-qc.py`, stills in `v2/final/qc/`): duration ✓; colour tags bt709/bt709/bt709/tv ✓; no black frames
+or frozen stretches before the end card (44.30 s); no audio dropouts; grade vs the approved preview at the first frame,
+all 4 graphics and all 10 punch-in frames: mean |ΔRGB| 1.4–2.5/255, luma shift ≤ 0.3 (no gamma/range shift). The
+caption-free copy reads ≤ 3.2/255 only because the preview it's compared with has captions. H.264 + .srt in ~/Downloads.
 
 ### Checkpoint 5c APPROVED (2026-10-22) — finals waiting on the mono Auphonic file
 Approved: cut, framing/zoom (version B punches), grade, captions, graphics, end card (two-line tagline at 40 px).

@@ -79,7 +79,7 @@ audio = `v2/audio/brent-unsearchable-5641_auphonic-synced.wav`. All in `v2/final
 | `brent-unsearchable-5641.srt` | 30 cues, the final chunking and timing | | | |
 
 Upload audio is dual-mono (the voice is mono): each channel 3 dB under the mono master, same integrated loudness; the
-−1 dBTP limiter therefore never engages (peak −4.3). No upload gain applied (5641 is the series reference).
+−1 dBTP limiter therefore never engages (peak −4.3). No upload gain applied (5641 is the series reference; 5648's upload landed at −14.8 LUFS, 0.2 LU away, so neither copy was adjusted).
 QC (`workflows/final-qc.py`, stills in `v2/final/qc/`): duration ✓, colour tags ✓, no black frames and no frozen
 stretches before the end card, no audio dropouts, grade vs the approved preview mean |ΔRGB| 1.0–1.8/255 with luma
 shift ≤ 0.3 (no gamma/range shift). First render had primaries/transfer UNSET (ffmpeg 8 ignored the encoder
