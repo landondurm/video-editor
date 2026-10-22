@@ -1,0 +1,9 @@
+{
+  "_README": "Unsearchable brand spellings (brand/unsearchable/BRAND-VIDEO.md). Single-token keys only. 'Skool' is NOT auto-fixed: 'school' is a real word, so it's flagged and judged in context every run.",
+  "auto": {
+    "unsearchable": "Unsearchable",
+    "engelman": "Engelman",
+    "durm": "Durm"
+  },
+  "flag": ["school", "skool", "table", "founding", "perk", "perks"]
+}

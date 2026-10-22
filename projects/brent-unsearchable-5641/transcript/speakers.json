@@ -1,0 +1,882 @@
+{
+ "method": "speechbrain ECAPA (spkrec-ecapa-voxceleb), 1.5 s windows, cosine agglomerative clustering at 0.8",
+ "clips": {
+  "IMG_5641.mov": [
+   {
+    "w": "Hey,",
+    "start": 4.543,
+    "end": 4.783,
+    "spk": "S0",
+    "margin": 0.356
+   },
+   {
+    "w": "welcome.",
+    "start": 4.863,
+    "end": 5.324,
+    "spk": "S0",
+    "margin": 0.356
+   },
+   {
+    "w": "Hey,",
+    "start": 6.684,
+    "end": 6.905,
+    "spk": null,
+    "margin": 0.0
+   },
+   {
+    "w": "welcome",
+    "start": 7.245,
+    "end": 7.585,
+    "spk": "S0",
+    "margin": 0.683
+   },
+   {
+    "w": "to",
+    "start": 7.605,
+    "end": 7.645,
+    "spk": "S0",
+    "margin": 0.683
+   },
+   {
+    "w": "unsearchable.",
+    "start": 7.745,
+    "end": 8.366,
+    "spk": "S0",
+    "margin": 0.683
+   },
+   {
+    "w": "You",
+    "start": 8.686,
+    "end": 8.846,
+    "spk": "S0",
+    "margin": 0.662
+   },
+   {
+    "w": "found",
+    "start": 8.866,
+    "end": 9.106,
+    "spk": "S0",
+    "margin": 0.662
+   },
+   {
+    "w": "it.",
+    "start": 9.146,
+    "end": 9.206,
+    "spk": "S0",
+    "margin": 0.772
+   },
+   {
+    "w": "It's",
+    "start": 9.446,
+    "end": 9.586,
+    "spk": "S0",
+    "margin": 0.772
+   },
+   {
+    "w": "not",
+    "start": 9.626,
+    "end": 9.767,
+    "spk": "S0",
+    "margin": 0.751
+   },
+   {
+    "w": "searchable,",
+    "start": 9.807,
+    "end": 10.187,
+    "spk": "S0",
+    "margin": 0.751
+   },
+   {
+    "w": "but",
+    "start": 10.227,
+    "end": 10.327,
+    "spk": "S0",
+    "margin": 0.699
+   },
+   {
+    "w": "you",
+    "start": 10.367,
+    "end": 10.467,
+    "spk": "S0",
+    "margin": 0.699
+   },
+   {
+    "w": "still",
+    "start": 10.487,
+    "end": 10.727,
+    "spk": "S0",
+    "margin": 0.699
+   },
+   {
+    "w": "found",
+    "start": 10.767,
+    "end": 11.047,
+    "spk": "S0",
+    "margin": 0.613
+   },
+   {
+    "w": "it.",
+    "start": 11.107,
+    "end": 11.187,
+    "spk": "S0",
+    "margin": 0.613
+   },
+   {
+    "w": "What",
+    "start": 11.928,
+    "end": 12.068,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "I",
+    "start": 12.088,
+    "end": 12.128,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "want",
+    "start": 12.148,
+    "end": 12.288,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "you",
+    "start": 12.308,
+    "end": 12.428,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "to",
+    "start": 12.468,
+    "end": 12.528,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "do",
+    "start": 12.568,
+    "end": 12.688,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "next",
+    "start": 12.769,
+    "end": 13.089,
+    "spk": "S0",
+    "margin": 0.554
+   },
+   {
+    "w": "is",
+    "start": 13.469,
+    "end": 13.649,
+    "spk": "S0",
+    "margin": 0.471
+   },
+   {
+    "w": "the",
+    "start": 13.729,
+    "end": 13.829,
+    "spk": "S0",
+    "margin": 0.471
+   },
+   {
+    "w": "following.",
+    "start": 13.869,
+    "end": 14.29,
+    "spk": "S0",
+    "margin": 0.471
+   },
+   {
+    "w": "Introduce",
+    "start": 24.857,
+    "end": 25.217,
+    "spk": "S0",
+    "margin": 0.515
+   },
+   {
+    "w": "yourself",
+    "start": 25.237,
+    "end": 25.657,
+    "spk": "S0",
+    "margin": 0.515
+   },
+   {
+    "w": "in",
+    "start": 26.017,
+    "end": 26.118,
+    "spk": "S0",
+    "margin": 0.673
+   },
+   {
+    "w": "the",
+    "start": 26.178,
+    "end": 26.238,
+    "spk": "S0",
+    "margin": 0.673
+   },
+   {
+    "w": "comments",
+    "start": 26.278,
+    "end": 26.638,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "below.",
+    "start": 26.698,
+    "end": 27.058,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "Put",
+    "start": 27.138,
+    "end": 27.298,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "your",
+    "start": 27.318,
+    "end": 27.458,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "name,",
+    "start": 27.478,
+    "end": 27.759,
+    "spk": "S0",
+    "margin": 0.7
+   },
+   {
+    "w": "your",
+    "start": 28.519,
+    "end": 28.919,
+    "spk": "S0",
+    "margin": 0.571
+   },
+   {
+    "w": "address,",
+    "start": 28.939,
+    "end": 29.58,
+    "spk": "S0",
+    "margin": 0.61
+   },
+   {
+    "w": "where",
+    "start": 29.68,
+    "end": 29.88,
+    "spk": "S0",
+    "margin": 0.681
+   },
+   {
+    "w": "you're",
+    "start": 29.9,
+    "end": 30.22,
+    "spk": "S0",
+    "margin": 0.747
+   },
+   {
+    "w": "calling",
+    "start": 30.32,
+    "end": 30.581,
+    "spk": "S0",
+    "margin": 0.726
+   },
+   {
+    "w": "from,",
+    "start": 30.621,
+    "end": 30.821,
+    "spk": "S0",
+    "margin": 0.754
+   },
+   {
+    "w": "where",
+    "start": 30.861,
+    "end": 31.041,
+    "spk": "S0",
+    "margin": 0.754
+   },
+   {
+    "w": "you're",
+    "start": 31.061,
+    "end": 31.281,
+    "spk": "S0",
+    "margin": 0.753
+   },
+   {
+    "w": "located,",
+    "start": 31.421,
+    "end": 31.921,
+    "spk": "S0",
+    "margin": 0.697
+   },
+   {
+    "w": "and",
+    "start": 32.102,
+    "end": 32.202,
+    "spk": "S0",
+    "margin": 0.647
+   },
+   {
+    "w": "more",
+    "start": 32.242,
+    "end": 32.362,
+    "spk": "S0",
+    "margin": 0.647
+   },
+   {
+    "w": "importantly,",
+    "start": 32.382,
+    "end": 32.702,
+    "spk": "S0",
+    "margin": 0.647
+   },
+   {
+    "w": "What",
+    "start": 33.273,
+    "end": 33.413,
+    "spk": "S0",
+    "margin": 0.596
+   },
+   {
+    "w": "are",
+    "start": 33.433,
+    "end": 33.533,
+    "spk": "S0",
+    "margin": 0.596
+   },
+   {
+    "w": "you",
+    "start": 33.553,
+    "end": 33.673,
+    "spk": "S0",
+    "margin": 0.596
+   },
+   {
+    "w": "building",
+    "start": 33.713,
+    "end": 34.094,
+    "spk": "S0",
+    "margin": 0.663
+   },
+   {
+    "w": "or",
+    "start": 34.354,
+    "end": 34.514,
+    "spk": "S0",
+    "margin": 0.714
+   },
+   {
+    "w": "what",
+    "start": 34.594,
+    "end": 34.754,
+    "spk": "S0",
+    "margin": 0.742
+   },
+   {
+    "w": "is",
+    "start": 34.794,
+    "end": 34.894,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "it",
+    "start": 34.954,
+    "end": 35.015,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "that",
+    "start": 35.055,
+    "end": 35.175,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "you",
+    "start": 35.215,
+    "end": 35.375,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "want",
+    "start": 35.455,
+    "end": 35.655,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "to",
+    "start": 35.695,
+    "end": 35.775,
+    "spk": "S0",
+    "margin": 0.716
+   },
+   {
+    "w": "build?",
+    "start": 35.815,
+    "end": 36.075,
+    "spk": "S0",
+    "margin": 0.69
+   },
+   {
+    "w": "And",
+    "start": 40.819,
+    "end": 40.959,
+    "spk": "S0",
+    "margin": 0.485
+   },
+   {
+    "w": "most",
+    "start": 41.04,
+    "end": 41.26,
+    "spk": "S0",
+    "margin": 0.485
+   },
+   {
+    "w": "importantly,",
+    "start": 41.34,
+    "end": 41.98,
+    "spk": "S0",
+    "margin": 0.485
+   },
+   {
+    "w": "one",
+    "start": 42.541,
+    "end": 42.681,
+    "spk": "S0",
+    "margin": 0.396
+   },
+   {
+    "w": "thing",
+    "start": 42.741,
+    "end": 43.061,
+    "spk": "S0",
+    "margin": 0.396
+   },
+   {
+    "w": "that",
+    "start": 43.822,
+    "end": 43.942,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "you're",
+    "start": 43.982,
+    "end": 44.162,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "stuck",
+    "start": 44.202,
+    "end": 44.482,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "on",
+    "start": 44.562,
+    "end": 44.663,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "right",
+    "start": 44.683,
+    "end": 44.843,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "now.",
+    "start": 44.883,
+    "end": 45.063,
+    "spk": "S0",
+    "margin": 0.598
+   },
+   {
+    "w": "Your",
+    "start": 53.57,
+    "end": 53.73,
+    "spk": "S0",
+    "margin": 0.441
+   },
+   {
+    "w": "action?",
+    "start": 53.79,
+    "end": 54.09,
+    "spk": "S0",
+    "margin": 0.441
+   },
+   {
+    "w": "Post",
+    "start": 54.651,
+    "end": 54.911,
+    "spk": "S0",
+    "margin": 0.631
+   },
+   {
+    "w": "that",
+    "start": 54.971,
+    "end": 55.151,
+    "spk": "S0",
+    "margin": 0.631
+   },
+   {
+    "w": "introduction",
+    "start": 55.211,
+    "end": 55.692,
+    "spk": "S0",
+    "margin": 0.692
+   },
+   {
+    "w": "in",
+    "start": 55.712,
+    "end": 55.772,
+    "spk": "S0",
+    "margin": 0.692
+   },
+   {
+    "w": "the",
+    "start": 55.792,
+    "end": 55.872,
+    "spk": "S0",
+    "margin": 0.692
+   },
+   {
+    "w": "comments.",
+    "start": 55.892,
+    "end": 56.352,
+    "spk": "S0",
+    "margin": 0.692
+   },
+   {
+    "w": "Then",
+    "start": 56.432,
+    "end": 56.713,
+    "spk": "S0",
+    "margin": 0.666
+   },
+   {
+    "w": "I",
+    "start": 56.733,
+    "end": 56.753,
+    "spk": "S0",
+    "margin": 0.636
+   },
+   {
+    "w": "want",
+    "start": 57.313,
+    "end": 57.453,
+    "spk": "S0",
+    "margin": 0.516
+   },
+   {
+    "w": "you",
+    "start": 57.473,
+    "end": 57.593,
+    "spk": "S0",
+    "margin": 0.516
+   },
+   {
+    "w": "to",
+    "start": 57.613,
+    "end": 57.693,
+    "spk": "S0",
+    "margin": 0.516
+   },
+   {
+    "w": "check",
+    "start": 57.753,
+    "end": 57.994,
+    "spk": "S0",
+    "margin": 0.516
+   },
+   {
+    "w": "out",
+    "start": 58.134,
+    "end": 58.334,
+    "spk": "S0",
+    "margin": 0.516
+   },
+   {
+    "w": "the",
+    "start": 58.654,
+    "end": 58.754,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "freebies",
+    "start": 58.794,
+    "end": 59.215,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "I've",
+    "start": 59.255,
+    "end": 59.375,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "got",
+    "start": 59.395,
+    "end": 59.575,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "for",
+    "start": 59.615,
+    "end": 59.775,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "you.",
+    "start": 59.815,
+    "end": 59.975,
+    "spk": "S0",
+    "margin": 0.67
+   },
+   {
+    "w": "I'm",
+    "start": 60.396,
+    "end": 60.516,
+    "spk": "S0",
+    "margin": 0.625
+   },
+   {
+    "w": "giving",
+    "start": 60.536,
+    "end": 60.736,
+    "spk": "S0",
+    "margin": 0.62
+   },
+   {
+    "w": "them",
+    "start": 60.756,
+    "end": 60.836,
+    "spk": "S0",
+    "margin": 0.62
+   },
+   {
+    "w": "away.",
+    "start": 60.896,
+    "end": 61.196,
+    "spk": "S0",
+    "margin": 0.62
+   },
+   {
+    "w": "They're",
+    "start": 61.396,
+    "end": 61.557,
+    "spk": "S0",
+    "margin": 0.62
+   },
+   {
+    "w": "amazing.",
+    "start": 61.597,
+    "end": 62.037,
+    "spk": "S0",
+    "margin": 0.62
+   },
+   {
+    "w": "It's",
+    "start": 66.157,
+    "end": 66.297,
+    "spk": "S0",
+    "margin": 0.71
+   },
+   {
+    "w": "just",
+    "start": 66.358,
+    "end": 66.558,
+    "spk": "S0",
+    "margin": 0.71
+   },
+   {
+    "w": "above",
+    "start": 66.618,
+    "end": 66.899,
+    "spk": "S0",
+    "margin": 0.725
+   },
+   {
+    "w": "in",
+    "start": 66.919,
+    "end": 66.979,
+    "spk": "S0",
+    "margin": 0.725
+   },
+   {
+    "w": "the",
+    "start": 67.019,
+    "end": 67.079,
+    "spk": "S0",
+    "margin": 0.725
+   },
+   {
+    "w": "founder",
+    "start": 67.139,
+    "end": 67.48,
+    "spk": "S0",
+    "margin": 0.725
+   },
+   {
+    "w": "perk",
+    "start": 67.52,
+    "end": 67.78,
+    "spk": "S0",
+    "margin": 0.725
+   },
+   {
+    "w": "section.",
+    "start": 67.841,
+    "end": 68.241,
+    "spk": "S0",
+    "margin": 0.688
+   },
+   {
+    "w": "They're",
+    "start": 70.626,
+    "end": 70.827,
+    "spk": "S0",
+    "margin": 0.551
+   },
+   {
+    "w": "free",
+    "start": 70.867,
+    "end": 71.047,
+    "spk": "S0",
+    "margin": 0.551
+   },
+   {
+    "w": "programs,",
+    "start": 71.067,
+    "end": 71.608,
+    "spk": "S0",
+    "margin": 0.551
+   },
+   {
+    "w": "hundreds",
+    "start": 72.129,
+    "end": 72.37,
+    "spk": "S0",
+    "margin": 0.626
+   },
+   {
+    "w": "of",
+    "start": 72.39,
+    "end": 72.45,
+    "spk": "S0",
+    "margin": 0.626
+   },
+   {
+    "w": "thousands",
+    "start": 72.49,
+    "end": 72.791,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "of",
+    "start": 72.811,
+    "end": 72.851,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "dollars",
+    "start": 72.891,
+    "end": 73.171,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "worth",
+    "start": 73.191,
+    "end": 73.372,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "of",
+    "start": 73.412,
+    "end": 73.452,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "free",
+    "start": 73.512,
+    "end": 73.692,
+    "spk": "S0",
+    "margin": 0.656
+   },
+   {
+    "w": "stuff.",
+    "start": 73.752,
+    "end": 74.013,
+    "spk": "S0",
+    "margin": 0.604
+   },
+   {
+    "w": "Go",
+    "start": 74.374,
+    "end": 74.514,
+    "spk": "S0",
+    "margin": 0.539
+   },
+   {
+    "w": "check",
+    "start": 74.534,
+    "end": 74.694,
+    "spk": "S0",
+    "margin": 0.539
+   },
+   {
+    "w": "it",
+    "start": 74.734,
+    "end": 74.795,
+    "spk": "S0",
+    "margin": 0.539
+   },
+   {
+    "w": "out",
+    "start": 74.835,
+    "end": 74.935,
+    "spk": "S0",
+    "margin": 0.539
+   },
+   {
+    "w": "right",
+    "start": 74.955,
+    "end": 75.095,
+    "spk": "S0",
+    "margin": 0.539
+   },
+   {
+    "w": "now.",
+    "start": 75.115,
+    "end": 75.316,
+    "spk": "S0",
+    "margin": 0.539
+   }
+  ]
+ }
+}

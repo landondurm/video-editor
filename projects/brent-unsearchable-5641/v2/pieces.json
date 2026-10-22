@@ -1,0 +1,86 @@
+{
+  "render": {
+    "source_dir": "conformed",
+    "source_ext": ".mov",
+    "fps": "30",
+    "out_w": 1920,
+    "out_h": 1080,
+    "framing": "lock",
+    "base_zoom": 1.105,
+    "pulse": 0.03,
+    "pulse_rate": 0.015,
+    "center_tol": 0.02,
+    "xfade_speech_db": 20,
+    "black": 0.03,
+    "contrast": 1.08,
+    "pivot": 0.48,
+    "shoulder": 0.9,
+    "saturation": 1.0,
+    "warm": 1.5,
+    "shadow_neutral": 0.7,
+    "grain": 0.0,
+    "face_x": 0.36,
+    "eye_line": 0.284,
+    "edge_objects": {
+      "IMG_5641": {
+        "box": [
+          0,
+          160
+        ],
+        "mode": "exclude"
+      }
+    }
+  },
+  "pieces": [
+    {
+      "id": "a",
+      "clip": "IMG_5641",
+      "in": 6.5333,
+      "out": 14.8333,
+      "text": "Hey, welcome to Unsearchable. You found it. It's not searchable, but you still found it. What I want you to do next is the following."
+    },
+    {
+      "id": "b",
+      "clip": "IMG_5641",
+      "in": 24.6667,
+      "out": 28.3333,
+      "text": "Introduce yourself in the comments below. Put your name,"
+    },
+    {
+      "id": "c",
+      "clip": "IMG_5641",
+      "in": 32.0,
+      "out": 36.4667,
+      "text": "and more importantly, what are you building or what is it that you want to build?"
+    },
+    {
+      "id": "d",
+      "clip": "IMG_5641",
+      "in": 40.6,
+      "out": 45.6,
+      "text": "And most importantly, one thing that you're stuck on right now."
+    },
+    {
+      "id": "e",
+      "clip": "IMG_5641",
+      "in": 53.4333,
+      "out": 62.3,
+      "text": "Your action? Post that introduction in the comments. Then I want you to check out the freebies I've got for you. I'm giving them away. They're amazing."
+    },
+    {
+      "id": "f",
+      "clip": "IMG_5641",
+      "in": 66.0333,
+      "out": 68.0667,
+      "text": "It's just above in the Founder Perks section.",
+      "audio_tail": 0.2333
+    },
+    {
+      "id": "g",
+      "clip": "IMG_5641",
+      "in": 70.3,
+      "out": 75.9,
+      "text": "They're free programs, hundreds of thousands of dollars worth of free stuff. Go check it out right now."
+    }
+  ]
+}
