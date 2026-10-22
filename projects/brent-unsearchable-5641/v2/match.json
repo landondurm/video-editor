@@ -1,0 +1,215 @@
+{
+  "name": "5641-to-5648",
+  "_note": "Shared-object match: 5641 conform (ungraded) \u2192 5648 graded (approved). Boxes in 1920\u00d71080 source-frame coords (camera locked off); clothes relative to the face.",
+  "ref": {
+    "pieces": "projects/brent-unsearchable-5648/v2/pieces.json",
+    "times": [
+      16.5,
+      30.267,
+      39.0,
+      45.667,
+      66.0
+    ]
+  },
+  "src": {
+    "pieces": "projects/brent-unsearchable-5641/v2/pieces.json",
+    "times": [
+      10.167,
+      25.467,
+      34.133,
+      57.2,
+      72.333
+    ]
+  },
+  "regions": {
+    "skin": {
+      "weight": 3,
+      "ref": "skin",
+      "src": "skin",
+      "chroma_bins": true
+    },
+    "jacket": {
+      "weight": 2,
+      "ref": {
+        "rel": [
+          -1.6,
+          -0.95,
+          1.35,
+          2.0
+        ]
+      },
+      "src": {
+        "rel": [
+          -1.6,
+          -0.95,
+          1.35,
+          2.0
+        ]
+      },
+      "neutral_only": true
+    },
+    "shirt": {
+      "weight": 1.5,
+      "ref": {
+        "rel": [
+          -0.22,
+          0.22,
+          1.55,
+          2.15
+        ]
+      },
+      "src": {
+        "rel": [
+          -0.22,
+          0.22,
+          1.55,
+          2.15
+        ]
+      },
+      "neutral_only": true
+    },
+    "wall": {
+      "weight": 2,
+      "ref": [
+        80,
+        350,
+        100,
+        350
+      ],
+      "src": [
+        80,
+        350,
+        100,
+        350
+      ]
+    },
+    "chair": {
+      "weight": 0.5,
+      "ref": [
+        360,
+        620,
+        510,
+        580
+      ],
+      "src": [
+        160,
+        560,
+        520,
+        600
+      ],
+      "_why": "5641 samples the top of the chair back near the window light; 5648's chair top is lit more flatly"
+    },
+    "spindles": {
+      "weight": 0.3,
+      "ref": [
+        1436,
+        1450,
+        80,
+        330
+      ],
+      "src": [
+        1225,
+        1243,
+        100,
+        330
+      ],
+      "_why": "in 5648 the staircase and cabinet are seen THROUGH the glass French doors (attenuated, reflections); not a true correspondence"
+    },
+    "trim": {
+      "weight": 1.5,
+      "ref": [
+        1215,
+        1250,
+        150,
+        500
+      ],
+      "src": [
+        1025,
+        1055,
+        150,
+        450
+      ]
+    },
+    "cabinet": {
+      "weight": 0.3,
+      "ref": [
+        1340,
+        1410,
+        520,
+        740
+      ],
+      "src": [
+        1080,
+        1210,
+        540,
+        700
+      ],
+      "_why": "in 5648 the staircase and cabinet are seen THROUGH the glass French doors (attenuated, reflections); not a true correspondence"
+    },
+    "stair_highlight": {
+      "weight": 1.0,
+      "chroma_only": true,
+      "ref": [
+        1440,
+        1520,
+        80,
+        200
+      ],
+      "src": [
+        1290,
+        1380,
+        120,
+        250
+      ],
+      "_why": "bright stairwell wall by the window; 5648 sees it through glass, so colour only"
+    }
+  },
+  "neutrals": [
+    "trim",
+    "shirt",
+    "jacket"
+  ],
+  "ridge": 0.02,
+  "old": {
+    "black": 0.0286,
+    "contrast": 1.091,
+    "pivot": 0.48,
+    "shoulder": 0.9,
+    "saturation": 1.1517,
+    "warm": 0.0,
+    "shadow_neutral": 0.7,
+    "rgb_gain": [
+      0.9367,
+      0.9431,
+      0.9373
+    ]
+  },
+  "apply": {
+    "chroma_mask": {
+      "poly": [
+        [
+          1640,
+          0
+        ],
+        [
+          1920,
+          0
+        ],
+        [
+          1920,
+          1080
+        ],
+        [
+          1618,
+          1080
+        ]
+      ],
+      "feather": 10,
+      "saturation": 0.5,
+      "_why": "frosted-glass door panel (cyan slab, not in 5648); edge measured at x\u22481636 (top) \u2192 1614 (bottom), white frame 1550\u20131620"
+    },
+    "clarity": 0.08,
+    "clarity_radius": 40
+  },
+  "_neutrals_why": "spindles excluded: 5648 sees them through glass (L* 28 vs 5 direct)"
+}

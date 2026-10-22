@@ -7,7 +7,8 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected (pacing, eye line, grade) · ⏸ **Checkpoint 3b: new previews A/B + grade options sent**, waiting.
+- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✗ 3b grade options rejected ("make it look like 5648")
+- ⏸ **Grade match sent** (shared-object LUT): stills, flicker clip, ΔE table, preview A. Waiting.
 
 ## Source
 
@@ -56,6 +57,51 @@ One thing you're stuck on. The alternative splice ("Put your name, | where you'r
 importantly…", 30 ms crossfade at the 30.835 s energy dip) is in `v2/audio/address-ab.wav` (A = built,
 B = alternative, 1.2 s apart) for a listen.
 
+
+### Grade, round 3 (2026-10-22): full match to 5648 via a shared-object LUT
+Ruling: option A matched 4 patches by the numbers but still read warmer/yellower, oranger in the face, hazier,
+with a cyan glass slab. Match the whole look. 5648 does not change.
+
+Method (`workflows/match-grade.py`, spec `v2/match.json`, LUT `v2/match/5641-to-5648.cube`, git-ignored and
+rebuilt by `match-grade.py fit`): 5 frame pairs (5648 graded, 5641 bare conform), regions = skin (face-mesh:
+forehead/cheeks/nose, no eyes/brows/mouth/beard), jacket and shirt (face-relative, hands removed), wall, chair,
+spindles, door trim, teal cabinet, stairwell highlights. Each region binned by lightness quantiles (skin also by
+chroma) → OKLab quadratic correction to identity, ridge 0.02, black/white anchors → 33³ LUT, applied at decode
+(ffmpeg, 16-bit). Then the frosted-glass panel: static soft mask in source coords (edge measured at x≈1636 top
+→ 1614 bottom, right after the white frame), saturation × 0.5, feather 10 px; clean at both zoom extremes.
+Clarity 0.08 (radius 40) on luma: matches 5648's face texture (L* std 12.16 vs 12.12). Grade sliders neutral.
+
+Down-weighted, and why: **spindles and cabinet** (weight 0.3): in 5648 they're seen THROUGH the glass French
+doors (5648's spindles read L* 28 vs 5 direct in 5641): not a true correspondence; **chair** (0.5): 5641 samples
+the window-lit top of the chair back. **Stairwell highlights**: colour-only match (5648 sees them through glass).
+
+| Region ΔE2000 vs 5648 | before (conform) | old A | new |
+|---|---|---|---|
+| skin | 5.84 | 1.79 | **1.24** |
+| jacket | 3.68 | 4.64 | **1.93** |
+| shirt | 3.33 | 1.23 | **0.86** |
+| wall | 3.47 | 0.69 | **1.75** |
+| chair | 7.06 | 3.53 | 2.90 |
+| trim | 3.33 | 4.31 | 3.69 |
+| cabinet (through glass in 5648) | 8.37 | 3.17 | 4.84 |
+| spindles (through glass in 5648) | 13.04 | 16.16 | 15.48 |
+| stairwell highlights (colour only) | 4.14 | 4.71 | 1.42 |
+| **median** | 4.14 | 3.53 | **1.93** |
+
+| Whole-region means | mean L* | mean C* | neutral b* (trim, shirt, jacket) |
+|---|---|---|---|
+| 5648 reference | 38.38 | 7.13 | 2.37 |
+| 5641 before | 42.14 | 8.12 | −0.83 |
+| 5641 old A | 37.29 | 8.08 | 0.63 |
+| 5641 new | 38.85 | 6.92 | 0.80 |
+
+The yellow you saw wasn't in the neutrals (old A's were slightly cooler than 5648); it was in the window-lit
+surfaces: skin b* 11.1 (old A) → 9.1 new vs 9.0; chair 13.0 → 9.7 vs 8.7; stair highlights 17.0 → 12.2 vs 10.1.
+Skin redness spread now matches too (a* p90 22.4 vs 22.2): matching means only let 5641's redder nose/cheek
+patches through, so skin is binned by chroma as well.
+Trim stays ~1.6 b* cooler than 5648's and 3.7 ΔE: the trims are different doors lit from different angles.
+Process slip (caught): one refit sampled 5641 with the previous LUT already applied (the render block pointed at
+it); the tool now always samples the bare conform, and the report reads the old grade from match.json.
 
 ### Checkpoint 3 REJECTED (2026-10-22): rulings
 - **The cut is NOT locked.** Any earlier instruction to lock or export for Auphonic is void.

@@ -57,6 +57,10 @@ Render-block options added for phone footage / graphics-side layouts (brent-unse
     exclusion would push the crop (and so the face) around, raise base_zoom until it doesn't.
   • rgb_gain [r, g, b]: white balance in R'G'B' (per-channel gains around black), applied before the
     rest of the grade; set by matching a measured neutral (door trim) to the reference clip.
+  • source_lut: a .cube applied at decode (ffmpeg, 16-bit) — e.g. a same-shoot match LUT from
+    workflows/match-grade.py; use it with a neutral grade (the LUT already carries the look).
+  • chroma_mask {poly, feather, saturation}: static soft saturation cut in source coordinates.
+  • clarity / clarity_radius: large-radius local contrast on luma (de-haze).
   • black / shoulder / shadow_neutral / grain: black point, soft highlight roll-off (whites stay
     white, never clip), chroma pulled out of deep shadows (clean neutral blacks), fine luma grain.
   • headroom: "max" → per-piece vertical lock with the most headroom the source allows (crop at the
@@ -415,6 +419,9 @@ def grade_planes(Y, U, V, cfg):
         Yc = Y if U.shape == Y.shape else cv2.resize(Y, (U.shape[1], U.shape[0]), interpolation=cv2.INTER_AREA)
         u = np.clip((Yc - lo) / (0.20 * (hi - lo)), 0, 1)
         sat = sat * (1 - sn * (1 - u * u * (3 - 2 * u)))
+    if cfg.get("clarity"):                                 # local contrast: large-radius unsharp on luma only
+        r = cfg.get("clarity_radius", 40) * Y.shape[1] / 1920     # (lifts haze; no halo at this radius/amount)
+        Y = np.clip(Y + cfg["clarity"] * (Y - cv2.GaussianBlur(Y, (0, 0), r)), lo, hi)
     U = (U - 512.0) * sat + 512.0 - cfg["warm"]
     V = (V - 512.0) * sat + 512.0 + cfg["warm"]
     return np.clip(Y, 64, 940), np.clip(U, 64, 960), np.clip(V, 64, 960)
@@ -444,6 +451,20 @@ def add_grain(Y, amount, seed):
     return np.clip(Y + n * amount * w, 64, 940)
 
 
+_MASKS = {}
+def chroma_mask(spec, w, h):
+    """Saturation multiplier at chroma resolution: 1 outside, spec["saturation"] inside a polygon given
+    in 1920×1080 source-frame coordinates, feathered by spec["feather"] px (at 1080)."""
+    key = (json.dumps(spec, sort_keys=True), w, h)
+    if key not in _MASKS:
+        k = w / 1920; m = np.zeros((h, w), np.float32)
+        cv2.fillPoly(m, [np.round(np.array(spec["poly"], np.float32) * k).astype(np.int32)], 1.0)
+        f = spec.get("feather", 24) * k
+        if f > 0: m = cv2.GaussianBlur(m, (0, 0), f / 2)
+        _MASKS[key] = (1 - m * (1 - spec.get("saturation", 0.5))).astype(np.float32)
+    return _MASKS[key]
+
+
 def render_frame(buf, info, x0, y0, cw, cfg, seed=None):
     """yuv420p10le source frame bytes → graded yuv420p10le output bytes."""
     W, H = info["w"], info["h"]; ow, oh = cfg["out_w"], cfg["out_h"]
@@ -451,6 +472,9 @@ def render_frame(buf, info, x0, y0, cw, cfg, seed=None):
     Ys = a[:W * H].reshape(H, W).astype(np.float32)
     Us = a[W * H:W * H + W * H // 4].reshape(H // 2, W // 2).astype(np.float32)
     Vs = a[W * H + W * H // 4:].reshape(H // 2, W // 2).astype(np.float32)
+    if cfg.get("chroma_mask"):                             # static soft mask in SOURCE coords (locked-off camera)
+        m = chroma_mask(cfg["chroma_mask"], W // 2, H // 2)
+        Us = 512 + (Us - 512) * m; Vs = 512 + (Vs - 512) * m
     s = ow / cw
     Y = warp(Ys, x0, y0, s, ow, oh)
     U = warp(Us, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
@@ -481,8 +505,20 @@ def to_rgb(yuv, w, h):
     return np.clip(np.rint(rgb), 0, 255).astype(np.uint8)
 
 
-def decode_frames(src, t_in, nf, info):
-    cmd = ["ffmpeg", "-v", "error", "-ss", f"{t_in:.4f}", "-i", src, "-frames:v", str(nf),
+NEUTRAL_GRADE = {"black": 0.0, "contrast": 1.0, "saturation": 1.0, "warm": 0.0, "shoulder": 1.0, "shadow_neutral": 0.0,
+                 "grain": 0.0, "rgb_gain": None, "clarity": 0.0, "chroma_mask": None}
+
+
+def decode_frames(src, t_in, nf, info, cfg=None):
+    """Source frames as yuv420p10le. With cfg["source_lut"] (a .cube, e.g. a same-shoot match from
+    workflows/match-grade.py) the LUT is applied by ffmpeg on 16-bit full-range R'G'B' first."""
+    vf = []
+    if cfg and cfg.get("source_lut"):
+        lut = os.path.join(REPO, cfg["source_lut"]) if not os.path.isabs(cfg["source_lut"]) else cfg["source_lut"]
+        esc = lut.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+        vf = ["-vf", f"scale=in_color_matrix=bt709:in_range=tv,format=gbrp16le,lut3d=file='{esc}':interp=tetrahedral,"
+                     f"scale=out_color_matrix=bt709:out_range=tv"]
+    cmd = ["ffmpeg", "-v", "error", "-ss", f"{t_in:.4f}", "-i", src, *vf, "-frames:v", str(nf),
            "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
     size = info["w"] * info["h"] * 3 // 2 * 2
@@ -529,7 +565,7 @@ def cmd_stills(pieces_path, ids):
         nf = len(xs); fps = float(Fraction(cfg["fps"]))
         rows = []
         for lab, i in (("start", 2), ("middle", nf // 2), ("end", nf - 3)):
-            buf = next(decode_frames(src, p["in"] + i / fps, 1, info))
+            buf = next(decode_frames(src, p["in"] + i / fps, 1, info, cfg))
             ow, oh = cfg["out_w"], cfg["out_h"]
             before = to_rgb(full_frame(buf, info, cfg, graded=False), ow, oh)
             after = to_rgb(render_frame(buf, info, x0[i], y0[i], cw[i], cfg), ow, oh)
@@ -580,7 +616,7 @@ def cmd_render(pieces_path, ids):
             "-c:a", "pcm_s16le", "-ar", "48000", "-timecode", tc, "-metadata", f"comment={p['clip']} {p['in']:.3f}-{p['out']:.3f} :: {p['text'][:80]}",
             out], stdin=subprocess.PIPE)
         n = 0
-        for i, buf in enumerate(decode_frames(src, p["in"], nf, info)):
+        for i, buf in enumerate(decode_frames(src, p["in"], nf, info, cfg)):
             enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], cfg, seed=k * 100000 + i)); n += 1
         enc.stdin.close(); enc.wait()
         if enc.returncode:

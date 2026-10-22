@@ -373,10 +373,13 @@ The project root **is** the editing workspace — job folders live directly in `
   (MediaPipe iris + head pose, calibrated on the talent's own mid-sentence gaze; scores the iris residual after
   head-pose compensation, so a head tilt with eyes on the lens is NOT a glance). Never by sampling a few frames
   per take: a talent reading notes off-camera glances away right before and after lines.
-- **Two clips from the same shoot: grade one, then MATCH the other to it on measured patches** (a neutral
-  reference such as door trim for colour, the wall, the blacks, and skin averaged over many face-tracked cheek
-  patches for hue and level). Never trust a per-clip HDR conversion to make them match. Measure skin over many
-  frames: one patch can sit in shadow and point the wrong way (it did on brent-unsearchable-5641).
+- **Two clips from the same shoot: grade one, then MATCH the other to it, fitting on SHARED OBJECTS across the
+  whole frame** (`workflows/match-grade.py`: skin from a face mesh, clothes, walls, furniture, neutrals → one smooth
+  OKLab transform baked into a 3D LUT, applied at decode). Report ΔE2000 per region, and **judge the result by a
+  flicker test** (alternating the two clips every second), never by a few patch averages: on
+  brent-unsearchable-5641 four patches matched by the numbers while the image still read warmer and hazier.
+  Objects that are seen differently in the two clips (e.g. through glass in one) get low weight or a colour-only
+  match, and say so. Never trust a per-clip HDR conversion to make two clips match.
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

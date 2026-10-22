@@ -19,13 +19,13 @@
     "center_tol": 0.02,
     "xfade_speech_db": 20,
     "voice_limiter": true,
-    "black": 0.0286,
-    "contrast": 1.091,
+    "black": 0.0,
+    "contrast": 1.0,
     "pivot": 0.48,
-    "shoulder": 0.9,
-    "saturation": 1.1517,
+    "shoulder": 1.0,
+    "saturation": 1.0,
     "warm": 0.0,
-    "shadow_neutral": 0.7,
+    "shadow_neutral": 0.0,
     "grain": 0.0,
     "max_move": 0.052,
     "headroom": "max",
@@ -40,11 +40,33 @@
         "mode": "exclude"
       }
     },
-    "rgb_gain": [
-      0.9367,
-      0.9431,
-      0.9373
-    ]
+    "rgb_gain": null,
+    "source_lut": "projects/brent-unsearchable-5641/v2/match/5641-to-5648.cube",
+    "chroma_mask": {
+      "poly": [
+        [
+          1640,
+          0
+        ],
+        [
+          1920,
+          0
+        ],
+        [
+          1920,
+          1080
+        ],
+        [
+          1618,
+          1080
+        ]
+      ],
+      "feather": 10,
+      "saturation": 0.5,
+      "_why": "frosted-glass door panel (cyan slab, not in 5648); edge measured at x\u22481636 (top) \u2192 1614 (bottom), white frame 1550\u20131620"
+    },
+    "clarity": 0.08,
+    "clarity_radius": 40
   },
   "picks": [
     {
@@ -153,5 +175,20 @@
     68.0,
     70.2667
   ],
-  "_verified_note": "Checked at full resolution on the rendered join frame: 68.000 s (eyes open, on lens; flagged only by the blink pad before the 68.067 blink) and 70.267 s (eyes open and on lens right after the 70.2 blink). 68.033 was first marked verified from a small strip and was WRONG (half-closed at full res, 2026-10-22)."
+  "_verified_note": "Checked at full resolution on the rendered join frame: 68.000 s (eyes open, on lens; flagged only by the blink pad before the 68.067 blink) and 70.267 s (eyes open and on lens right after the 70.2 blink). 68.033 was first marked verified from a small strip and was WRONG (half-closed at full res, 2026-10-22).",
+  "grade_previous_A": {
+    "rgb_gain": [
+      0.9367,
+      0.9431,
+      0.9373
+    ],
+    "black": 0.0286,
+    "contrast": 1.091,
+    "pivot": 0.48,
+    "saturation": 1.1517,
+    "warm": 0.0,
+    "shoulder": 0.9,
+    "shadow_neutral": 0.7
+  },
+  "_grade_note": "Grade = shared-object match to 5648 (workflows/match-grade.py, v2/match.json): LUT at decode + glass-panel chroma mask + clarity 0.15; the grade sliders are neutral because the LUT carries the look."
 }

@@ -55,7 +55,7 @@ def stack(*ims, gap=16):
 
 
 def frame(src, t, info, crop, cfg, seed=None):
-    buf = next(pr.decode_frames(src, t, 1, info))
+    buf = next(pr.decode_frames(src, t, 1, info, cfg))
     x0, y0, cw = crop
     yuv = pr.render_frame(buf, info, x0, y0, cw, cfg, seed=seed)
     return Image.fromarray(pr.to_rgb(yuv, cfg["out_w"], cfg["out_h"]))

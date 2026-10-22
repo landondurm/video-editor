@@ -118,3 +118,5 @@ workflows/remotion-overlays/public/
 
 # Generated LUTs (hdr-conform.py rebuilds them on first use)
 workflows/luts/*.cube
+# Fitted match LUTs (workflows/match-grade.py rebuilds them from v2/match.json)
+projects/**/*.cube
