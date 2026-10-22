@@ -86,3 +86,18 @@ projects/*/premiere/Media Cache Files/
 # Premiere-generated sidecar caches next to the .prproj (mask tracking + .prin) — regenerable
 projects/*/premiere/* Masks/
 projects/*/premiere/*.prin
+
+# Footage never goes in git, at any depth under projects/: raw takes, whole pickups/ folders (copied off
+# the card later; see workflows/script-takes.md), and camera/video files wherever they land.
+# Bracketed extensions match both cases (cameras write .MP4). Audio files are NOT covered here
+# on purpose: job audio/ folders are handled case by case.
+projects/**/raw/
+projects/**/pickups/
+projects/**/*.[mM][pP]4
+projects/**/*.[mM][oO][vV]
+projects/**/*.[mM][xX][fF]
+projects/**/*.[mM][kK][vV]
+projects/**/*.[mM]4[vV]
+projects/**/*.[aA][vV][iI]
+projects/**/*.[bB][rR][aA][wW]
+projects/**/*.[rR]3[dD]

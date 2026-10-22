@@ -156,10 +156,11 @@ by hand**, and Claude's job is to tell them exactly what to drop where:
    - **the placeholder it replaces, by record timecode:** read it from the exported FCPXML, not a
      dry run, and keep it in the job's `NOTES.md`. Include the length difference in frames;
      everything downstream shifts by that much if it's ripple-inserted.
-   - **clip gain:** integrated loudness (`ffmpeg … -af ebur128`) of the pickup's range against
-     the neighbouring clips' source ranges (record those numbers in `NOTES.md` at export time).
-     Gain = neighbours' average − pickup. If the user normalized everything to one target in
-     Resolve, tell them to normalize the pickup to that same target instead.
+   - **clip gain:** if the user normalizes the finished timeline to one target (house default:
+     **−16 LUFS** via Normalize Audio Levels, ITU-R BS.1770, independent), just tell them to
+     normalize the pickup to that same target. Only when they hand-set gains, measure integrated
+     loudness (`ffmpeg … -af ebur128`) of the pickup against its neighbours' source ranges and give
+     the difference.
 5. Log in the job's `NOTES.md` which read went where and the gain given.
 
 ## Measuring what you can't hear

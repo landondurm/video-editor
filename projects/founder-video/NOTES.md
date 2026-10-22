@@ -60,7 +60,9 @@ on are hand edits (see below).
    - **where it goes:** the placeholder it replaces, by record timecode (table below), plus the
      length difference in frames. Everything after it shifts by that amount if it's
      ripple-inserted, so recheck the text, punch-ins and markers downstream.
-   - **clip gain** to match the clips around it (method below).
+   - **clip gain:** "Normalize it to −16 LUFS (Normalize Audio Levels, ITU-R BS.1770,
+     independent), same as every other clip." No calculated gain: the user normalizes the whole
+     timeline to −16 LUFS when finishing.
 5. Update this file: pickups done, which read went where, and the gain applied.
 
 **Placeholders in the exported main timeline** (record TC, 59.94 NDF, timeline starts 01:00:00:00):
@@ -73,21 +75,9 @@ on are hand edits (see below).
 Line 10 replaces **both** pieces ("we've built" + "businesses across…") with one clean read, and
 the PICKUP and JOIN 8/9 markers on them go with it.
 
-**Clip-gain matching.** Measure integrated loudness (`ffmpeg -ss <in> -t <dur> -i <clip> -map 0:a:0
--af ebur128 -f null -`) on the pickup's chosen range. Source loudness before any gain:
-
-| Clip | Source range | Integrated loudness |
-|---|---|---|
-| Line 7 | C0130 0:41.52 +4.92 s | −12.7 LUFS |
-| Line 8 placeholder | C0129 1:41.94 +4.25 s | −12.9 LUFS |
-| Line 9 | C0130 2:00.15 +3.84 s | −11.7 LUFS |
-| Line 10 placeholder | C0130 2:10.05 +8.85 s | −13.3 LUFS |
-| Line 11 | C0130 2:19.97 +1.94 s | −14.8 LUFS |
-
-Report gain as **(average of the two neighbours) − (pickup)**, and give the placeholder delta too.
-If the user normalized every clip to one target (Normalize Audio Levels, e.g. −16 LUFS
-independent), the instruction is simpler: normalize the pickup to the same target. Ask which
-they did. Their gain only exists in Resolve.
+**Clip gain:** the user normalizes every clip in the finished timeline to **−16 LUFS** (Normalize
+Audio Levels, ITU-R BS.1770, independent), so a pickup just gets the same treatment. Don't
+calculate a matching gain.
 
 ## The edit (main, 3:24.3)
 
