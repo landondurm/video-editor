@@ -379,6 +379,10 @@ The project root **is** the editing workspace — job folders live directly in `
   every piece at its original level, no per-piece leveling, join matching, normalization, limiter or EQ, cut length
   only. Per-piece leveling is preview-only: it moves the room's noise floor at every join. Keep the preview voice
   track as the sync reference for when the cleaned file comes back.
+  When it comes back: `uv run workflows/auphonic-sync.py <auphonic.wav> v2/audio/<job>_sync-reference.wav --out
+  v2/audio/<job>_auphonic-synced.wav` (finds the jingle offset by cross-correlation, measures every piece's offset for
+  drift, trims to the cut, rebuilds piece by piece only if pieces disagree), then check p/b lip frames. If the two
+  phone mics differ (low L/R correlation), export ONE channel (`--channel L|R`, the better SNR); a sum comb-filters.
 - **Two clips from the same shoot: grade one, then MATCH the other to it, fitting on SHARED OBJECTS across the
   whole frame** (`workflows/match-grade.py`: skin from a face mesh, clothes, walls, furniture, neutrals → one smooth
   OKLab transform baked into a 3D LUT, applied at decode). Report ΔE2000 per region, and **judge the result by a

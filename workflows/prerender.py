@@ -22,7 +22,8 @@ overriding the defaults below.
       --raw → v2/audio/<job>_for-auphonic.wav: the AUPHONIC hand-off. Every piece at its ORIGINAL
         level, crossfades only: no per-piece leveling, join matching, normalization or limiter, and
         exactly the cut's length. (Per-piece leveling is preview-only: it made a noisy room's floor
-        jump at the joins.) --mono when the source voice is effectively mono.
+        jump at the joins.) --mono when the source voice is effectively mono (L+R); --channel L|R to
+        take one mic when the two differ (a sum comb-filters: measure SNR per channel and pick).
       → v2/audio/<job>-voice-camera.wav (+ .map.json): the whole cut's voice track built straight
         from the camera audio: −16 LUFS per piece, join-matched levels, crossfades at every join
   uv run workflows/prerender.py overlays projects/<job>/v2/pieces.json
@@ -737,6 +738,9 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
                 out.append(w)
         words = out
     maxw_ = fixes.get("max_words")
+    for a_, b_ in zip(words, words[1:]):                  # WhisperX capitalises a clause after a comma as if it
+        if a_["w"].endswith(",") and b_["w"] in ("What", "And", "But", "So", "Or", "Then", "The", "That", "Where"):
+            b_["w"] = b_["w"].lower()                      # were a new sentence: "importantly, What are" → "what"
     for w in words:
         w["sent_end"] = w["w"].rstrip("\"'").endswith((".", "?", "!"))
         w["comma"] = w["w"].rstrip("\"'").endswith((",", ";", ":"))
@@ -762,7 +766,7 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
         # inside a sentence choose breaks that keep lines 3–maxw words and ≤ max chars, prefer a break
         # after a comma, at a pause, or before a connective, and never end a line on a function word.
         END_BAD = {"the", "a", "an", "of", "to", "my", "your", "in", "on", "at", "and", "or", "but", "for", "with", "i",
-                   "that", "this", "is", "was", "just", "very", "so", "then", "it's", "you", "one", "did", "best"}
+                   "that", "this", "is", "was", "are", "just", "very", "so", "then", "it's", "you", "one", "did", "best"}
         START_GOOD = {"and", "but", "or", "so", "that", "because", "then", "in", "on", "for", "with", "just", "which", "if"}
         sents, cur = [], []
         for w in words:
@@ -784,9 +788,11 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
                 print(f"  (caption width: falling back to max_chars: {e})", file=sys.stderr)
         def cost(line, nxt):
             n = len(line); txt = " ".join(x["w"] for x in line)
-            if n > maxw or (meas(txt.rstrip(".,;:")) is False if meas else len(txt) > maxc):
+            lw = [x["w"].lower().strip(".,?!;:") for x in line]
+            holds = any(lw[i:i + len(kt)] == kt for kt in keep for i in range(n - len(kt) + 1))
+            if n > maxw + (1 if holds else 0) or (meas(txt.rstrip(".,;:")) is False if meas else len(txt) > maxc):
                 return 1e9
-            c = 3.0 + (n - 5.5) ** 2 * 0.4 + (8 if n <= 2 else 1.5 if n == 3 else 0)   # +3/line: fewer, fuller lines
+            c = 3.0 + (n - 5.5) ** 2 * 0.4 + (14 if n == 1 else 8 if n == 2 else 1.5 if n == 3 else 0)   # +3/line: fewer, fuller lines
             last = line[-1]["w"].lower().strip(".,?!;:")
             if nxt is not None:                            # a break after this line
                 if line[-1]["comma"]: c -= 2.0
@@ -795,10 +801,21 @@ def caption_pages(spec, cfg, job, fixes, F0, fps):
                 if nxt["w"].lower().strip(".,?!;:") in START_GOOD: c -= 1.5
                 if last in END_BAD: c += 9
             return c
+        keep = [k_.lower().split() for k_ in fixes.get("keep_together", [])]
         for sw in sents:
             N = len(sw); best = [0.0] + [1e18] * N; back = [0] * (N + 1)
+            low = [x["w"].lower().strip(".,?!;:") for x in sw]
+            nobreak = set()                                # no line break inside a title / figure
+            for kt in keep:
+                for i0 in range(N - len(kt) + 1):
+                    if low[i0:i0 + len(kt)] == kt:
+                        nobreak.update(range(i0 + 1, i0 + len(kt)))
             for b in range(1, N + 1):
+                if b in nobreak:
+                    continue
                 for a in range(max(0, b - maxw), b):
+                    if a in nobreak:
+                        continue
                     v = best[a] + cost(sw[a:b], sw[b] if b < N else None)
                     if v < best[b]:
                         best[b], back[b] = v, a
@@ -860,10 +877,24 @@ def cmd_overlays(pieces_path, ids=()):
             for line in pr_.get("head", []):
                 w = fd.getlength(line.upper()) + 0.01 * lint["headline_px"] * len(line)
                 if w > room: bad.append(f"{o['id']}: headline line {line!r} is {w:.0f} px, room {room} px")
+            if lint.get("text_font"):
+                ft = ImageFont.truetype(os.path.join(REPO, lint["text_font"]), lint["eyebrow_px"]); ft.set_variation_by_axes([14, 600])
+                if pr_.get("eyebrow"):
+                    t_ = pr_["eyebrow"].upper(); w = ft.getlength(t_) + 0.28 * lint["eyebrow_px"] * (len(t_) - 1)   # tracking between letters
+                    if w > room: bad.append(f"{o['id']}: eyebrow {pr_['eyebrow']!r} is {w:.0f} px, room {room} px (must stay one line)")
+                fl = ImageFont.truetype(os.path.join(REPO, lint["text_font"]), lint["list_px"]); fl.set_variation_by_axes([14, 600])
+                for it in pr_.get("list", []):
+                    w = fl.getlength(it["text"]) + 34
+                    if w > room: bad.append(f"{o['id']}: list item {it['text']!r} is {w:.0f} px, room {room} px")
             if pr_.get("number"):
                 fn = ImageFont.truetype(os.path.join(REPO, lint["display_font"]), pr_.get("numberSize", lint["number_px"]))
                 w = fn.getlength(pr_["number"])
                 if w > room: bad.append(f"{o['id']}: number {pr_['number']!r} is {w:.0f} px, room {room} px (shrink the type, one line)")
+        for o in plan:                                     # captions: no word printed twice in a row
+            for pg in (o["props"].get("pages", []) if o["id"] == "captions" else []):
+                ws_ = [w["w"].lower().strip(".,?!") for w in pg["words"]]
+                for a_, b_ in zip(ws_, ws_[1:]):
+                    if a_ == b_ and a_ not in ("one",): bad.append(f"captions: '{a_} {b_}' at {pg['s']:.2f}s, check it against the audio")
         if bad:
             sys.exit("overlay lint failed:\n  " + "\n  ".join(bad))
     for o in plan:
@@ -952,7 +983,7 @@ def speech_lufs(kx):
     return float(-0.691 + 10 * np.log10(b[keep].mean())) if keep.any() else -70.0
 
 
-def cmd_voice(pieces_path, raw=False, mono=False):
+def cmd_voice(pieces_path, raw=False, mono=False, channel=None):
     """Build the cut's voice track from the raw camera audio. Each piece is gain-matched to `lufs`;
     then, at every join, a smooth gain ramp (over up to 1.5 s) brings the last second of the
     outgoing piece and the first second of the incoming one to the same level; each join is an
@@ -1064,7 +1095,9 @@ def cmd_voice(pieces_path, raw=False, mono=False):
         out = out[:int(np.rint(F[-1] * SR / float(fps)))]
         if peak > -0.01:
             print(f"  ⚠ raw export clips: peak {peak:+.2f} dBFS")
-        if mono:
+        if channel:                                        # one mic of a pair (when the two differ, a sum
+            out = out[:, ["L", "R"].index(channel)][:, None]   # comb-filters; pick the cleaner one)
+        elif mono:
             out = out.mean(1, keepdims=True)
     elif peak > -1.0:
         out *= 10 ** ((-1.0 - peak) / 20)
@@ -1215,7 +1248,8 @@ def main():
         a = ap.parse_args(ids)
         return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out, a.tail)
     {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
-     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
+     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids,
+                                      channel=ids[ids.index("--channel") + 1] if "--channel" in ids else None), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
 
 
 if __name__ == "__main__":

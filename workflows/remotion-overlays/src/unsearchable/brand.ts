@@ -15,9 +15,9 @@ export const C = {
 export const T = {
   headline: { size: 76, lh: 1.06, track: "0.01em" },
   number: { size: 104, lh: 1.0 },          // brand.json graphic-number (one line; shrink per video to fit)
-  eyebrow: { size: 22, track: "0.28em" },
-  body: { size: 32, lh: 1.4 },
-  caption: { size: 44, lh: 1.2 },
+  eyebrow: { size: 30, track: "0.28em" },     // 22 → 30 (2026-10-22): legible on a phone (Skool is watched on phones)
+  body: { size: 38, lh: 1.35 },            // 32 → 38, same reason
+  caption: { size: 52, lh: 1.2 },          // 44 → 52, same reason
 };
 
 export const M = {

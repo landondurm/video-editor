@@ -1,28 +1,48 @@
 [
  {
   "from": 0.05,
+  "to": 0.95,
+  "text": "Day two, learn"
+ },
+ {
+  "from": 0.95,
   "to": 2.56,
-  "text": "Day two, learn from my mistakes first"
+  "text": "from my mistakes first"
  },
  {
   "from": 2.56,
+  "to": 2.98,
+  "text": "Open the"
+ },
+ {
+  "from": 2.98,
   "to": 4.67,
-  "text": "Open the Built the Hard Way course"
+  "text": "Built the Hard Way course"
  },
  {
   "from": 4.67,
+  "to": 5.21,
+  "text": "And read"
+ },
+ {
+  "from": 5.21,
   "to": 7.38,
-  "text": "And read my Club Strategy story"
+  "text": "my Club Strategy story"
  },
  {
   "from": 7.38,
-  "to": 8.48,
-  "text": "It's how I slept on the beach"
+  "to": 8.08,
+  "text": "It's how I slept"
  },
  {
-  "from": 8.48,
+  "from": 8.08,
+  "to": 9.16,
+  "text": "on the beach for several days"
+ },
+ {
+  "from": 9.16,
   "to": 11.01,
-  "text": "for several days just to land one"
+  "text": "just to land one"
  },
  {
   "from": 11.18,
@@ -86,13 +106,18 @@
  },
  {
   "from": 28.23,
-  "to": 30.67,
-  "text": "Every single expensive, very expensive"
+  "to": 29.73,
+  "text": "Every single expensive"
  },
  {
-  "from": 30.67,
+  "from": 29.73,
+  "to": 31.15,
+  "text": "very expensive lesson"
+ },
+ {
+  "from": 31.15,
   "to": 32.43,
-  "text": "lesson is in there for you"
+  "text": "is in there for you"
  },
  {
   "from": 32.43,

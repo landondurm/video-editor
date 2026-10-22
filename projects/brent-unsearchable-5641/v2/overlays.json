@@ -112,13 +112,17 @@
       "perk": "Perks"
     },
     "max_chars": 36,
-    "max_words": 7,
-    "max_px": 860,
+    "max_words": 6,
+    "max_px": 804,
     "font": "assets/fonts/inter-variable/Inter-var.ttf",
-    "font_px": 44,
+    "font_px": 52,
     "font_axes": [
       14,
       600
+    ],
+    "keep_together": [
+      "Founder Perks",
+      "hundreds of thousands"
     ]
   },
   "lint": {
@@ -127,6 +131,9 @@
     "headline_px": 76,
     "number_px": 104,
     "safe": 96,
-    "pad": 40
+    "pad": 40,
+    "text_font": "assets/fonts/inter-variable/Inter-var.ttf",
+    "eyebrow_px": 30,
+    "list_px": 38
   }
 }

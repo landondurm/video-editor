@@ -15,13 +15,13 @@
     "text": { "family": "Inter", "source": "Google Fonts", "weights": [400, 500, 600] }
   },
   "type_at_1080p": {
-    "_note": "Pixel sizes for a 1920x1080 canvas. Scale linearly for other delivery sizes (x1.333 at 1440p, x2 at 2160p).",
+    "_note": "Pixel sizes for a 1920x1080 canvas. Eyebrow 30, body 38, caption 52 and tagline 30 were raised on 2026-10-22 for phone legibility (Skool is heavily watched on phones; at 390 px wide the old 22 px eyebrow was ~4.5 pt). Scale linearly for other delivery sizes (x1.333 at 1440p, x2 at 2160p).",
     "graphic-headline": { "font": "display", "size": 76, "lineHeight": 1.06, "tracking": "0.01em", "color": "brand-white" },
     "graphic-number":   { "font": "display", "size": 104, "lineHeight": 1.0, "color": "brand-white", "_rule": "one line, never wrapped; number + 40 px panel padding must fit the zone (104 px fits '$12 MILLION' = 692 px in a 784 px zone). Shrink the type for longer figures, never overflow." },
-    "eyebrow":          { "font": "text", "weight": 600, "size": 22, "tracking": "0.28em", "case": "uppercase", "color": "muted or brand-teal" },
-    "graphic-body":     { "font": "text", "weight": 500, "size": 32, "lineHeight": 1.4, "color": "caption-body" },
-    "caption":          { "font": "text", "weight": 600, "size": 44, "lineHeight": 1.2, "color": "brand-white" },
-    "end-tagline":      { "font": "text", "weight": 600, "size": 22, "tracking": "0.28em", "case": "uppercase", "color": "muted" }
+    "eyebrow":          { "font": "text", "weight": 600, "size": 30, "tracking": "0.28em", "case": "uppercase", "color": "muted or brand-teal" },
+    "graphic-body":     { "font": "text", "weight": 500, "size": 38, "lineHeight": 1.35, "color": "caption-body" },
+    "caption":          { "font": "text", "weight": 600, "size": 52, "lineHeight": 1.2, "color": "brand-white" },
+    "end-tagline":      { "font": "text", "weight": 600, "size": 30, "tracking": "0.28em", "case": "uppercase", "color": "muted" }
   },
   "strokes_at_1080p": {
     "teal-rule": { "width": 150, "thickness": 6, "caps": "round", "color": "brand-teal" },
@@ -30,7 +30,7 @@
   "layout_at_1080p": {
     "safe-margin": 96,
     "graphics-zone": "x 1040-1824 (right side, clear of Brent)",
-    "caption-zone": "left-aligned, baseline ~ y 960, x from 96, max width 860"
+    "caption-zone": "left-aligned, baseline ~ y 960, x from 96, right edge <= ~900 (clear of the graphics zone), one line of ~4-6 words"
   },
   "motion": {
     "enter-ms": [350, 450],

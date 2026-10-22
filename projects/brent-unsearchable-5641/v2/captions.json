@@ -41,13 +41,18 @@
  },
  {
   "from": 10.32,
+  "to": 11.28,
+  "text": "Put your name"
+ },
+ {
+  "from": 11.28,
   "to": 12.46,
-  "text": "Put your name, and more importantly"
+  "text": "And more importantly"
  },
  {
   "from": 12.46,
   "to": 13.54,
-  "text": "What are you building"
+  "text": "what are you building"
  },
  {
   "from": 13.54,
@@ -61,8 +66,13 @@
  },
  {
   "from": 15.6,
+  "to": 17.32,
+  "text": "And most importantly"
+ },
+ {
+  "from": 17.32,
   "to": 18.49,
-  "text": "And most importantly, one thing"
+  "text": "one thing"
  },
  {
   "from": 18.6,
@@ -76,13 +86,23 @@
  },
  {
   "from": 21.2,
+  "to": 22.26,
+  "text": "Post that introduction"
+ },
+ {
+  "from": 22.26,
   "to": 22.98,
-  "text": "Post that introduction in the comments"
+  "text": "in the comments"
  },
  {
   "from": 22.98,
+  "to": 24.02,
+  "text": "Then I want"
+ },
+ {
+  "from": 24.02,
   "to": 25.2,
-  "text": "Then I want you to check out"
+  "text": "you to check out"
  },
  {
   "from": 25.2,
@@ -116,13 +136,13 @@
  },
  {
   "from": 32.51,
-  "to": 33.57,
-  "text": "hundreds of thousands of dollars"
+  "to": 33.19,
+  "text": "hundreds of thousands"
  },
  {
-  "from": 33.57,
+  "from": 33.19,
   "to": 34.76,
-  "text": "worth of free stuff"
+  "text": "of dollars worth of free stuff"
  },
  {
   "from": 34.76,

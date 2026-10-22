@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✅ 3b approved · ✅ Cut LOCKED · ✅ Checkpoint 4 Auphonic export · ⏸ **Checkpoint 5: graphics/caption test clips sent**, waiting.
+- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ Auphonic #1 synced · ⏸ **Checkpoint 5b: re-rendered previews, phone stills, captions sent**, waiting.
 
 ## Source
 
@@ -60,6 +60,37 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 - Approved: pacing, eye-line fixes, the split of "…hit you the hardest." / "And why.", and the mid-piece glance at 38.10–38.37 s (left as a natural glance).
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### Checkpoint 5 review → 5b (2026-10-22)
+- **Sizes raised for phones** (brand.json + BRAND-VIDEO.md defaults): eyebrow 30, supporting line 38, captions 52,
+  end-card tagline 30 (at 1080p). Captions re-chunked to ≤ 6 words, right edge ≤ ~900 px (measured in the font),
+  titles/figures never split across lines (`keep_together`); supporting lines balanced over two lines.
+- **Eyebrows final** (BRAND-VIDEO.md rule: makes sense with the sound off, not a sentence fragment, never repeats
+  the headline). Built the Hard Way: DAY TWO · OPEN THE COURSE · $12 MILLION: FROM ONE CLIENT · handshake: THE EXPENSIVE LESSON · Your action: YOUR ACTION with headline **POST THE LESSON THAT HIT HARDEST** (his words: "post the one thing, the one lesson that hit you the hardest"; 6 words, the action itself) and supporting line "Comment on the welcome post, and why."
+- Overflow check extended to eyebrows (one line) and list items; it stopped one render (an eyebrow at 666 vs 664 px)
+  until the tracking estimate was corrected (letter-spacing counts between letters, not after the last): 658 px.
+- "Club Strategy Strategy": not reproducible. The caption data, the rendered frame and the audio all have it once
+  (WhisperX and a beam-5 re-transcription both hear one 0.52 s "strategy"). A duplicate-word check now runs on
+  every caption line before render: none in either video.
+- Phone (390 px) stills: `v2/stills/brent-unsearchable-5648_phone-390px-sheet.png`. Full preview with everything:
+  `v2/brent-unsearchable-5648_full-with-overlays_720p.mp4` (preview audio).
+
+### Auphonic file back #1 (2026-10-22): synced
+`~/Downloads/brent-unsearchable-5648_for-auphonic (1).wav` (Auphonic output: STEREO input → stereo output, −14.3 LUFS, +6.41 s padding, title tag) →
+`v2/audio/brent-unsearchable-5648_auphonic-output.wav` → `workflows/auphonic-sync.py` →
+`v2/audio/brent-unsearchable-5648_auphonic-synced.wav` (+ `.sync.json`).
+- Start jingle/padding: **307,618 samples = 6.4087 s** (found by cross-correlation, confidence 422); end jingle cut
+  by the cut length (44.733 s exactly).
+- Per-piece offsets vs global: −3 … 0 samples (≤ 0.06 ms: phase from Auphonic's processing, not timing). Drift start/middle/end −1 / −2 / −1 samples. Written at the constant offset (no rebuild).
+- Lip check (p/b bursts in the synced audio vs frames, `v2/stills/lips-pb-check.jpg`): 'Built', 'beach', 'best', 'post': lips closed 1–2 frames before the burst, opening on it ✓ ('paid' follows 'already' with the mouth open: inconclusive).
+
+### 5648 MONO export (2026-10-22) — for a fresh Auphonic pass
+`v2/audio/brent-unsearchable-5648_for-auphonic.wav` (+ `~/Downloads/brent-unsearchable-5648_for-auphonic_mono.wav`):
+mono, 48 kHz / 24-bit, 44.733 s, raw −27.3 LUFS, peak −5.3 dBFS, same raw-gain rules. Source = the RIGHT channel only:
+measured on speech, R is louder (−26.6 vs −29.1 dB) with the best SNR (40.2 dB vs L 39.0, sum 39.1), and a sum
+comb-filters (notches to −10 dB in 150–6000 Hz; the two mics hear this room differently). The earlier stereo export
+is kept as `…_for-auphonic_stereo-v1.wav`. The synced Auphonic file above came from the STEREO export; when the mono
+pass comes back it replaces it (same sync procedure).
 
 ### Checkpoint 4: Auphonic export (2026-10-22)
 - `v2/audio/brent-unsearchable-5648_for-auphonic.wav` (+ copy in ~/Downloads): 48 kHz / 24-bit, **STEREO (not effectively mono: L/R correlation 0.66 on speech, left channel 2.75 dB quieter, side channel only −6.4 dB; the iPhone's mic pair hears this room differently, so it's left for Auphonic rather than summed)**, **44.733 s**

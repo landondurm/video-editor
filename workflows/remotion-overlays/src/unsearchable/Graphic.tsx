@@ -53,10 +53,10 @@ export const Graphic: React.FC<GraphicProps> = ({
     k++;
   }
   if (label)
-    items.push(<div key="l" style={el({ marginTop: 18 * s, fontFamily: inter, fontWeight: 500, fontSize: T.body.size * s, lineHeight: T.body.lh, color: C.body })}>{label}</div>);
+    items.push(<div key="l" style={el({ marginTop: 18 * s, fontFamily: inter, fontWeight: 500, fontSize: T.body.size * s, lineHeight: T.body.lh, color: C.body, textWrap: "balance" } as React.CSSProperties)}>{label}</div>);
   if (body)
     items.push(<div key="b" style={el({ marginTop: 18 * s, fontFamily: inter, fontWeight: 500, fontSize: T.body.size * s, lineHeight: T.body.lh,
-      color: C.body, maxWidth: (zoneW - 2 * PANEL.pad) * s })}>{body}</div>);
+      color: C.body, maxWidth: (zoneW - 2 * PANEL.pad) * s, textWrap: "balance" } as React.CSSProperties)}>{body}</div>);
   if (list) {
     const active = list.reduce((a, it, i) => (t >= it.at ? i : a), -1);
     items.push(<div key="list" style={{ marginTop: 26 * s }}>{list.map((it, i) => {

@@ -8,7 +8,7 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
 - ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✗ 3b grade options rejected ("make it look like 5648")
-- ✅ Cut LOCKED · ✅ Checkpoint 4 Auphonic export done · ⏸ **Checkpoint 5: graphics/caption test clips sent**, waiting.
+- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ Auphonic #1 synced · ⏸ **Checkpoint 5b: re-rendered previews, phone stills, captions sent**, waiting.
 
 ## Source
 
@@ -64,6 +64,29 @@ B = alternative, 1.2 s apart) for a listen.
 - Approved: pacing, eye-line fixes, the kept 0.62 s emphasis pause, and the 30.73 s join at 112 ms with the heavy-lid incoming frame (eyes on lens): clean eye line beats extra air.
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### Checkpoint 5 review → 5b (2026-10-22)
+- **Sizes raised for phones** (brand.json + BRAND-VIDEO.md defaults): eyebrow 30, supporting line 38, captions 52,
+  end-card tagline 30 (at 1080p). Captions re-chunked to ≤ 6 words, right edge ≤ ~900 px (measured in the font),
+  titles/figures never split across lines (`keep_together`); supporting lines balanced over two lines.
+- **Eyebrows final** (BRAND-VIDEO.md rule: makes sense with the sound off, not a sentence fragment, never repeats
+  the headline). You found it: WELCOME TO UNSEARCHABLE · list: IN THE COMMENTS BELOW · Founder Perks: FREE PROGRAMS.
+- Overflow check extended to eyebrows (one line) and list items; it stopped one render (an eyebrow at 666 vs 664 px)
+  until the tracking estimate was corrected (letter-spacing counts between letters, not after the last): 658 px.
+- "Club Strategy Strategy": not reproducible. The caption data, the rendered frame and the audio all have it once
+  (WhisperX and a beam-5 re-transcription both hear one 0.52 s "strategy"). A duplicate-word check now runs on
+  every caption line before render: none in either video.
+- Phone (390 px) stills: `v2/stills/brent-unsearchable-5641_phone-390px-sheet.png`. Full preview with everything:
+  `v2/brent-unsearchable-5641_full-with-overlays_720p.mp4` (preview audio).
+
+### Auphonic file back #1 (2026-10-22): synced
+`~/Downloads/brent-unsearchable-5641_for-auphonic (1).wav` (Auphonic output: mono, −14.8 LUFS, +6.41 s padding, title tag) →
+`v2/audio/brent-unsearchable-5641_auphonic-output.wav` → `workflows/auphonic-sync.py` →
+`v2/audio/brent-unsearchable-5641_auphonic-synced.wav` (+ `.sync.json`).
+- Start jingle/padding: **307,618 samples = 6.4087 s** (found by cross-correlation, confidence 515); end jingle cut
+  by the cut length (36.167 s exactly).
+- Per-piece offsets vs global: all 7 pieces 0 samples. Drift start/middle/end 0 / 0 / 0 samples. Written at the constant offset (no rebuild).
+- Lip check (p/b bursts in the synced audio vs frames, `v2/stills/lips-pb-check.jpg`): 'Put' (after a pause): lips closed 2 frames before the burst, opening on it ✓. Mid-phrase words ('building', 'programs') inconclusive (the burst detector caught a neighbouring sound), so the sample-exact correlation is the evidence.
 
 ### Checkpoint 4: Auphonic export (2026-10-22)
 - `v2/audio/brent-unsearchable-5641_for-auphonic.wav` (+ copy in ~/Downloads): 48 kHz / 24-bit, **mono (source L/R correlation 0.99 on speech, side channel −23 dB: effectively mono)**, **36.167 s**

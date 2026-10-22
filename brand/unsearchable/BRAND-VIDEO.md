@@ -23,6 +23,8 @@ In motion terms, nothing bounces, glitches, shakes, whooshes, or flashes. Graphi
 - **Display: Audiowide**, uppercase only. Used for graphic headlines and big numbers, at most one display line block per graphic. Never use it for long copy.
 - **Text: Inter.** Used for captions, eyebrows, and the occasional short supporting line.
 - **Eyebrow treatment:** Inter 600, uppercase, 0.28em tracking, in `muted` or `brand-teal`.
+- **Sizes at 1080p (raised 2026-10-22 for phones, since Skool is heavily watched on phones):** eyebrow 30 px, supporting line 38 px, captions 52 px, end-card tagline 30 px. At the old 22 px an eyebrow was ~4.5 pt on a 390-pt-wide phone, i.e. unreadable.
+- **Eyebrow rule:** an eyebrow must make sense on its own with the sound off, must not be a sentence fragment ("BUILT THAT COMPANY UP TO" was rejected), and must never repeat the headline.
 - The contrast between Audiowide and Inter *is* the look, so never fake a headline in Inter Bold.
 - **Words:** plain, concrete, sentence case outside of display type. Spell things out rather than using acronyms. Use "operators," never "entrepreneurs," in any text *we* write (captions still transcribe exactly what Brent says).
 
@@ -74,8 +76,8 @@ Original guidance: if the background behind a graphic is busy or bright, add the
 
 ## Captions
 
-- Inter 600, `brand-white`, 44 px at 1080p, sentence case, matching exactly what Brent says (cleaned of "um" and "uh").
-- Left-aligned in the lower-left area under Brent, so the right-side graphics zone stays clear. One line, roughly 5 to 7 words per chunk, with breaks at natural phrase boundaries.
+- Inter 600, `brand-white`, 52 px at 1080p (was 44; raised for phones), sentence case, matching exactly what Brent says (cleaned of "um" and "uh").
+- Left-aligned in the lower-left area under Brent, so the right-side graphics zone stays clear. One line, roughly 4 to 6 words per chunk, with breaks at natural phrase boundaries; the line's right edge stays at or left of ~900 px so it always ends before the graphics zone.
 - For legibility, use a soft, tight shadow (not a glow): 0 2 px 8 px rgba(0,0,0,.6). If the background is bright, switch to a `brand-black` pill at 70% opacity with `radius-pill`.
 - No teal in captions, no word-by-word color highlighting, no emoji.
 - Captions can sit alongside a right-side graphic because they're in separate zones, but they must never overlap it on any frame. If a graphic has to go low, lift the captions or pause them for that stretch.
