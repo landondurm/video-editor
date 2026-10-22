@@ -40,6 +40,11 @@ Unsearchable: talent left of centre, graphics zone x 1040–1824), **don't centr
   face toward the edge; anchored on the face, the talent stays planted while the frame breathes
   (±3 %, alternating in/out piece to piece, each starting where the last ended).
 - Never let the crop drop below the delivery resolution.
+- **Check headroom at the TIGHTEST point of the pulse (and at any punch-in), not on the base framing.**
+  Target: top of hair ≥ ~3 % of frame height below the top edge. The crop can't reach above the source, so if
+  the talent's hair is already near the top of the camera frame, `headroom: "max"` (crop at the source top at
+  each piece's widest frame) plus a capped per-piece move (`max_move`) is the most you can get. Measure the hair
+  top on source frames with a ruler, and say so when the target is physically impossible.
 - Mechanics (`workflows/prerender.py` render block): `face_x` / `eye_line` = the talent's natural median
   position (from the face tracks); `edge_objects` keeps small background objects (a light switch) out of the
   frame edge. If an exclusion pins the crop, the face slides during the pulse: raise `base_zoom` until

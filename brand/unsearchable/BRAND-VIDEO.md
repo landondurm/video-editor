@@ -47,6 +47,10 @@ Brent sits left of center. The right side of the frame is the graphics zone, and
 **Graphic types to draw from:**
 - **Key line:** a short headline of his point, using his words wherever possible.
 - **Number:** a big Audiowide figure (for example "$3M") with an Inter label underneath. Only use figures exactly as Brent states them.
+  **Fit rule (2026-10-22):** the number is always ONE line, never wrapped, and the number plus its panel
+  (40 px padding a side at 1080p) always fits inside the graphics zone and the 96 px safe margin. Default size
+  104 px at 1080p (fits "$12 MILLION" in the 784 px zone); if the zone is narrower in a given video or the
+  figure is longer, shrink the type to fit. Never let a panel run off the frame.
 - **List:** 2 to 4 items that build one at a time as he names them, each with a small teal marker on the active item or a muted marker otherwise. The teal marker counts as the one teal use.
 - **Named concept:** an eyebrow plus a term (for example "THE TABLE" or "HELPING VS SERVING").
 - **Lens motif (sparingly):** one large, cropped `surface`-colored arc or handle stroke with round caps, partly off-frame behind a graphic. Use it at most two or three times per video, never as wallpaper.

@@ -1,0 +1,100 @@
+{
+  "variant": "B",
+  "render": {
+    "source_dir": "conformed",
+    "source_ext": ".mov",
+    "fps": "30",
+    "out_w": 1920,
+    "out_h": 1080,
+    "framing": "lock",
+    "base_zoom": 1.08,
+    "pulse": 0.03,
+    "pulse_rate": 0.015,
+    "center_tol": 0.02,
+    "xfade_speech_db": 20,
+    "voice_limiter": true,
+    "black": 0.03,
+    "contrast": 1.08,
+    "pivot": 0.48,
+    "shoulder": 0.9,
+    "saturation": 1.0,
+    "warm": 1.5,
+    "shadow_neutral": 0.7,
+    "grain": 0.0,
+    "face_x": 0.43,
+    "eye_line": 0.305
+  },
+  "pieces": [
+    {
+      "id": "a",
+      "clip": "IMG_5648",
+      "in": 2.7333,
+      "out": 5.5,
+      "text": "Day two, learn from my mistakes first."
+    },
+    {
+      "id": "b",
+      "clip": "IMG_5648",
+      "in": 15.0333,
+      "out": 17.6,
+      "text": "Open the Built the Hard Way course."
+    },
+    {
+      "id": "c",
+      "clip": "IMG_5648",
+      "in": 21.1667,
+      "out": 24.3,
+      "text": "And read my club strategy story."
+    },
+    {
+      "id": "d",
+      "clip": "IMG_5648",
+      "in": 28.4,
+      "out": 33.4667,
+      "text": "It's how I slept on the beach for several days just to land one, one client."
+    },
+    {
+      "id": "e",
+      "clip": "IMG_5648",
+      "in": 35.7333,
+      "out": 42.0,
+      "text": "And then built that company up to $12 million in sales and 24 staff members. Then I sold it."
+    },
+    {
+      "id": "f",
+      "clip": "IMG_5648",
+      "in": 43.3333,
+      "out": 49.0,
+      "text": "But not before I lost $500,000 and one of my best friends in the process."
+    },
+    {
+      "id": "g",
+      "clip": "IMG_5648",
+      "in": 51.3667,
+      "out": 54.2333,
+      "text": "All because I did it on a handshake."
+    },
+    {
+      "id": "h",
+      "clip": "IMG_5648",
+      "in": 56.9,
+      "out": 59.8667,
+      "text": "But like I said, then I sold it all."
+    },
+    {
+      "id": "i",
+      "clip": "IMG_5648",
+      "in": 62.5333,
+      "out": 71.1667,
+      "text": "Every single expensive, very expensive lesson is in there for you. I've already paid the price, so you don't have to. That's Unsearchable.",
+      "punch": 0.05
+    },
+    {
+      "id": "j",
+      "clip": "IMG_5648",
+      "in": 89.2333,
+      "out": 99.8667,
+      "text": "Here's your action. Comment on the welcome post and post the one thing, the one lesson that hit you the hardest. And why."
+    }
+  ]
+}

@@ -11,6 +11,7 @@
     "pulse_rate": 0.015,
     "center_tol": 0.02,
     "xfade_speech_db": 20,
+    "voice_limiter": true,
     "black": 0.03,
     "contrast": 1.08,
     "pivot": 0.48,

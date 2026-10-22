@@ -229,6 +229,40 @@ before trusting any pick. **This is the Resolve route for the FREE edition**: no
 nothing installed into Resolve. Full flow, scoring, import steps and the post-import checklist:
 [`workflows/script-takes.md`](workflows/script-takes.md).
 
+**Fourth entry path: screen recording + face cam → one composite (`screen-plus-cam`).** Two sources
+recorded separately (a camera on the speaker, a screen recording of the product). Full playbook:
+[`workflows/screen-plus-cam.md`](workflows/screen-plus-cam.md); engine `workflows/screen_cam.py`
+(everything is driven by `projects/<job>/edl.json`). The rules, so a future job needs no re-explaining:
+- **Ingest:** copy both into `projects/<job>/source/`, verify size + duration, never touch the card
+  again. ffprobe both; check the screen for a baked-in webcam bubble AND recorder chrome (Vimeo's
+  widget gets patched out via `screen_masks`).
+- **Sync** by audio cross-correlation (`workflows/av_sync.py`): report offset, confidence, drift
+  (start/middle/end); correct drift. If only one source has usable audio, say so and stop. **Master
+  audio** = the cleaner/closer track, judged on the spectrogram (a lav into the camera beats a
+  noise-suppressed laptop mic).
+- **Cut first if it's a raw session** (retakes, chatter, calls): last take of each line, same as
+  rough-cut. The layout EDL runs on the cut timeline (`pieces` in `edl.json`).
+- **Layout A**: full-frame face, centred, slow push 1.00 → 1.05 per shot (alternate a 10% punch-in at
+  A→A cuts). For to-camera talk: intros, outros, opinions, "why this matters", idle-screen points.
+- **Layout B**: screen fills the frame (app viewport only), face in a PiP: 24% of frame width, 4:3,
+  rounded, 3 px Signal-Violet border, soft shadow, face centred. Corner = top-left/top-right, AWAY
+  from what's being discussed; it changes only when the focus moves into the PiP's corner.
+- **Layout C** (inside B): eased zoom (0.6 s, ease-in-out) and/or a Remotion hand-drawn highlight
+  (0.4 s draw-on, hold, fade). **Only on elements he actually references; locate them in sampled
+  frames, record the bbox; if unsure, skip and list it.** **Zoom cap 1.6× (720p source)**: if text
+  goes soft, zoom less + highlight, and flag it. Check every annotation window against screen
+  activity: a scroll or page change mid-highlight means a shorter window.
+- **Pacing:** minimum shot 3 s for any layout (no A→B→A ping-pong); A↔B transitions 8–10 frames
+  (face scales into/out of the corner, dashboard crossfades).
+- **Captions:** brand captions, 1–2 lines, phrase-chunked from WhisperX. Layout A = bottom. B/C =
+  placed per page to avoid the PiP and every active highlight/zoom target (bottom → top band opposite
+  the PiP → sides → shrink → **drop**, never cover the element); every move/drop is logged.
+- **Privacy:** blur anything sensitive the speaker flags (or that's obviously private) with the
+  tracked blur (`screen_blurs` → `screen_cam.py blurtrack`); list everything still visible.
+- **Deliver a preview first** (lower bitrate, raw master audio) + EDL report + contact sheet + the
+  master audio as a timeline-length WAV for Auphonic, then **stop**. Final only after notes + the
+  cleaned audio (same length, re-verify sync).
+
 ### Format variants — only steps 3 & 5 change
 
 **Format is AUTO-DETECTED from the raw footage, never asked.** Probe the clips: **vertical**
@@ -333,6 +367,8 @@ The project root **is** the editing workspace — job folders live directly in `
   white but never clipped, no tint). Never force footage toward a brand's mood (e.g. faking "low
   light" in a daylight room): the brand look comes from graphics, type and pacing, not from the
   footage. Measure skin, walls and blacks before and after; pivot contrast at skin level.
+  **No grain on bright-room footage headed to a re-encoding platform** (Skool, YouTube, socials):
+  the platform's re-encode turns fine grain into compression noise.
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

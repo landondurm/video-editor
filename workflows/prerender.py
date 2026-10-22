@@ -57,9 +57,17 @@ Render-block options added for phone footage / graphics-side layouts (brent-unse
     exclusion would push the crop (and so the face) around, raise base_zoom until it doesn't.
   • black / shoulder / shadow_neutral / grain: black point, soft highlight roll-off (whites stay
     white, never clip), chroma pulled out of deep shadows (clean neutral blacks), fine luma grain.
+  • headroom: "max" → per-piece vertical lock with the most headroom the source allows (crop at the
+    source's top edge at the piece's widest frame; face planted through the piece).
+  • per piece "punch": a deliberate punch-in at that join (cut straight to a frame that much tighter;
+    the pulse continues from there). A top-level "variant": "B" renders to processed-B/.
+  • preview --tail <s>: black after the cut where the end card will go, so the runtime is final.
   • per piece "audio_tail": an L-cut. The piece's audio runs on under the next piece's picture (a
     word that ends after the last usable frame: blink / look-away); the next piece needs that much
     silence before its first word. Picture timing is unchanged.
+  • voice_limiter: true → peaks over −1 dBFS are caught by a lookahead limiter instead of turning the
+    whole voice track down (which left previews 3–4 dB under the −16 LUFS target). Preview track only:
+    the Auphonic hand-off is exported unprocessed.
   • xfade_speech_db: how far above room tone counts as speech when sizing join crossfades (default
     6; noisy rooms need ~20 or every crossfade collapses to a few ms). Join levels are measured on
     the nearest SPEECH either side, never on a pause left at the join.
@@ -109,6 +117,8 @@ def load(pieces_path):
         cfg["out_w"], cfg["out_h"] = SIZE; cfg["_suffix"] = f"-{SIZE[1]}p"
     if HQ:
         cfg["prores_profile"] = 3
+    if spec.get("variant"):                                # an alternative edit of the same job (e.g. "B"):
+        cfg["_suffix"] += f"-{spec['variant']}"            # its pieces render to processed-<variant>/
     job_dir = os.path.dirname(os.path.dirname(os.path.abspath(pieces_path)))
     return spec, cfg, job_dir
 
@@ -217,7 +227,14 @@ def crops(xs, ys, info, cfg, piece, z0, z1):
         x0 = np.minimum(np.maximum(x0, obj["box"][1] + cfg["edge_margin"]), W - cw)
     elif obj and obj["mode"] == "include":
         x0 = np.maximum(np.minimum(x0, obj["box"][0] - cfg["edge_margin"]), 0)
-    y0 = np.clip(ys - ch * cfg["eye_line"], 0, H - ch)
+    if cfg.get("headroom") == "max":
+        # vertical lock with the most headroom the source allows: the crop touches the source's top
+        # edge at the piece's widest frame and the face stays planted through the piece (the eye line
+        # is the piece's own, so pieces where he sits higher in the source don't lose their hair)
+        el = float(np.min(ys)) * float(np.min(z)) / H
+    else:
+        el = cfg["eye_line"]
+    y0 = np.clip(ys - ch * el, 0, H - ch)
     return x0, y0, cw, z
 
 
@@ -251,12 +268,17 @@ def plan_pulse(spec, cfg, floors):
         f, c = floors[p["id"]]; notes = []
         if f > lo + 1e-6:
             notes.append(f"needs ≥{f:.3f} to keep the face within {cfg['center_tol'] * 100:g}% with the cup out")
+        if p.get("punch"):                                 # deliberate punch-in AT this join: cut straight
+            z = z * (1 + p["punch"]); notes.append(f"punch-in +{p['punch'] * 100:g}% at the join")   # to the tighter frame
         if dur < 1.5:
             mv, z1 = "hold", z
         else:
             if (d > 0 and z >= hi - 1e-6) or (d < 0 and z <= lo + 1e-6):
                 d = -d
             step = min(rate * dur, (hi / z - 1) if d > 0 else (1 - lo / z))
+            if cfg.get("max_move"):     # cap one piece's travel: with headroom=max the crop top moves
+                mm = cfg["max_move"]    # ys·(1 − z_lo/z_hi) within a piece, so this bounds the headroom
+                step = min(step, mm if d > 0 else 1 - 1 / (1 + mm))
             z1 = z * (1 + step) if d > 0 else z * (1 - step)
             mv = "in" if d > 0 else "out"; d = -d
         plan.append({"id": p["id"], "move": mv, "z0": z, "z1": z1, "floor": f, "ceiling": c, "note": "; ".join(notes)})
@@ -713,7 +735,7 @@ def cmd_overlays(pieces_path, ids=()):
         json.dump({"fps": cfg["fps"], "size": [cfg["out_w"], cfg["out_h"]], "overlays": plan}, f, indent=2)
 
 
-def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, out=None):
+def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, out=None, tail_s=0.0):
     spec, cfg, job = load(pieces_path)
     files = [os.path.join(vdir(job, cfg, "processed"), f"{k:02d}-{p['id']}.mov") for k, p in enumerate(spec["pieces"], 1)]
     missing = [f for f in files if not os.path.exists(f)]
@@ -725,10 +747,14 @@ def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, 
     out = out or os.path.join(job, "v2", f"{os.path.basename(job)}-v2.preview.mp4")
     fps = Fraction(cfg["fps"])
     plan, tail = overlay_plan(spec, cfg, job) if with_overlays else ([], 0)
+    black = 0
+    if tail_s and not tail:                               # --tail: black where the end card will go
+        black = tail = round(tail_s * float(fps))
     total = sum(round((p["out"] - p["in"]) * float(fps)) for p in spec["pieces"]) + tail   # frames
     a0 = round((t0 or 0) * float(fps)); a1 = round(t1 * float(fps)) if t1 else total
     ins = ["-f", "concat", "-safe", "0", "-i", lst]
-    fc = [f"[0:v]tpad=stop_mode=clone:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]
+    mode = "add:color=black" if black else "clone"
+    fc = [f"[0:v]tpad=stop_mode={mode}:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]
     last = "base"
     for n, o in enumerate(plan, 1):
         if o["start"] + o["frames"] < a0 or o["start"] > a1:
@@ -860,6 +886,25 @@ def cmd_voice(pieces_path):
             ce[k - 1] += d / 2; cs[k] -= d / 2
         out = assemble()
     final = joins(out)
+    def limit(x):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-",
+                            "-af", "aresample=192000,alimiter=limit=0.8913:level=disabled:attack=5:release=50:latency=1,aresample=48000",
+                            "-f", "f64le", "-ar", str(SR), "-ac", "2", "-"], input=x.astype("<f8").tobytes(), capture_output=True, check=True).stdout
+        y = np.frombuffer(r, "<f8").reshape(-1, 2); o = np.zeros_like(x); n = min(len(x), len(y)); o[:n] = y[:n]; return o
+    def integrated(x):
+        e = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f64le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "ebur128",
+                            "-f", "null", "-"], input=x.astype("<f8").tobytes(), capture_output=True).stderr.decode()
+        return float(re.search(r"I:\s+(-?[\d.]+) LUFS", e[e.rfind("Summary:"):]).group(1))
+    if cfg.get("voice_limiter"):
+        # whole-track make-up gain to the target (join matching shifts the total a little), then a
+        # transparent lookahead limiter at −1 dBFS for the few peaks; twice, since limiting costs a bit
+        base = out.copy(); g = 0.0
+        for _ in range(3):
+            out = limit(base * 10 ** (g / 20)); I = integrated(out)
+            if abs(I - cfg["lufs"]) < 0.2:
+                break
+            g += cfg["lufs"] - I
+        print(f"  whole track {g:+.1f} dB make-up → {I:.1f} LUFS integrated, peaks limited at −1 dBFS")
     peak = 20 * np.log10(np.abs(out).max())
     if peak > -1.0:
         out *= 10 ** ((-1.0 - peak) / 20)
@@ -1006,8 +1051,9 @@ def main():
         ap = argparse.ArgumentParser(prog="prerender.py preview")
         ap.add_argument("--audio"); ap.add_argument("--overlays", action="store_true")
         ap.add_argument("--from", dest="t0", type=float); ap.add_argument("--to", dest="t1", type=float); ap.add_argument("--out")
+        ap.add_argument("--tail", type=float, default=0.0, help="seconds of black after the cut (end-card slot)")
         a = ap.parse_args(ids)
-        return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out)
+        return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out, a.tail)
     {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
      "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
 

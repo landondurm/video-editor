@@ -3,6 +3,7 @@
 # ///
 import json, subprocess, sys, numpy as np
 FPS=30
+PUNCH={'brent-unsearchable-5641':['d','f','g'],'brent-unsearchable-5648':['i']}   # joins at 16.43/30.30/32.33 s and 31.30 s
 OVR={('brent-unsearchable-5641','c'):{'in':32.0},             # only silence after 'located,' (31.945–32.045)
      ('brent-unsearchable-5641','e'):{'out':62.3},             # head turns from ~62.3
      ('brent-unsearchable-5641','f'):{'out':68.0667,'audio_tail':0.2333},  # blink 68.07, look-away 68.17; 'section.' ends 68.21 → L-cut
@@ -34,11 +35,23 @@ def build(job, clip, ext, picks, render):
     for p in P:                                       # measured overrides (see NOTES.md)
         o=OVR.get((job,p["id"]),{}); p.update(o)
         if o: print(f"  override {p['id']}: {o}")
+    V=sys.argv[2] if len(sys.argv)>2 else "A"; name="pieces.json"
+    if V=="addressB":                                 # 5641 only: keep "where you're located" via a splice in
+        assert job.endswith("5641")                   # connected speech (30.835 s energy dip), 30 ms crossfade
+        c=next(p for p in P if p["id"]=="c"); c.update({"in":30.8333,"xfade_in_max":0.015,
+            "text":"where you're located, and more importantly, what are you building or what is it that you want to build?"})
+        next(p for p in P if p["id"]=="b")["xfade_out_max"]=0.015
+        name="pieces.addressB.json"
+    if V=="B":                                        # deliberate ~5 % punch-in at the joins where hands pop in/out
+        for pid in PUNCH[job]: next(p for p in P if p["id"]==pid)["punch"]=0.05
+        name="pieces.B.json"
     tot=sum(round((p['out']-p['in'])*FPS) for p in P)
     print(f"{job}: {len(P)} pieces, {tot} frames = {tot/FPS:.2f}s")
-    json.dump({"render":render,"pieces":P},open(f"projects/{job}/v2/pieces.json","w"),indent=2)
+    out={"render":render,"pieces":P}
+    if V=="B": out={"variant":"B",**out}
+    json.dump(out,open(f"projects/{job}/v2/{name}","w"),indent=2); print("→",name)
 R=dict(source_dir="conformed", source_ext=".mov", fps="30", out_w=1920, out_h=1080, framing="lock", base_zoom=1.08, pulse=0.03, pulse_rate=0.015,
-       center_tol=0.02, xfade_speech_db=20, black=0.03, contrast=1.08, pivot=0.48, shoulder=0.90, saturation=1.0, warm=1.5, shadow_neutral=0.7, grain=0.0)
+       center_tol=0.02, xfade_speech_db=20, voice_limiter=True, black=0.03, contrast=1.08, pivot=0.48, shoulder=0.90, saturation=1.0, warm=1.5, shadow_neutral=0.7, grain=0.0)   # grain OFF, final (Skool re-encodes; grain becomes compression noise)
 J=sys.argv[1]
 if J=="5641":
     build("brent-unsearchable-5641","IMG_5641",".mov",[
@@ -49,7 +62,7 @@ if J=="5641":
      ("e",53.57,62.04,0.10,0.55,"Your action? Post that introduction in the comments. Then I want you to check out the freebies I've got for you. I'm giving them away. They're amazing."),
      ("f",66.16,68.24,0.10,0.10,"It's just above in the Founder Perks section."),
      ("g",70.63,75.32,0.10,0.55,"They're free programs, hundreds of thousands of dollars worth of free stuff. Go check it out right now.")],
-     {**R,"base_zoom":1.105,"face_x":0.36,"eye_line":0.284,"edge_objects":{"IMG_5641":{"box":[0,160],"mode":"exclude"}}})
+     {**R,"base_zoom":1.105,"pulse":0.025,"max_move":0.052,"headroom":"max","face_x":0.36,"eye_line":0.284,"edge_objects":{"IMG_5641":{"box":[0,160],"mode":"exclude"}}})
 else:
     build("brent-unsearchable-5648","IMG_5648",".mov",[
      ("a",2.83,4.86,0.10,0.55,"Day two, learn from my mistakes first."),
