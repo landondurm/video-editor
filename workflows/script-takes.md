@@ -65,7 +65,116 @@ know…" picks the second attempt.
 the picks before approving.
 
 In/out points keep a little air (0.12 s before, 0.25 s after) but never reach into the neighbouring
-words: each side is clamped to halfway to the next word, then frame-snapped outward.
+words: each side is clamped to halfway to the next word, then frame-snapped outward. A neighbour
+that is a WhisperX **long-span word** (> 1 s) has a fake edge, so only its last half-second is
+trusted. On founder-video the producer's "That's" was stamped 2 s before she actually spoke, and
+trusting it clipped the tail of the talent's word.
+
+## Before trusting picks: who is speaking?
+
+On a scripted shoot an off-camera producer often reads lines, bullet points and notes aloud.
+In a transcript those reads look exactly like takes, and the matcher can't tell voices apart.
+(founder-video: the matcher's best "Most contractors can't." was the producer feeding the line.)
+
+```bash
+uv run workflows/speakers.py projects/<job>      # → transcript/speakers.json (words.json untouched)
+```
+
+It needs no Hugging Face token (`transcribe.sh --diarize` uses gated pyannote; this uses
+SpeechBrain's public ECAPA voice model). Name the clusters from the sample lines it prints, then
+check every pick's words are the talent's. Cross-check any doubtful pick by **loudness**: on one
+track the lav-miked talent sits around −12 dB speech level, the off-mic producer at −15 to −22 dB.
+
+## Real edits: edit specs (`build --edit`)
+
+A finished cut is rarely just "every script line in order". A spec JSON mixes matched lines with
+hand-timed takes (interview answers, pickups, two-piece lines) and adds markers:
+
+```json
+{
+  "name": "Founder video — main", "output": "founder-video-main", "approved": false,
+  "gap": 0,
+  "items": [
+    {"line": 1},
+    {"line": 3, "label": "03+04. …", "out_at": 135.18},
+    {"clip": "C0131", "from": "0:13.0", "to": "0:25.9", "label": "Q1 (1a) …"},
+    {"clip": "C0130", "exact": true, "from": 130.06, "to": 130.94, "said": "we've built", "label": "10. …"},
+    {"clip": "C0130", "from": "2:11.70", "to": "2:19.34", "in_at": 131.62, "marker": null}
+  ],
+  "markers": [
+    {"item": "Q1 (1a) …", "offset": 0, "duration": 4, "text": "TEXT: Who's behind this?"},
+    {"item": "10. …", "offset": 0, "color": "Purple", "text": "PICKUP: line 10 — placeholder"},
+    {"at_end": true, "color": "Yellow", "text": "END CARD: See if your area's open, or talk to our team."}
+  ],
+  "join_markers": {"punch_in": 1.18}
+}
+```
+
+- **`{"line": n}`** uses that line's pick from `takes-plan.json`.
+- **`{"clip", "from", "to"}`** is a hand-timed take, snapped to words that *start* inside the range
+  (so a hand-picked out-point that lands mid-word keeps the word) and padded like a line.
+- **`in_at` / `out_at`** override either edge with a measured source time.
+- **`"exact": true`** uses `from`/`to` verbatim. Use it when Whisper merged words (a hidden
+  restart) and there is no word to snap to.
+- **`"marker": null`** suppresses the label marker. Use it on the second piece of a split line.
+- **`markers`** anchor to an item by `at` (source time) or `offset` (seconds into the item), or
+  to `at_end`. Colors only reach Resolve through the markers EDL; FCPXML markers all import alike,
+  so **prefix the text with its type** (TEXT / PICKUP / JOIN / END CARD).
+- **`gap`** puts seconds of gap between items. Use it for selects reels.
+- **`join_markers`** puts a marker at every join; alternate clips get a punch-in note with Resolve
+  Inspector values (Zoom, Position X/Y in timeline pixels, Y up) centred on the detected face and
+  clamped so no frame edge shows. Run with OpenCV for the face measurement:
+  `uv run --with opencv-python-headless workflows/script-takes.py build …`. Punch-ins stay
+  **markers, not FCPXML transforms**, until someone confirms Resolve keeps imported scale.
+- **Resolve keeps one marker per frame** (a second marker on the same frame is lost on import),
+  so the build nudges collisions forward a frame at a time.
+
+```bash
+uv run workflows/script-takes.py build projects/<job> --edit projects/<job>/takes/main.edit.json --dry-run
+```
+
+`--dry-run` prints the layout, runtime, per-take listen flags, and **every join** with the speech
+level either side (⚠ at ≥ 2 dB steps). It writes nothing and needs no approval. Show that to the
+user; on their yes, re-run with `--approved` (it approves the plan and the spec, then writes
+`takes/<output>.fcpxml/.edl/.markers.edl`).
+
+## Pickups after finishing has started: hand drop-in, never a re-export
+
+Once the user has done finishing work in Resolve (clip gain, punch-ins, text), that work exists
+only in their project. A re-exported timeline would arrive without it. So pickups are **dropped in
+by hand**, and Claude's job is to tell them exactly what to drop where:
+
+1. Copy (never move, verify checksums) the pickup clips into `projects/<job>/pickups/<date>/raw/`,
+   not the job's `raw/`. The main `words.json` and `takes-plan.json` must stay as exported.
+2. Transcribe just those: `transcribe.sh projects/<job>/pickups/<date>` (its own `transcript/`).
+3. Put the pickup lines in `pickups/<date>/script.txt` and run `match` on that folder. Run
+   `speakers.py` on it if anyone else talked. Hold each pick to the job's constraints (required
+   wording, pace against the neighbours).
+4. For each pickup, give the user:
+   - **source in/out timecode:** embedded file TC + the padded in/out, frame-accurate at the
+     clip's rate. That's what Resolve's source viewer shows.
+   - **the placeholder it replaces, by record timecode:** read it from the exported FCPXML, not a
+     dry run, and keep it in the job's `NOTES.md`. Include the length difference in frames;
+     everything downstream shifts by that much if it's ripple-inserted.
+   - **clip gain:** integrated loudness (`ffmpeg … -af ebur128`) of the pickup's range against
+     the neighbouring clips' source ranges (record those numbers in `NOTES.md` at export time).
+     Gain = neighbours' average − pickup. If the user normalized everything to one target in
+     Resolve, tell them to normalize the pickup to that same target instead.
+5. Log in the job's `NOTES.md` which read went where and the gain given.
+
+## Measuring what you can't hear
+
+Claude can't listen, so these checks stand in. Say that's what they are when reporting.
+- **Pace:** syllables per second against the neighbouring lines in the cut. On founder-video,
+  line 8 measured 6.2 against 4.3–4.6, which flagged a rushed read.
+- **Hidden restarts:** a long-span word is a suspect. Re-transcribe just that window (whisperx,
+  optionally with a disfluent `initial_prompt` such as "Um, uh, we- we've…"); it exposed "We've
+  built the business— we've built" behind one 1.1 s "built".
+- **Clean cut points:** a 10–20 ms RMS envelope around the cut shows where the silence really is.
+  WhisperX word starts ran ~80–90 ms late against the acoustic onset here.
+- **Finished or mid-sentence:** pitch at the end of the word. A clear fall plus a real pause reads
+  as finished; level or rising reads as continuing. A simple autocorrelation tracker makes octave
+  errors, so treat it as a hint and ask the user to listen.
 
 ## Importing into Resolve (free or Studio)
 
@@ -89,6 +198,14 @@ words: each side is clamped to halfway to the next word, then frame-snapped outw
 
 The EDL only works when every take shares the timeline's frame rate. With mixed rates the build
 warns; use the FCPXML.
+
+### Setting up the project (do this BEFORE importing)
+
+Resolve can't change a project's frame rate once it has a timeline.
+1. New project → **File ▸ Project Settings ▸ Master Settings**. Set **Timeline resolution** to the
+   resolution the build printed (e.g. 3840×2160 UHD), and both **Timeline frame rate** and
+   **Playback frame rate** to the printed rate (e.g. 59.94). Save.
+2. Then import the FCPXML as above.
 
 ### What to check first (in this order)
 
@@ -116,7 +233,12 @@ warns; use the FCPXML.
 | `projects/<job>/takes/takes-plan.{json,md}` | Every read found, the picks, why, approval state |
 | `projects/<job>/takes/<job>.fcpxml` | FCPXML 1.9 timeline: clips butt-joined, a marker per line |
 | `projects/<job>/takes/<job>.edl` / `.markers.edl` | CMX3600 fallback + Resolve marker EDL |
+| `projects/<job>/takes/<name>.edit.json` | An edit spec (see "Real edits"); outputs land as `takes/<output>.*` |
+| `projects/<job>/transcript/speakers.json` | Per-word speaker labels from `workflows/speakers.py` |
 
 Tested 2026-10-21 on synthetic takes (macOS `say` speech with real fillers and restarts, 29.97 fps,
-embedded source timecode) through the real WhisperX transcriber. The import itself has not yet been
-verified inside Resolve; the first real job should confirm it and update this line.
+embedded source timecode) through the real WhisperX transcriber. First real job:
+`projects/founder-video` (4K 59.94 Sony, five takes, 31 min, edit spec + selects reel; see its
+`NOTES.md`). The exported files validate (paths, butt-joins, one marker per frame), but **the
+import itself has not yet been confirmed inside Resolve**. Update this line once it has, and say
+whether imported markers keep their durations.

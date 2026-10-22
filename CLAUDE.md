@@ -222,7 +222,10 @@ raw takes where the user supplies the script (the lines they want, in order). Tr
 takes and picks the cleanest (no restarts, no stumbles, fewest fillers; ties → the later take).
 **Show the user `takes/takes-plan.md` and wait for approval**; `build --approved` then writes an
 FCPXML (plus an EDL fallback) with the picks butt-joined in script order and a marker per line,
-imported via File ▸ Import ▸ Timeline. **This is the Resolve route for the FREE edition**: no MCP,
+imported via File ▸ Import ▸ Timeline. Real cuts (interview answers, split lines, on-screen-text /
+pickup / punch-in markers, a selects reel) go through an edit spec: `build --edit <spec> --dry-run`
+first, then `--approved`. When a producer is reading lines off camera, run `workflows/speakers.py`
+before trusting any pick. **This is the Resolve route for the FREE edition**: no MCP,
 nothing installed into Resolve. Full flow, scoring, import steps and the post-import checklist:
 [`workflows/script-takes.md`](workflows/script-takes.md).
 
