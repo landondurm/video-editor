@@ -8,7 +8,7 @@ community, delivered 16:9. One of two separate videos shot 2026-10-22 (the other
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
 - ✅ Checkpoint 2 approved with fixes · ✗ Checkpoint 3 rejected · ✗ 3b grade options rejected ("make it look like 5648")
-- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ 5b approved (captions final, figures/titles confirmed) · ⏸ **Checkpoint 5c previews sent**, waiting. Final render only after "approved" + synced Auphonic audio for each video.
+- ✅ **FINAL delivered (2026-10-22).** Everything approved at Checkpoint 5c; finals rendered and QC'd (below).
 
 ## Source
 
@@ -64,6 +64,26 @@ B = alternative, 1.2 s apart) for a listen.
 - Approved: pacing, eye-line fixes, the kept 0.62 s emphasis pause, and the 30.73 s join at 112 ms with the heavy-lid incoming frame (eyes on lens): clean eye line beats extra air.
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### FINAL (2026-10-22): Checkpoint 5c approved → delivered
+Approved: cut, framing/zoom (version A), grade (shared-object LUT + clarity 0.08 + glass mask), captions, graphics, end
+card (two-line tagline at 40 px, kept below the 70 % ceiling so it doesn't outweigh the lockup).
+Rendered from the 4K conform at **2560×1440**, 30 fps CFR, SDR Rec.709 (bt709 primaries / transfer / matrix, tv range),
+audio = `v2/audio/brent-unsearchable-5641_auphonic-synced.wav`. All in `v2/final/` (H.264 + .srt also in ~/Downloads):
+
+| File | Format | Size | Duration | Loudness |
+|---|---|---|---|---|
+| `brent-unsearchable-5641_master_1440p.mov` | ProRes 422 HQ, yuv422p10le, PCM 48 kHz/24-bit mono, Auphonic audio untouched | 1,722 MB | 40.167 s (1,205 fr) | −14.8 LUFS, −0.9 dBTP |
+| `brent-unsearchable-5641_skool_1440p.mp4` | H.264 High 31.4 Mbps (max 40), AAC 320k target (235 kbps avg: dual-mono), faststart | 158.9 MB | 40.167 s | −15.0 LUFS, −4.3 dBTP |
+| `brent-unsearchable-5641_skool_1440p_nocaptions.mp4` | same, no burned-in captions | 158.8 MB | 40.167 s | −15.0 LUFS, −4.3 dBTP |
+| `brent-unsearchable-5641.srt` | 30 cues, the final chunking and timing | | | |
+
+Upload audio is dual-mono (the voice is mono): each channel 3 dB under the mono master, same integrated loudness; the
+−1 dBTP limiter therefore never engages (peak −4.3). No upload gain applied (5641 is the series reference).
+QC (`workflows/final-qc.py`, stills in `v2/final/qc/`): duration ✓, colour tags ✓, no black frames and no frozen
+stretches before the end card, no audio dropouts, grade vs the approved preview mean |ΔRGB| 1.0–1.8/255 with luma
+shift ≤ 0.3 (no gamma/range shift). First render had primaries/transfer UNSET (ffmpeg 8 ignored the encoder
+flags); fixed with `setparams` on the frames and re-rendered before delivery.
 
 ### Checkpoint 5b APPROVED → 5c (2026-10-22)
 - Captions FINAL as delivered in 5b (52 px, ≤ 6 words, one line). Do not re-chunk.
@@ -314,3 +334,17 @@ equal-power crossfades at all 6 joins.
 Panel at x 1040+ clears his head (head ends ≈ x 930 at 1080p). His raised hand ("just above", 1:07)
 comes up into the lower half of the zone, so graphics stack from the top of the zone (y ≈ 160–470).
 Captions in the lower-left zone sit over his jacket, never over the graphics.
+
+## Wrap-up: what we'd do differently next shoot
+- **More headroom above Brent.** In 5641 his hair is 25–45 px from the top of the 4K frame before any crop, so the
+  zoom pulse had to be cut to ±2.5 % and the curl tips still touch the edge at the tightest point. Frame him lower /
+  tilt down a touch so the top of his head sits ~10 % below the frame edge.
+- **Notes behind the lens.** Most of the edit's eye-line work (L/J-cuts, the 112 ms join, glances at cut points) came
+  from him reading notes off to the side. Put the notes (or a teleprompter) directly under or behind the lens.
+- **Match lighting between setups.** 5641 and 5648 were shot an hour apart from different positions; the light on his
+  face and the room differed enough to need a full shared-object LUT match. Same position, same lights, same exposure
+  (and lock the iPhone's exposure/white balance) for everything in one session.
+- **Record room tone.** 10–15 s of silence at the start of each setup gives Auphonic and any patching a clean noise
+  profile; 5648's room noise drifted ~9 dB during the take and there was no clean reference.
+- Also: shoot SDR (or lock HDR off) on the iPhone if the delivery is SDR, and use one mic setup (5648's two channels
+  differed enough that we exported one).

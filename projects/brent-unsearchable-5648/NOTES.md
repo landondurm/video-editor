@@ -7,7 +7,7 @@ Skool community, delivered 16:9. One of two separate videos shot 2026-10-22 (the
 ## Status
 
 - ✅ Steps 1–3 · ✅ Checkpoint 1 approved (2026-10-22) · ✅ step 4 cut · ✅ step 5 framing/zoom/grade
-- ✅ Cut LOCKED · ✅ Checkpoint 4 export · ✅ 5b approved (captions final, figures/titles confirmed) · ⏸ **Checkpoint 5c previews sent**, waiting. Final render only after "approved" + synced Auphonic audio for each video.
+- ✅ Everything approved at Checkpoint 5c. ⏸ **Waiting for the cleaned MONO Auphonic file** → sync → render finals.
 
 ## Source
 
@@ -60,6 +60,16 @@ every kept stretch is Brent. Auphonic's noise reduction (step 7) is the right pl
 - Approved: pacing, eye-line fixes, the split of "…hit you the hardest." / "And why.", and the mid-piece glance at 38.10–38.37 s (left as a natural glance).
 - `gaze.py` (head-pose residual + blink-adjacency fixes) is the standard eye-line check; contact sheets are judged
   at full resolution only.
+
+### Checkpoint 5c APPROVED (2026-10-22) — finals waiting on the mono Auphonic file
+Approved: cut, framing/zoom (version B punches), grade, captions, graphics, end card (two-line tagline at 40 px).
+Not rendered yet, by instruction: the cleaned MONO Auphonic file had not arrived. When it does:
+1. `uv run workflows/auphonic-sync.py <file> v2/audio/brent-unsearchable-5648_sync-reference.wav --out v2/audio/brent-unsearchable-5648_auphonic-synced.wav`
+   (replaces the stereo-derived file), check drift + p/b lips, report offsets.
+2. Loudness vs 5641 (−14.9 LUFS master / −15.0 upload): if 5648's cleaned audio is > 0.5 LU away, set
+   `--upload-gain` on the master command (upload copies only, never the master) so the two uploads match, keeping −1 dBTP.
+3. `prerender.py render v2/pieces.B.json --size 2560x1440 --hq`, `overlays … --size 2560x1440`, `master … --size 2560x1440
+   --audio <synced> --tail 4 [--upload-gain dB]`, `srt`; QC with `workflows/final-qc.py --expect 48.73`; copy H.264 + .srt to ~/Downloads.
 
 ### Checkpoint 5b APPROVED → 5c (2026-10-22)
 - Captions FINAL as delivered in 5b (52 px, ≤ 6 words, one line). Do not re-chunk.
@@ -232,3 +242,17 @@ His hair ends ≈ x 1000 at 1080p, only ~40 px from the brand zone's left edge (
 x ≈ 1080** in this video. His hands gesture up into the lower zone, so stack from the top.
 **`$12 MILLION` doesn't fit:** at the brand's 132 px Number size it's 878 px wide vs a 784 px zone. Options:
 two lines (`$12` / `MILLION`) or ~112 px. Decide before graphics.
+
+## Wrap-up: what we'd do differently next shoot
+- **More headroom above Brent.** In 5641 his hair is 25–45 px from the top of the 4K frame before any crop, so the
+  zoom pulse had to be cut to ±2.5 % and the curl tips still touch the edge at the tightest point. Frame him lower /
+  tilt down a touch so the top of his head sits ~10 % below the frame edge.
+- **Notes behind the lens.** Most of the edit's eye-line work (L/J-cuts, the 112 ms join, glances at cut points) came
+  from him reading notes off to the side. Put the notes (or a teleprompter) directly under or behind the lens.
+- **Match lighting between setups.** 5641 and 5648 were shot an hour apart from different positions; the light on his
+  face and the room differed enough to need a full shared-object LUT match. Same position, same lights, same exposure
+  (and lock the iPhone's exposure/white balance) for everything in one session.
+- **Record room tone.** 10–15 s of silence at the start of each setup gives Auphonic and any patching a clean noise
+  profile; 5648's room noise drifted ~9 dB during the take and there was no clean reference.
+- Also: shoot SDR (or lock HDR off) on the iPhone if the delivery is SDR, and use one mic setup (5648's two channels
+  differed enough that we exported one).

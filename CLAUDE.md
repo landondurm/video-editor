@@ -390,6 +390,11 @@ The project root **is** the editing workspace — job folders live directly in `
   brent-unsearchable-5641 four patches matched by the numbers while the image still read warmer and hazier.
   Objects that are seen differently in the two clips (e.g. through glass in one) get low weight or a colour-only
   match, and say so. Never trust a per-clip HDR conversion to make two clips match.
+- **Tag the frames, not just the encoder.** This ffmpeg (8.x) ignores `-color_primaries/-color_trc` when the frames
+  arrive tagged "unknown" (raw pipes, overlay graphs): deliverables came out with primaries/transfer unset. Every encode
+  in `prerender.py` now ends its filter chain with `setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv`.
+  QC every deliverable with `uv run workflows/final-qc.py <pieces.json> <file> --preview <approved preview> --expect <s>`
+  (tags, duration, black/frozen frames, audio dropouts, loudness/true peak, full-res stills, grade vs the preview).
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

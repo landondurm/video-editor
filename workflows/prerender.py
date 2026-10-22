@@ -612,6 +612,7 @@ def cmd_render(pieces_path, ids):
             "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-s", f"{cfg['out_w']}x{cfg['out_h']}", "-r", str(fps), "-i", "-",
             "-ss", f"{p['in']:.4f}", "-t", f"{dur + 0.2:.4f}", "-i", src,
             "-map", "0:v", "-map", "1:a:0",
+            "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
             "-c:v", "prores_ks", "-profile:v", str(cfg["prores_profile"]), "-pix_fmt", "yuv422p10le", "-vendor", "apl0",
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
             # audio is trimmed/padded to exactly the video's length (never -shortest: it cut the last
@@ -948,7 +949,7 @@ def cmd_preview(pieces_path, audio=None, with_overlays=False, t0=None, t1=None, 
         amap = "[aud]"
     else:
         amap = "[0:a]"
-    fc.append(f"[{last}]trim=start_frame={a0}:end_frame={a1},setpts=PTS-STARTPTS,scale=1280:720,format=yuv420p[vout]")
+    fc.append(f"[{last}]trim=start_frame={a0}:end_frame={a1},setpts=PTS-STARTPTS,scale=1280:720,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[vout]")
     fc.append(f"{amap if audio else '[0:a]'}atrim=start={a0 / float(fps):.6f}:end={a1 / float(fps):.6f},asetpts=PTS-STARTPTS[aout]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
                     # libx264 at high quality with aq-mode 3 (keeps flat walls smooth): the old 6 Mbps
@@ -1122,57 +1123,86 @@ def cmd_voice(pieces_path, raw=False, mono=False, channel=None):
     print(f"→ {name}.wav  ({B[-1]} samples = {B[-1] / SR:.6f} s, {F[-1]} frames; peak {min(peak, -1.0):.1f} dBFS)")
 
 
-def cmd_master(pieces_path, audio, tp_target=-1.0):
-    """Final deliverables from the --size render: the cut + every overlay + the end-card tail.
-    1) <job>-master.mov: ProRes 422 HQ, the voice WAV untouched as 48 kHz 24-bit PCM (padded with
-       silence under the end card). 2) <job>-upload.mp4: H.264 ~35 Mbps from the master's picture,
-       AAC 320 kbps through a gentle true-peak limiter (4× oversampled), re-run lower until the
-       ENCODED file's true peak is ≤ tp_target."""
+def cmd_master(pieces_path, audio, tp_target=-1.0, tail_s=0.0, upload_gain_db=0.0, nocaptions=True):
+    """Final deliverables from the --size render: the cut + every overlay (+ an end-card tail).
+    1) <job>_master_<h>p.mov: ProRes 422 HQ, the voice WAV UNTOUCHED as 48 kHz 24-bit PCM (silence padded
+       under the end card), channels as delivered.
+    2) <job>_skool_<h>p.mp4: H.264 High ~35 Mbps (max 40), AAC 320 kbps (dual-mono if the voice is mono, so no
+       player can put it in one ear) through a gentle true-peak limiter (192 kHz oversampled), re-run lower
+       until the ENCODED file's true peak is ≤ tp_target; `upload_gain_db` (upload copies only, never the
+       master) matches loudness across a series. faststart.
+    3) <job>_skool_<h>p_nocaptions.mp4: the same without the captions overlay (for a platform's own captions).
+    tail_s: seconds of black after the cut where the end-card overlay sits (as in preview --tail)."""
     spec, cfg, job = load(pieces_path)
-    fps = Fraction(cfg["fps"]); name = os.path.basename(job)
+    fps = Fraction(cfg["fps"]); name = os.path.basename(job); h = cfg["out_h"]
     outdir = os.path.join(job, "v2", "final"); os.makedirs(outdir, exist_ok=True)
     files = [os.path.join(vdir(job, cfg, "processed"), f"{k:02d}-{p['id']}.mov") for k, p in enumerate(spec["pieces"], 1)]
     lst = os.path.join(vdir(job, cfg, "processed"), "concat.txt")
     with open(lst, "w") as f:
         f.write("".join(f"file '{os.path.basename(x)}'\n" for x in files))
     plan, tail = overlay_plan(spec, cfg, job)
+    black = 0
+    if tail_s and not tail:
+        black = tail = round(tail_s * float(fps))
     total = sum(round((p["out"] - p["in"]) * float(fps)) for p in spec["pieces"]) + tail
     ns = round(total * 48000 / fps)
-    ins = ["-f", "concat", "-safe", "0", "-i", lst]
-    fc = [f"[0:v]tpad=stop_mode=clone:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]; last = "base"
-    for n, o in enumerate(plan, 1):
-        ins += ["-i", os.path.join(vdir(job, cfg, "overlays"), f"{o['id']}.mov")]; k = ins.count("-i") - 1
-        fc.append(f"[{k}:v]setpts=PTS-STARTPTS+{o['start']}/({fps.numerator}/{fps.denominator})/TB[o{n}];"
-                  f"[{last}][o{n}]overlay=eof_action=pass:format=auto[v{n}]"); last = f"v{n}"
+    def graph(exclude=()):
+        ins = ["-f", "concat", "-safe", "0", "-i", lst]
+        mode = "add:color=black" if black else "clone"
+        fc = [f"[0:v]tpad=stop_mode={mode}:stop_duration={tail / float(fps):.6f}[base]" if tail else "[0:v]null[base]"]; last = "base"
+        for n, o in enumerate([o for o in plan if o["id"] not in exclude], 1):
+            ins += ["-i", os.path.join(vdir(job, cfg, "overlays"), f"{o['id']}.mov")]; k = ins.count("-i") - 1
+            fc.append(f"[{k}:v]setpts=PTS-STARTPTS+{o['start']}/({fps.numerator}/{fps.denominator})/TB[o{n}];"
+                      f"[{last}][o{n}]overlay=eof_action=pass:format=auto[v{n}]"); last = f"v{n}"
+        return ins, fc, last
+    COLOR = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv"]
+    ins, fc, last = graph()
     ins += ["-i", audio]; ak = ins.count("-i") - 1
-    fc.append(f"[{last}]trim=end_frame={total},setpts=PTS-STARTPTS,format=yuv422p10le[vout]")
-    fc.append(f"[{ak}:a]apad=whole_len={ns},atrim=end_sample={ns}[aout]")
-    master = os.path.join(outdir, f"{name}-master.mov")
+    fc.append(f"[{last}]trim=end_frame={total},setpts=PTS-STARTPTS,format=yuv422p10le,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[vout]")   # tag the FRAMES:
+    fc.append(f"[{ak}:a]apad=whole_len={ns},atrim=end_sample={ns}[aout]")                          # ffmpeg 8 ignores -color_* when frames say "unknown"
+    master = os.path.join(outdir, f"{name}_master_{h}p.mov")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", "[aout]",
                     "-r", str(fps), "-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0", "-pix_fmt", "yuv422p10le",
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-                    "-c:a", "pcm_s24le", "-ar", "48000", master], check=True)
+                    *COLOR, "-c:a", "pcm_s24le", "-ar", "48000", master], check=True)
     print(f"→ {master}")
-    # upload copy: audio first (limit, encode, measure; tighten if needed), then mux with the H.264 picture
+    # upload audio: gain (series match), limit, encode, measure; tighten if needed
     m4a = os.path.join(outdir, f"{name}-upload-audio.m4a"); limit_db = tp_target - 0.3
     for _ in range(6):
         lin = 10 ** (limit_db / 20)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-map", "0:a", "-af",
-                        f"aresample=192000,alimiter=limit={lin:.5f}:level=disabled:attack=5:release=50:asc=1:latency=1,aresample=48000",
-                        "-c:a", "aac", "-b:a", "320k", m4a], check=True)
+                        f"volume={upload_gain_db:.2f}dB,aresample=192000,alimiter=limit={lin:.5f}:level=disabled:attack=5:release=50:asc=1:latency=1,aresample=48000",
+                        "-ac", "2", "-c:a", "aac", "-b:a", "320k", m4a], check=True)
         I, tp = loudness(m4a, 0, total / float(fps))
-        print(f"  limiter {limit_db:.1f} dBFS → encoded true peak {tp:.2f} dBFS, {I:.1f} LUFS")
+        print(f"  upload gain {upload_gain_db:+.2f} dB, limiter {limit_db:.1f} dBFS → encoded {I:.1f} LUFS, true peak {tp:.2f} dBTP")
         if tp <= tp_target:
             break
         limit_db -= 0.3
-    upload = os.path.join(outdir, f"{name}-upload.mp4")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-i", m4a, "-map", "0:v", "-map", "1:a",
-                    "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", "-pix_fmt", "yuv420p", "-x264-params", "aq-mode=3",
-                    "-b:v", "35M", "-maxrate", "40M", "-bufsize", "80M", "-r", str(fps),
-                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-                    "-c:a", "copy", "-movflags", "+faststart", upload], check=True)
-    os.remove(m4a)
+    H264 = ["-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-pix_fmt", "yuv420p", "-x264-params", "aq-mode=3",
+            "-b:v", "35M", "-maxrate", "40M", "-bufsize", "80M", "-r", str(fps), *COLOR, "-c:a", "copy", "-movflags", "+faststart"]
+    upload = os.path.join(outdir, f"{name}_skool_{h}p.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", master, "-i", m4a, "-map", "0:v", "-map", "1:a", "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv", *H264, upload], check=True)
     print(f"→ {upload}")
+    if nocaptions:
+        ins, fc, last = graph(exclude=("captions",))
+        ins += ["-i", m4a]; ak = ins.count("-i") - 1
+        fc.append(f"[{last}]trim=end_frame={total},setpts=PTS-STARTPTS,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv[vout]")
+        nc = os.path.join(outdir, f"{name}_skool_{h}p_nocaptions.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", f"{ak}:a", *H264, nc], check=True)
+        print(f"→ {nc}")
+    os.remove(m4a)
+
+
+def cmd_srt(pieces_path):
+    """v2/final/<job>.srt from the burned-in caption pages (same chunking and timing as the video)."""
+    spec, cfg, job = load(pieces_path)
+    plan, _ = overlay_plan(spec, cfg, job)
+    pages = next(o for o in plan if o["id"] == "captions")["props"]["pages"]
+    ts = lambda t: f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round((t % 1) * 1000)) % 1000:03d}"
+    out = os.path.join(job, "v2", "final", f"{os.path.basename(job)}.srt"); os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        for i, pg in enumerate(pages, 1):
+            f.write(f"{i}\n{ts(max(0, pg['s']))} --> {ts(pg['e'])}\n{' '.join(w['w'] for w in pg['words'])}\n\n")
+    print(f"→ {out}  ({len(pages)} cues)")
 
 
 def cmd_measure(pieces_path):
@@ -1228,7 +1258,7 @@ def cmd_measure(pieces_path):
 
 
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("stills", "render", "preview", "measure", "voice", "overlays", "master"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("stills", "render", "preview", "measure", "voice", "overlays", "master", "srt"):
         sys.exit(__doc__)
     global SIZE, HQ
     argv = sys.argv[1:]
@@ -1238,7 +1268,8 @@ def main():
         argv.remove("--hq"); HQ = True
     cmd, path, ids = argv[0], argv[1], argv[2:]
     if cmd == "master":
-        return cmd_master(path, ids[ids.index("--audio") + 1])
+        g = lambda k, d: type(d)(ids[ids.index(k) + 1]) if k in ids else d
+        return cmd_master(path, ids[ids.index("--audio") + 1], tail_s=g("--tail", 0.0), upload_gain_db=g("--upload-gain", 0.0))
     if cmd == "preview":
         import argparse
         ap = argparse.ArgumentParser(prog="prerender.py preview")
@@ -1248,7 +1279,7 @@ def main():
         a = ap.parse_args(ids)
         return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out, a.tail)
     {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
-     "measure": lambda: cmd_measure(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids,
+     "measure": lambda: cmd_measure(path), "srt": lambda: cmd_srt(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids,
                                       channel=ids[ids.index("--channel") + 1] if "--channel" in ids else None), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()
 
 
