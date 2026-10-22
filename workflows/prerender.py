@@ -48,6 +48,22 @@ Per piece:
   • Audio: original track, static gain to `lufs` integrated (measured per piece with ebur128),
     tiny fades at the cut points (default 8 ms, longer where the pieces file says so).
 
+Render-block options added for phone footage / graphics-side layouts (brent-unsearchable, 2026-10-22):
+  • source_dir / source_ext: read a conformed working master (conformed/<clip>.mov from
+    workflows/hdr-conform.py) instead of raw/<clip>.MP4.
+  • face_x / eye_line: where the locked face sits in the output (fractions of width / height).
+    0.5 centres it; a graphics-side layout keeps the talent's natural off-centre position. The zoom
+    pivots on that point, so the face stays planted while the frame breathes. If an edge_objects
+    exclusion would push the crop (and so the face) around, raise base_zoom until it doesn't.
+  • black / shoulder / shadow_neutral / grain: black point, soft highlight roll-off (whites stay
+    white, never clip), chroma pulled out of deep shadows (clean neutral blacks), fine luma grain.
+  • per piece "audio_tail": an L-cut. The piece's audio runs on under the next piece's picture (a
+    word that ends after the last usable frame: blink / look-away); the next piece needs that much
+    silence before its first word. Picture timing is unchanged.
+  • xfade_speech_db: how far above room tone counts as speech when sizing join crossfades (default
+    6; noisy rooms need ~20 or every crossfade collapses to a few ms). Join levels are measured on
+    the nearest SPEECH either side, never on a pause left at the join.
+
 The settings actually used are written next to the output (v2/processed/render-settings.json)
 so a pickup shot later can be run through the exact same chain.
 """
@@ -70,7 +86,9 @@ DEFAULTS = {
     "framing": "lock", "pan_threshold": 0.04,   # lock = one aim per piece (or one slow pan); follow = track
     "eye_line": 1 / 3,            # eyes this far down the output frame
     "track_hz": 20, "smooth_s": 1.5,
+    "face_x": 0.5,                # face centre this far across the output frame (0.5 = centred)
     "contrast": 1.06, "pivot": 0.42, "saturation": 1.10, "warm": 5.0,
+    "black": 0.0, "shoulder": 1.0, "grain": 0.0, "shadow_neutral": 0.0,   # off by default (see grade_planes / add_grain)
     "lufs": -16.0, "fade_s": 0.008,
     "prores_profile": 2,          # 2 = ProRes 422
 }
@@ -98,6 +116,13 @@ def load(pieces_path):
 def vdir(job, cfg, name):
     """v2/<name>, or v2/<name>-<h>p for a --size render (keeps the working 1080p set intact)."""
     return os.path.join(job, "v2", name + cfg.get("_suffix", ""))
+
+
+def src_path(job, cfg, clip):
+    """The piece's source file: raw/<clip>.MP4 by default; `source_dir` / `source_ext` in the render
+    block point at a conformed working master instead (phone HDR/VFR footage → conformed/<clip>.mov,
+    made by workflows/hdr-conform.py)."""
+    return os.path.join(job, cfg.get("source_dir", "raw"), clip + cfg.get("source_ext", ".MP4"))
 
 
 def probe(path):
@@ -186,7 +211,7 @@ def crops(xs, ys, info, cfg, piece, z0, z1):
     W, H = info["w"], info["h"]
     z = np.linspace(z0, z1, len(xs))
     cw, ch = W / z, H / z
-    x0 = np.clip(xs - cw / 2, 0, W - cw)
+    x0 = np.clip(xs - cw * cfg.get("face_x", 0.5), 0, W - cw)   # zoom pivots on the face, not frame centre
     obj = edge_object(cfg, piece)
     if obj and obj["mode"] == "exclude":
         x0 = np.minimum(np.maximum(x0, obj["box"][1] + cfg["edge_margin"]), W - cw)
@@ -201,15 +226,15 @@ def zoom_limits(xs, info, cfg, piece):
     centre. The crop has to fit between the left limit (frame edge, or past an excluded object)
     and the right frame edge → a floor. An included object pins the crop's left edge at or left
     of it, and a tighter crop then pulls the face right of centre → a ceiling."""
-    W = info["w"]; tol = cfg["center_tol"]
+    W = info["w"]; tol = cfg["center_tol"]; fx = cfg.get("face_x", 0.5)
     obj = edge_object(cfg, piece)
     left = obj["box"][1] + cfg["edge_margin"] if obj and obj["mode"] == "exclude" else 0.0
     floor = max(W / (W - left),
-                float(np.max(W * (0.5 - tol) / np.maximum(xs - left, 1.0))),
-                float(np.max(W * (0.5 - tol) / np.maximum(W - xs, 1.0))))
+                float(np.max(W * (fx - tol) / np.maximum(xs - left, 1.0))),
+                float(np.max(W * (1 - fx - tol) / np.maximum(W - xs, 1.0))))
     ceil = piece.get("max_zoom", cfg["max_zoom"])
     if obj and obj["mode"] == "include":
-        ceil = min(ceil, float(np.min(W * (0.5 + tol) / np.maximum(xs - (obj["box"][0] - cfg["edge_margin"]), 1.0))))
+        ceil = min(ceil, float(np.min(W * (fx + tol) / np.maximum(xs - (obj["box"][0] - cfg["edge_margin"]), 1.0))))
     return floor, ceil
 
 
@@ -282,7 +307,7 @@ def tracks(spec, cfg, job):
     d = os.path.join(job, "v2", "processed", ".tracks"); os.makedirs(d, exist_ok=True)
     out = {}
     for p in spec["pieces"]:
-        src = os.path.join(job, "raw", p["clip"] + ".MP4"); info = probe(src)
+        src = src_path(job, cfg, p["clip"]); info = probe(src)
         key = f"{p['clip']}|{p['in']}|{p['out']}|{cfg['track_hz']}|{cfg['smooth_s']}|{cfg['fps']}"
         f = os.path.join(d, f"{p['id']}.npz")
         if os.path.exists(f):
@@ -331,10 +356,23 @@ def framing(spec, cfg, job):
 def grade_planes(Y, U, V, cfg):
     """10-bit limited-range planes (float32) → graded, clipped."""
     lo, hi = 64.0, 940.0
+    b = cfg.get("black", 0.0)                              # black point: this fraction of range → black
+    if b:
+        Y = lo + (Y - lo - b * (hi - lo)) / (1 - b)
     p = lo + cfg["pivot"] * (hi - lo)
     Y = (Y - p) * cfg["contrast"] + p
-    U = (U - 512.0) * cfg["saturation"] + 512.0 - cfg["warm"]
-    V = (V - 512.0) * cfg["saturation"] + 512.0 + cfg["warm"]
+    k = cfg.get("shoulder", 1.0)                           # soft highlight roll-off above k: whites stay
+    if k < 1.0:                                            # white without clipping (slope 1 at the knee)
+        kc = lo + k * (hi - lo); r = hi - kc
+        Y = np.where(Y > kc, kc + r * (1 - np.exp(-(Y - kc) / r)), Y)
+    sat = cfg["saturation"]
+    sn = cfg.get("shadow_neutral", 0.0)                   # clean blacks: pull chroma out of deep shadows
+    if sn:                                                  # (full strength at black, gone by 20 % luma)
+        Yc = Y if U.shape == Y.shape else cv2.resize(Y, (U.shape[1], U.shape[0]), interpolation=cv2.INTER_AREA)
+        u = np.clip((Yc - lo) / (0.20 * (hi - lo)), 0, 1)
+        sat = sat * (1 - sn * (1 - u * u * (3 - 2 * u)))
+    U = (U - 512.0) * sat + 512.0 - cfg["warm"]
+    V = (V - 512.0) * sat + 512.0 + cfg["warm"]
     return np.clip(Y, 64, 940), np.clip(U, 64, 960), np.clip(V, 64, 960)
 
 
@@ -352,7 +390,17 @@ def warp(plane, x0, y0, s, out_w, out_h):
     return cv2.warpAffine(roi, M, (out_w, out_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
 
 
-def render_frame(buf, info, x0, y0, cw, cfg):
+def add_grain(Y, amount, seed):
+    """Very fine luma grain: Gaussian noise (std = `amount` 10-bit code values), softened to ~1 px so
+    it reads as film texture rather than digital noise, strongest in the mids (less in deep blacks
+    and near white). Seeded per frame, so renders are deterministic."""
+    rng = np.random.default_rng(seed)
+    n = cv2.GaussianBlur(rng.standard_normal(Y.shape).astype(np.float32), (0, 0), 0.6) * 1.9
+    m = (Y - 64.0) / 876.0; w = np.clip(4 * m * (1 - m), 0.25, 1.0)
+    return np.clip(Y + n * amount * w, 64, 940)
+
+
+def render_frame(buf, info, x0, y0, cw, cfg, seed=None):
     """yuv420p10le source frame bytes → graded yuv420p10le output bytes."""
     W, H = info["w"], info["h"]; ow, oh = cfg["out_w"], cfg["out_h"]
     a = np.frombuffer(buf, np.uint16)
@@ -364,6 +412,8 @@ def render_frame(buf, info, x0, y0, cw, cfg):
     U = warp(Us, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
     V = warp(Vs, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
     Y, U, V = grade_planes(Y, U, V, cfg)
+    if cfg.get("grain") and seed is not None:
+        Y = add_grain(Y, cfg["grain"], seed)
     return b"".join(np.rint(p).astype(np.uint16).tobytes() for p in (Y, U, V))
 
 
@@ -427,7 +477,7 @@ def cmd_stills(pieces_path, ids):
     font = ImageFont.load_default(size=26)
     F = framing(spec, cfg, job)
     for k, p in pieces_by_id(spec, ids):
-        src = os.path.join(job, "raw", p["clip"] + ".MP4")
+        src = src_path(job, cfg, p["clip"])
         xs, ys, info, pl = F[p["id"]]
         x0, y0, cw, z = crops(xs, ys, info, cfg, p, pl["z0"], pl["z1"])
         nf = len(xs); fps = float(Fraction(cfg["fps"]))
@@ -460,7 +510,7 @@ def cmd_render(pieces_path, ids):
     log = []
     F = framing(spec, cfg, job)
     for k, p in pieces_by_id(spec, ids):
-        src = os.path.join(job, "raw", p["clip"] + ".MP4")
+        src = src_path(job, cfg, p["clip"])
         xs, ys, info, pl = F[p["id"]]
         x0, y0, cw, z = crops(xs, ys, info, cfg, p, pl["z0"], pl["z1"])
         nf = len(xs); dur = nf / float(fps); ns = round(nf * 48000 / fps)
@@ -485,7 +535,7 @@ def cmd_render(pieces_path, ids):
             out], stdin=subprocess.PIPE)
         n = 0
         for i, buf in enumerate(decode_frames(src, p["in"], nf, info)):
-            enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], cfg)); n += 1
+            enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], cfg, seed=k * 100000 + i)); n += 1
         enc.stdin.close(); enc.wait()
         if enc.returncode:
             sys.exit(f"encode failed for {p['id']}")
@@ -738,8 +788,14 @@ def cmd_voice(pieces_path):
     X = cfg.get("xfade_s", 0.07); H = X / 2; ramp = cfg.get("join_ramp_s", 1.5); win = cfg.get("join_window_s", 1.0)
     nfs = [round((p["out"] - p["in"]) * float(fps)) for p in P]
     F = np.cumsum([0] + nfs); B = [int(v) for v in np.rint(F * SR / float(fps))]
+    # L-cuts: a piece's "audio_tail" (s) lets its audio run on under the start of the next piece's
+    # picture (for a word that ends after the last usable frame: a blink or a look-away). The next
+    # piece's own audio starts that much later, so the next piece needs at least that much silence
+    # before its first word. Audio boundaries move; picture boundaries and total length don't.
+    tails = [float(p.get("audio_tail", 0.0)) for p in P]
+    B = [B[0]] + [B[k] + int(round(tails[k - 1] * SR)) for k in range(1, len(P))] + [B[-1]]
     def grab(p, a, b):
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.5f}", "-t", f"{b - a:.5f}", "-i", os.path.join(job, "raw", p["clip"] + ".MP4"),
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{a:.5f}", "-t", f"{b - a:.5f}", "-i", src_path(job, cfg, p["clip"]),
                               "-map", "0:a:0", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
         return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
     def env_db(x):
@@ -748,9 +804,10 @@ def cmd_voice(pieces_path):
     segs, hin, hout, gains = [], [], [], []
     for k, p in enumerate(P):
         n = B[k + 1] - B[k]; pad = int(0.25 * SR)
-        a = grab(p, p["in"] - 0.25, p["in"] + n / SR + 0.25)
+        ain = p["in"] + (tails[k - 1] if k else 0.0)
+        a = grab(p, ain - 0.25, ain + n / SR + 0.25)
         a = a[:pad + n + pad] if len(a) >= pad + n + pad else np.pad(a, ((0, pad + n + pad - len(a)), (0, 0)))
-        I, _ = loudness(os.path.join(job, "raw", p["clip"] + ".MP4"), p["in"], p["out"]); g = 10 ** ((cfg["lufs"] - I) / 20)
+        I, _ = loudness(src_path(job, cfg, p["clip"]), p["in"], p["out"]); g = 10 ** ((cfg["lufs"] - I) / 20)
         e = env_db(a); room = np.percentile(e, 10); thr = room + cfg.get("xfade_speech_db", 6)   # anything above this counts as speech
         def free(blocks):                                  # ms of non-speech next to the cut, outward
             c = 0
@@ -782,9 +839,18 @@ def cmd_voice(pieces_path):
             a0 = B[k] - lo; out[a0: a0 + len(piece)] += (piece * w[:, None])[: B[-1] - a0]
         return out
     def joins(out):
+        """Level of the last `win` s of SPEECH before each join and the first after it: windows anchor
+        on the nearest speech, not on the cut, so a pause left at a join (a dramatic beat) is never
+        measured as the piece's level (that would ramp the room tone up instead of the voice)."""
+        m = out.mean(1); nb = len(m) // 480
+        e = 20 * np.log10(np.sqrt((m[:nb * 480].reshape(nb, 480) ** 2).mean(1)) + 1e-9)   # 10 ms blocks
+        sp = e > max(np.percentile(e, 10) + 20, e.max() - 35)
         r = []
         for k in range(1, len(P)):
-            a = k_weight(out[max(0, B[k] - int(win * SR)):B[k]].mean(1)); b = k_weight(out[B[k]:B[k] + int(win * SR)].mean(1))
+            kb = B[k] // 480
+            before = np.where(sp[:kb])[0]; after = np.where(sp[kb:])[0]
+            ea = (before[-1] + 1) * 480 if len(before) else B[k]; sb = (kb + after[0]) * 480 if len(after) else B[k]
+            a = k_weight(m[max(0, ea - int(win * SR)):ea]); b = k_weight(m[sb:sb + int(win * SR)])
             r.append((speech_lufs(a), speech_lufs(b)))
         return r
     out = assemble(); first = joins(out)
@@ -878,7 +944,7 @@ def cmd_measure(pieces_path):
     with open(os.path.join(vdir(job, cfg, "processed"), "render-settings.json"), encoding="utf-8") as f:
         R = {e["id"]: e for e in json.load(f)["pieces"]}
     sd = os.path.join(job, "v2", "stills", "centre"); os.makedirs(sd, exist_ok=True)
-    sw, sh = 960, 540; hz = cfg["track_hz"]; tol = cfg.get("measure_tol", 0.02) * 100
+    sw, sh = 960, 540; hz = cfg["track_hz"]; tol = cfg.get("measure_tol", 0.02) * 100; fx = cfg.get("face_x", 0.5)
     det = cv2.FaceDetectorYN_create(MODEL, "", (sw, sh), score_threshold=0.6)
     font = ImageFont.load_default(size=30)
     rows = []
@@ -892,7 +958,7 @@ def cmd_measure(pieces_path):
             _, faces = det.detect(img)
             if faces is not None and len(faces):
                 fc = pick_face(faces, fc)
-                offs.append(((fc[0] + fc[2] / 2) / sw - 0.5) * 100)
+                offs.append(((fc[0] + fc[2] / 2) / sw - fx) * 100)
         offs = np.array(offs)
         worst = offs[np.argmax(np.abs(offs))] if len(offs) else float("nan")
         over = float(np.mean(np.abs(offs) > tol) * 100) if len(offs) else 0.0
@@ -905,7 +971,7 @@ def cmd_measure(pieces_path):
                              "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
         im = Image.frombytes("RGB", (cfg["out_w"], cfg["out_h"]), fr); d = ImageDraw.Draw(im)
         W = cfg["out_w"]
-        for x, c in ((W / 2, (0, 255, 255)), (W * (0.5 - tol / 100), (255, 255, 0)), (W * (0.5 + tol / 100), (255, 255, 0))):
+        for x, c in ((W * fx, (0, 255, 255)), (W * (fx - tol / 100), (255, 255, 0)), (W * (fx + tol / 100), (255, 255, 0))):
             d.line([(x, 0), (x, cfg["out_h"])], fill=c, width=2)
         small = cv2.resize(np.asarray(im)[:, :, ::-1].copy(), (sw, sh)); _, faces = det.detect(small)
         txt = f"{k:02d}-{p['id']}  {e.get('move')}  tightest zoom {max(e['zoom']):.3f}"
@@ -913,8 +979,8 @@ def cmd_measure(pieces_path):
             fc = max(faces, key=lambda r: r[2] * r[3]) * (W / sw)
             cx = fc[0] + fc[2] / 2
             d.line([(cx, fc[1]), (cx, fc[1] + fc[3])], fill=(255, 60, 60), width=4)
-            txt += f"  face {(cx / W - 0.5) * 100:+.1f}%"
-        d.rectangle([0, 0, W, 46], fill=(0, 0, 0)); d.text((12, 8), txt + f"   (cyan = centre, yellow = ±{tol:g}%)", fill=(255, 230, 0), font=font)
+            txt += f"  face {(cx / W - fx) * 100:+.1f}% from target"
+        d.rectangle([0, 0, W, 46], fill=(0, 0, 0)); d.text((12, 8), txt + f"   (cyan = face target, yellow = ±{tol:g}%)", fill=(255, 230, 0), font=font)
         im.save(os.path.join(sd, f"{k:02d}-{p['id']}.jpg"), quality=88)
     print(f"{'piece':<7}{'move':<6}{'zoom':<15}{'mean':>7}{'worst':>8}{f'>{tol:g}%':>8}")
     for k, pid, mv, z, m, w, over in rows:

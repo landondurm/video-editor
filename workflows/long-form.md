@@ -29,6 +29,27 @@ re-renders only it → `./assemble.sh` (seconds), never a full re-render.
 Full cutaways that need generated motion (filmic b-roll or abstract texture with no real footage): generate 16:9
 clips with your AI-video tool, then composite them like any other part.
 
+## Graphics-side framing (talent off-centre, graphics zone on one side)
+
+Ruling 2026-10-22 (brent-unsearchable). When a brand puts graphics in one side of a 16:9 frame (e.g.
+Unsearchable: talent left of centre, graphics zone x 1040–1824), **don't centre the talent**:
+- Lock each piece at the talent's median face position but **keep their off-centre placement**: the same
+  target x for every piece (±4 % of frame width across the whole video).
+- **Base zoom stays light.** Keep the graphics side open; never slice a background object at a frame edge.
+- **The zoom pulse anchors on the face, not frame centre.** A centre-anchored push slides an off-centre
+  face toward the edge; anchored on the face, the talent stays planted while the frame breathes
+  (±3 %, alternating in/out piece to piece, each starting where the last ended).
+- Never let the crop drop below the delivery resolution.
+- Mechanics (`workflows/prerender.py` render block): `face_x` / `eye_line` = the talent's natural median
+  position (from the face tracks); `edge_objects` keeps small background objects (a light switch) out of the
+  frame edge. If an exclusion pins the crop, the face slides during the pulse: raise `base_zoom` until
+  `face_x` holds on every frame (brent-unsearchable-5641 needed 1.105 instead of 1.08).
+- **A zoom that's continuous across joins does not hide a jump cut** (no size change at the cut). What hides
+  it is the locked face position. Flag joins where hands pop in/out or the head tilts; the fix, if wanted, is
+  a deliberate 4–6 % step at that join only.
+- Check the graphics zone against the real footage: hands and pointing gestures rise into the lower half of
+  the zone, so stack graphics from the top of the zone.
+
 ## Captions (step 5) — skipped
 
 No burned-in captions. YouTube CC only.
