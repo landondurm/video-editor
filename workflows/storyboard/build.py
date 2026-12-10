@@ -5,6 +5,7 @@ phrases, the graphic on screen (+ its cue times), the sound + music cues. Per be
 "one-time fix" vs "permanent rule". Permanent rules go to RULES.md (repo root) on save — read before every edit."""
 import json, os, sys, subprocess, html
 job, name, video, beats_f = sys.argv[1:5]
+HOOK = json.load(open(sys.argv[sys.argv.index("--hook") + 1])) if "--hook" in sys.argv else None   # hook-pass flags (workflows/hook-pass)
 B = json.load(open(beats_f)); out = os.path.join(job, "storyboard", name); fr = os.path.join(out, "frames"); os.makedirs(fr, exist_ok=True)
 def still(t, f, w=360):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0, t):.3f}", "-i", video, "-frames:v", "1", "-vf", f"scale={w}:-2", "-q:v", "3", f], check=True)
@@ -13,6 +14,12 @@ for b in B["beats"]:
 json.dump({**B, "video": os.path.abspath(video), "name": name, "job": os.path.basename(os.path.abspath(job))}, open(os.path.join(out, "beats.json"), "w"), indent=1)
 E = lambda s: html.escape(str(s))
 cards = []
+hook_html = ""
+if HOOK:
+    fl = HOOK.get("flags", []); os_ = HOOK.get("on_screen", {})
+    items = "".join(f'<li><b>{E(f["part"].capitalize())} missing.</b> Re-record: <q>{E(f.get("rerecord") or "—")}</q>' + (f'<br><span class=t>{E(f.get("why", ""))}</span>' if f.get("why") else "") + "</li>" for f in fl)
+    hook_html = (f'<section class="hook {"bad" if fl else "ok"}"><h2>Hook pass</h2>' + (f"<ul>{items}</ul>" if fl else "<p>Context → lean → snapback, all from the footage.</p>")
+                 + (f'<p class=t>On screen from frame 1: “{E(os_.get("text", ""))}” · {E(os_.get("visual", ""))}</p>' if os_ else "") + "</section>")
 for k, b in enumerate(B["beats"], 1):
     g = "".join(f"<li><b>{E(x['label'])}</b> <span class=t>{x['from']:.2f}–{x['to']:.2f}s</span>" + (f"<br><span class=t>cues: {E(', '.join(f'{c} {v:.2f}s' for c, v in x['cues'].items()))}</span>" if x["cues"] else "") + "</li>" for x in b["graphic"]) or "<li class=t>no graphic</li>"
     s = ", ".join(f"{x['kind']} {x['t']:.2f}s ({x['db']} dB)" for x in b["sound"]) or "none"
@@ -20,6 +27,7 @@ for k, b in enumerate(B["beats"], 1):
   <div class="frames"><img src="frames/{E(b['id'])}-mid.jpg" alt="Middle frame of beat {k}" loading="lazy"><img class="in" src="frames/{E(b['id'])}-in.jpg" alt="First frame" loading="lazy"></div>
   <div class="body">
     <header><span class="n">{k:02d}</span><h2>{E(b['id'])}</h2><span class="t">{b['t0']:.2f}–{b['t1']:.2f}s · {b['t1'] - b['t0']:.1f}s</span></header>
+    {('<p class="hookflag">⚑ Hook: ' + E("; ".join(f["part"] + " missing — re-record: " + (f.get("rerecord") or "") for f in HOOK.get("flags", []))) + "</p>") if HOOK and k == 1 and HOOK.get("flags") else ""}
     <p class="said">“{E(b['said'])}”</p>
     <dl><dt>Caption</dt><dd>{" <span class=sep>|</span> ".join(E(c) for c in b['caption']) or '—'}</dd>
         <dt>Graphic</dt><dd><ul>{g}</ul></dd>
@@ -57,10 +65,13 @@ dd {{ margin: 0; }} ul {{ margin: 0; padding-left: 16px; }} .sep {{ color: var(-
 .decide {{ display:flex; gap: 10px; }} .opt {{ border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }}
 .note textarea {{ width: 100%; min-height: 70px; margin-top: 10px; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: var(--bg); color: var(--ink); }}
 .kind {{ margin-top: 6px; color: var(--mute); display:flex; gap: 14px; flex-wrap: wrap; }}
+.hook {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }} .hook h2 {{ margin: 0 0 6px; font-size: 16px; }}
+.hook.bad {{ border-color: var(--flag); box-shadow: inset 4px 0 0 var(--flag); }} .hook.ok {{ border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }}
+.hook ul {{ margin: 0; }} .hookflag {{ color: var(--flag); font-weight: 600; margin: 6px 0 0; }}
 @media (max-width: 640px) {{ .beat {{ grid-template-columns: 1fr; }} .frames {{ max-width: 260px; }} }}
 </style></head><body>
 <div class="top"><h1>Storyboard · {E(name)}</h1><span class="sum" id="sum"></span><span class="sp"></span><span id="status"></span><button id="save">Save review</button></div>
-<main>{"".join(cards)}</main>
+<main>{hook_html}{"".join(cards)}</main>
 <script>
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 function state() {{ return $$(".beat").map(b => {{ const d = $("input[name^=d-]:checked", b), k = $("input[name^=k-]:checked", b);

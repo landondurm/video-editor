@@ -142,6 +142,10 @@ those two steps.
 | 6 | **Background music** | `background-music` | **Optional, format-agnostic.** Lays a music bed under the voice — a **flat constant bed** by default (no ducking, no fade-in, −18 dB, short tail fade-out only). Ducking (sidechain + re-normalize to −14 LUFS) and fade-in are **opt-in**. Pure audio pass (video copied, no re-encode). Most useful on short-form explainers; skip unless asked. Track lives in `projects/<job>/audio/`. |
 | 7 | **Export** | _(render → `finalize.sh`)_ | Render the final, then **finalize** so the folder is unambiguous: `./finalize.sh <job>` (dry-run; `--apply` to act) promotes the latest render to the **one** canonical deliverable **`projects/<job>/outputs/<job>.final.mp4`**, retires dead drafts, and **drops an export copy in `~/Downloads/`** (ready to grab/upload — `VE_EXPORT_DIR` overrides the target), while **keeping** the base cut (`<job>.mp4`), transcript, and `hf-graphics/` source so the job can be reopened. That's the finish line. Then `./prune.sh --apply` reclaims the regenerable cache. |
 
+**Optional after step 2: hook pass (organic-style)** — [`workflows/hook-pass/`](workflows/hook-pass/README.md) checks the
+first 1–2 sentences for context → lean → snapback, reorders/trims only what was actually said, puts the context on screen
+from frame 1, and flags any missing part in the storyboard with a line to re-record (never fakes it). Off unless asked for.
+
 **Optional before step 7: storyboard review** — [`workflows/storyboard/`](workflows/storyboard/README.md) builds a local
 page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the
 only ones redone, and notes marked "permanent rule" land in [`RULES.md`](RULES.md). Off unless asked for.
