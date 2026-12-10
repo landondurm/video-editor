@@ -9,6 +9,12 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   caption style, white on a black box, stays as it is) and the four reference presets in `presets/styles/` (hormozi,
   nick-saraev, graphic-heavy, minolee), which keep their own look, boxes included: picking one means that look is wanted.  
   _(from the hey-cleaners-most-website · v1 storyboard review, hook card, 2026-12-10)_
+  - **Disclaimers and legal lines are always exempt**, in every preset, like captions.
+  - **Product screen recreations are fine**: dashboards, websites, forms and other recreated app screens count as
+    screens, not text boxes.
+  - **The FirstGen brand kit (`brand/firstgen/`) is TEMPORARILY exempt** for FirstGen jobs: its card family stays until
+    the cleaning-ad hook test is done, then it gets a redesign to follow this rule (`TODO.md` → FirstGen card redesign).  
+  _(user decisions, 2026-12-10)_
 - Hook card and title text must be a complete thought, in EVERY preset, the four reference presets included. Never cut
   it off mid-sentence: use a short version that reads complete on its own (e.g. "Most website companies take six
   weeks."); if none fits, no hook card / title + a storyboard flag.  
