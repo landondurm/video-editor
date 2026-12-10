@@ -142,6 +142,10 @@ those two steps.
 | 6 | **Background music** | `background-music` | **Optional, format-agnostic.** Lays a music bed under the voice — a **flat constant bed** by default (no ducking, no fade-in, −18 dB, short tail fade-out only). Ducking (sidechain + re-normalize to −14 LUFS) and fade-in are **opt-in**. Pure audio pass (video copied, no re-encode). Most useful on short-form explainers; skip unless asked. Track lives in `projects/<job>/audio/`. |
 | 7 | **Export** | _(render → `finalize.sh`)_ | Render the final, then **finalize** so the folder is unambiguous: `./finalize.sh <job>` (dry-run; `--apply` to act) promotes the latest render to the **one** canonical deliverable **`projects/<job>/outputs/<job>.final.mp4`**, retires dead drafts, and **drops an export copy in `~/Downloads/`** (ready to grab/upload — `VE_EXPORT_DIR` overrides the target), while **keeping** the base cut (`<job>.mp4`), transcript, and `hf-graphics/` source so the job can be reopened. That's the finish line. Then `./prune.sh --apply` reclaims the regenerable cache. |
 
+**Optional before step 7: storyboard review** — [`workflows/storyboard/`](workflows/storyboard/README.md) builds a local
+page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the
+only ones redone, and notes marked "permanent rule" land in [`RULES.md`](RULES.md). Off unless asked for.
+
 **If you use a video editing app, that's the recommended finish (steps 3–7 below are the chat-only
 path for when you don't).** After step 2, hand the rough cut to **Adobe Premiere Pro** via the
 `premiere-pro` skill — or **CapCut** via `capcut` — and do the editing there. It does
@@ -357,6 +361,8 @@ The project root **is** the editing workspace — job folders live directly in `
 
 ## Rules
 
+- **Read [`RULES.md`](RULES.md) before every edit.** It holds the user's permanent rules from storyboard reviews; they
+  override preset defaults (the user's words in the current request still come first).
 - **One job: edit the best video possible.** Raw → fully edited → exported. No business/CTA logic
   lives here — captions and end screens carry no sales asks.
 - **Surgical changes only.** Touch what's asked. Don't "improve" adjacent renders or refactor
