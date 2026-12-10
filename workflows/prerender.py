@@ -66,6 +66,11 @@ Render-block options added for phone footage / graphics-side layouts (brent-unse
     workflows/match-grade.py; use it with a neutral grade (the LUT already carries the look).
   • chroma_mask {poly, feather, saturation}: static soft saturation cut in source coordinates.
   • clarity / clarity_radius: large-radius local contrast on luma (de-haze).
+  • skin {center, width, deg, sat}: hue-selective chroma move on the skin sector only (UV angle, degrees;
+    + deg rotates toward yellow): less red skin without tinting walls / whites.
+  • face_highlight {knee, strength, cx, cy, rx, ry}: highlight roll-off (luma above `knee`, compressed by `strength`)
+    only inside a soft ellipse at the LOCKED face position (output fractions) — sun on the face, walls untouched.
+  • vignette: soft luma falloff in OUTPUT space (fraction darker in the far corners, e.g. 0.18).
   • black / shoulder / shadow_neutral / grain: black point, soft highlight roll-off (whites stay
     white, never clip), chroma pulled out of deep shadows (clean neutral blacks), fine luma grain.
   • headroom: "max" → per-piece vertical lock with the most headroom the source allows (crop at the
@@ -153,7 +158,11 @@ def probe(path):
     d = json.loads(out)
     v = next(s for s in d["streams"] if s["codec_type"] == "video")
     tc = next(((s.get("tags") or {}).get("timecode") for s in d["streams"] if (s.get("tags") or {}).get("timecode")), None)
-    return {"w": int(v["width"]), "h": int(v["height"]), "fps": Fraction(v["r_frame_rate"]), "tc": tc}
+    w, h = int(v["width"]), int(v["height"])
+    rot = next((int(float(sd.get("rotation", 0))) for sd in v.get("side_data_list", []) if "rotation" in sd), 0)
+    if abs(rot) % 180 == 90:       # phone-style rotation flag: ffmpeg auto-rotates on decode, so the frames are h×w
+        w, h = h, w
+    return {"w": w, "h": h, "fps": Fraction(v["r_frame_rate"]), "tc": tc}
 
 
 def tc_add(tc, frames, fps):
@@ -233,6 +242,9 @@ def crops(xs, ys, info, cfg, piece, z0, z1):
     W, H = info["w"], info["h"]
     z = np.linspace(z0, z1, len(xs))
     cw, ch = W / z, H / z
+    ar = cfg["out_w"] / cfg["out_h"]
+    if ar < W / H - 1e-6:                                  # narrower output than the source (9:16 from 16:9): zoom is
+        cw = ch * ar                                        # defined on the HEIGHT, the width follows the output aspect
     x0 = np.clip(xs - cw * cfg.get("face_x", 0.5), 0, W - cw)   # zoom pivots on the face, not frame centre
     obj = edge_object(cfg, piece)
     if obj and obj["mode"] == "exclude":
@@ -429,6 +441,14 @@ def grade_planes(Y, U, V, cfg):
         Y = np.clip(Y + cfg["clarity"] * (Y - cv2.GaussianBlur(Y, (0, 0), r)), lo, hi)
     U = (U - 512.0) * sat + 512.0 - cfg["warm"]
     V = (V - 512.0) * sat + 512.0 + cfg["warm"]
+    sk = cfg.get("skin")                                   # hue-selective: only the skin sector of the UV plane
+    if sk:                                                  # is rotated toward yellow and its saturation eased
+        u, v = U - 512.0, V - 512.0
+        ang = np.degrees(np.arctan2(v, u)); c = np.hypot(u, v)
+        d = (ang - sk.get("center", 125.0) + 180) % 360 - 180
+        wgt = np.clip(1 - np.abs(d) / sk.get("width", 35.0), 0, 1) ** 2 * np.clip(c / 12.0, 0, 1)   # ignore near-neutrals
+        a = np.radians(ang + sk.get("deg", 0.0) * wgt); c = c * (1 - (1 - sk.get("sat", 1.0)) * wgt)
+        U, V = 512.0 + c * np.cos(a), 512.0 + c * np.sin(a)
     return np.clip(Y, 64, 940), np.clip(U, 64, 960), np.clip(V, 64, 960)
 
 
@@ -444,6 +464,31 @@ def warp(plane, x0, y0, s, out_w, out_h):
         roi = cv2.GaussianBlur(roi, (0, 0), sigma)
     M = np.float32([[s, 0, -(x0 - xa) * s], [0, s, -(y0 - ya) * s]])
     return cv2.warpAffine(roi, M, (out_w, out_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+_FM = {}
+def face_mask(w, h, fh):
+    """soft ellipse (1 inside, feathered to 0) at the locked face position, fractions of the output frame."""
+    k = (w, h, tuple(sorted((a, b) for a, b in fh.items() if a in ("cx", "cy", "rx", "ry", "top"))))
+    if k not in _FM:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.sqrt(((xx / w - fh.get("cx", 0.4)) / fh.get("rx", 0.14)) ** 2 + ((yy / h - fh.get("cy", 0.42)) / fh.get("ry", 0.3)) ** 2)
+        t = np.clip((r - 0.7) / 0.6, 0, 1)
+        top = np.clip((yy / h - fh.get("top", 0.0)) / 0.05, 0, 1)          # soft upper edge (keeps the hair out)
+        _FM[k] = ((1 - t * t * (3 - 2 * t)) * top * top * (3 - 2 * top)).astype(np.float32)
+    return _FM[k]
+
+
+_VIG = {}
+def vignette_mask(w, h, amount):
+    """Soft elliptical luma falloff: 1.0 across the middle, down to (1 − amount) in the far corners."""
+    k = (w, h, amount)
+    if k not in _VIG:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        r = np.sqrt(((xx - w / 2) / (w / 2)) ** 2 + ((yy - h / 2) / (h / 2)) ** 2) / np.sqrt(2)
+        t = np.clip((r - 0.45) / 0.55, 0, 1)
+        _VIG[k] = (1 - amount * t * t * (3 - 2 * t)).astype(np.float32)
+    return _VIG[k]
 
 
 def add_grain(Y, amount, seed):
@@ -485,6 +530,19 @@ def render_frame(buf, info, x0, y0, cw, cfg, seed=None):
     U = warp(Us, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
     V = warp(Vs, x0 / 2, y0 / 2, s, ow // 2, oh // 2)
     Y, U, V = grade_planes(Y, U, V, cfg)
+    if cfg.get("face_highlight"):                          # sun on the face: soft roll-off of the hottest SKIN luma, only inside a
+        fh = cfg["face_highlight"]                         # soft ellipse where the LOCKED face sits (output space); hair / whites
+        kn = 64.0 + fh.get("knee", 0.62) * 876.0           # (neutral chroma) are untouched; chroma follows luma down so the
+        u, v = U - 512.0, V - 512.0                        # streak stays skin-coloured instead of turning pink
+        d = (np.degrees(np.arctan2(v, u)) - fh.get("hue", 106.0) + 180) % 360 - 180
+        sk = np.clip(1 - np.abs(d) / fh.get("hue_width", 40.0), 0, 1) * np.clip((np.hypot(u, v) - 3) / 8.0, 0, 1)
+        m = face_mask(ow, oh, fh) * cv2.resize(sk.astype(np.float32), (ow, oh), interpolation=cv2.INTER_LINEAR)
+        Y2 = np.where(Y > kn, kn + (Y - kn) * (1 - fh.get("strength", 0.5) * m), Y)
+        g = cv2.resize(((Y2 - 64.0) / np.maximum(Y - 64.0, 1.0)).astype(np.float32), (U.shape[1], U.shape[0]), interpolation=cv2.INTER_AREA)
+        g = g ** fh.get("chroma_follow", 1.0)              # > 1: chroma drops a bit more than luma (sunlit skin reads less orange)
+        U = 512.0 + u * g; V = 512.0 + v * g; Y = Y2
+    if cfg.get("vignette"):                                # output-space (stays put through punch-ins)
+        Y = 64.0 + (Y - 64.0) * vignette_mask(ow, oh, cfg["vignette"])
     if cfg.get("grain") and seed is not None:
         Y = add_grain(Y, cfg["grain"], seed)
     return b"".join(np.rint(p).astype(np.uint16).tobytes() for p in (Y, U, V))
@@ -492,8 +550,7 @@ def render_frame(buf, info, x0, y0, cw, cfg, seed=None):
 
 def full_frame(buf, info, cfg, graded):
     """Whole source frame scaled to the output size (for 'before' stills)."""
-    return render_frame(buf, info, 0.0, 0.0, float(info["w"]), {**cfg, **({} if graded else
-                        {"contrast": 1.0, "saturation": 1.0, "warm": 0.0})})
+    return render_frame(buf, info, 0.0, 0.0, float(info["w"]), {**cfg, **({} if graded else NEUTRAL_GRADE)})
 
 
 def to_rgb(yuv, w, h):
@@ -511,7 +568,7 @@ def to_rgb(yuv, w, h):
 
 
 NEUTRAL_GRADE = {"black": 0.0, "contrast": 1.0, "saturation": 1.0, "warm": 0.0, "shoulder": 1.0, "shadow_neutral": 0.0,
-                 "grain": 0.0, "rgb_gain": None, "clarity": 0.0, "chroma_mask": None}
+                 "grain": 0.0, "rgb_gain": None, "clarity": 0.0, "chroma_mask": None, "skin": None, "vignette": 0.0, "face_highlight": None}
 
 
 def decode_frames(src, t_in, nf, info, cfg=None):
