@@ -43,6 +43,7 @@
     "until": 3.0,
     "until_frac": 0.25,
     "until_min": 2.0,
+    "until_max": 10.0,
     "y": 0.15
   },
   "cards": {

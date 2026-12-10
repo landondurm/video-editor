@@ -48,5 +48,6 @@ designed.
 
 ## The preset (params.json)
 Captions TikTok Sans semibold (wght 600) 50 px, white, soft shadow, sentence case, 3 words, y 0.56, no box. A top hook
-line in the same font (no box) for the first quarter of the clip (minimum 2 s, so a short clip can still read it). Real screenshot cards (the job's own captures) top-left for ~1.5 s
+line in the same font (no box) for the first quarter of the clip (minimum 2 s, so a short clip can still read it; capped at 10 s, which is what both
+references with a timed top line hold regardless of length). Real screenshot cards (the job's own captures) top-left for ~1.5 s
 where the line names the thing. Jump-cut punch 1.00 ↔ 1.08, slow creep 0.5 %/s. No grade, no SFX; music bed (needs a track).
