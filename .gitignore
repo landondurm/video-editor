@@ -132,3 +132,6 @@ references/_demo/*.json
 # Job folders: never committed from here on (footage, renders, client material). Files already tracked under
 # projects/ stay tracked; this only stops new ones. The per-media rules above are kept for reference.
 /projects/
+
+# Machine-local Claude Code permissions (allowlists differ per machine)
+.claude/settings.local.json
