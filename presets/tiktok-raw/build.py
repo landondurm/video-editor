@@ -95,11 +95,28 @@ def load_font(size, weight):
 
 # ---------------------------------------------------------------- chunking
 SENT_END = (".", "?", "!", "…")
-def chunk_lines(words, hook_end):
+def cut_times(job_dir):
+    """Cut points on the output timeline, from the job's EDL (transcript/cuts.json, or cuts.json in
+    the folder): the running sum of segment lengths. The splice is frame-snapped, so these match the
+    render exactly. No EDL → no cuts (old behaviour)."""
+    for f in (os.path.join(job_dir, "transcript", "cuts.json"), os.path.join(job_dir, "cuts.json")):
+        if os.path.exists(f):
+            d = json.load(open(f)); segs = d["segments"] if isinstance(d, dict) else d
+            acc, out = 0.0, []
+            for sg in segs[:-1]:
+                acc += sg["end"] - sg["start"]; out.append(round(acc, 3))
+            return out
+    return []
+
+def chunk_lines(words, hook_end, cuts=()):
     """all words → list of {text,start,end}. Captions are always on (the hook card just
-    overlays on top during the hook). Each line holds until the next begins."""
+    overlays on top during the hook). Each line holds until the next begins.
+    A caption never spans a cut: a line breaks at every cut point, and its hold stops at the cut."""
     post = list(words)
     lines, cur = [], []
+    mid = lambda w: (w["start"] + w["end"]) / 2
+    def cut_between(a, b):
+        return next((c for c in cuts if mid(a) < c <= mid(b)), None)
     def flush():
         if cur:
             lines.append({
@@ -111,6 +128,8 @@ def chunk_lines(words, hook_end):
             })
             cur.clear()
     for w in post:
+        if cur and cut_between(cur[-1], w) is not None:
+            flush()
         cur.append(w)
         joined = " ".join(x["disp"] for x in cur)
         ends_sentence = w["disp"].rstrip().endswith(SENT_END)
@@ -121,7 +140,8 @@ def chunk_lines(words, hook_end):
     lines = [ln for ln in lines if not (ln["nwords"] == 1 and ln["rawdur"] < 0.20)]
     # hold each line until the next one starts (no flicker / no gaps mid-speech)
     for i in range(len(lines) - 1):
-        lines[i]["end"] = lines[i + 1]["start"]
+        c = next((c for c in cuts if lines[i]["end"] - 0.05 <= c <= lines[i + 1]["start"]), None)
+        lines[i]["end"] = min(lines[i + 1]["start"], c) if c is not None else lines[i + 1]["start"]
     if lines:
         lines[-1]["end"] = lines[-1]["end"] + CAP_HOLD_PAD
     return lines
@@ -246,7 +266,7 @@ def build(job_dir, until, hook_end_override, hook_text, out_path):
         overlays.append((hp, hx, hy, 0.0, hook_end))
 
     # captions
-    lines = chunk_lines(words, hook_end)
+    lines = chunk_lines(words, hook_end, cut_times(job_dir))
     if until:
         lines = [ln for ln in lines if ln["start"] < until]
     for i, ln in enumerate(lines):
