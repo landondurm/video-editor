@@ -103,6 +103,53 @@ def fix_word(text, auto, flag):
     return text, None
 
 
+def _key(t):
+    return re.sub(r"[^a-z0-9]", "", t.lower())
+
+
+def load_brand_terms(corrections_path):
+    """presets/brand-terms.json, next to the corrections file (or the repo's presets/). {} if absent."""
+    cands = []
+    if corrections_path:
+        cands.append(os.path.join(os.path.dirname(corrections_path), "brand-terms.json"))
+    cands.append(str(pathlib.Path(__file__).resolve().parents[4] / "presets" / "brand-terms.json"))
+    for c in cands:
+        if os.path.exists(c):
+            with open(c) as f:
+                return json.load(f).get("terms", {})
+    return {}
+
+
+def apply_brand_terms(words, terms, key="text"):
+    """Merge any run of 1-3 words whose letters/digits join to a brand term (or one of its 'also' spellings)
+    into ONE word spelled as the term: 'First gen' / 'first-gen' -> 'FirstGen'. Keeps the first word's start,
+    the last word's end, outer punctuation and a trailing 's. Returns (words, [(orig, term), ...])."""
+    keys = {}
+    for term, spec in terms.items():
+        for v in [term] + list((spec or {}).get("also", [])):
+            keys[_key(v)] = term
+    out, hits, i = [], [], 0
+    while i < len(words):
+        for n in (3, 2, 1):
+            run = words[i:i + n]
+            if len(run) < n:
+                continue
+            first, last = _SPLIT.match(run[0][key]).groups(), _SPLIT.match(run[-1][key]).groups()
+            core = "".join([first[1]] + [_SPLIT.match(w[key]).group(2) for w in run[1:-1]] + ([last[1]] if n > 1 else []))
+            poss = ""
+            if re.search(r"['’]s$", core, re.I):
+                core, poss = core[:-2], core[-2:]
+            term = keys.get(_key(core))
+            if term and (n > 1 or core != term):
+                orig = " ".join(w[key] for w in run)
+                out.append({**run[0], key: first[0] + term + poss + (last[2] if n > 1 else first[2]), "end": run[-1]["end"]})
+                hits.append((orig, term)); i += n
+                break
+        else:
+            out.append(words[i]); i += 1
+    return out, hits
+
+
 def main():
     if len(sys.argv) not in (4, 5):
         sys.exit("usage: export-transcript.py <words.json> <cuts.json> <out.json> [corrections.json]")
@@ -151,6 +198,11 @@ def main():
         cursor += dur
 
     out_words = [w for w in out_words if w["text"]]
+
+    # brand terms first (multi-word: "First gen" -> "FirstGen"), then the one-word dictionary
+    out_words, brand_hits = apply_brand_terms(out_words, load_brand_terms(find_corrections(out_path, corrections_arg)))
+    if brand_hits:
+        print("[export-transcript] brand terms:", ", ".join(sorted(set(f"{a}→{b}" for a, b in brand_hits))))
 
     # apply the dictionary to the canonical transcript — once, here, for everyone downstream
     fixes, flags = [], []

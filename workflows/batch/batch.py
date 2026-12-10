@@ -23,6 +23,13 @@ def sha(f):
     with open(f, "rb") as fh:
         for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
     return h.hexdigest()
+import importlib.util as _ilu
+_sp = _ilu.spec_from_file_location("export_transcript", os.path.join(RC, "export-transcript.py")); ET = _ilu.module_from_spec(_sp); _sp.loader.exec_module(ET)
+BRAND = ET.load_brand_terms(None)                                     # presets/brand-terms.json (RULES.md: brand spelling)
+def brand_text(t):
+    """The brand-terms list over a plain line of text ("First gen builds" → "FirstGen builds")."""
+    return " ".join(w["text"] for w in ET.apply_brand_terms([{"text": x, "end": 0} for x in t.split()], BRAND)[0])
+
 def kebab(words): return "-".join(re.sub(r"[^a-z0-9]", "", w.lower()) for w in words if re.sub(r"[^a-z0-9]", "", w.lower()))[:48] or "clip"
 
 def sentences(words):
@@ -270,6 +277,9 @@ def run_clip(src, stamp):
     W = [{**w, "spk": spk.get((round(w["start"], 3), w["w"]), {}).get("spk"), "margin": spk.get((round(w["start"], 3), w["w"]), {}).get("margin")}
          for c in json.load(open(os.path.join(tmp, "transcript", "words.json")))["clips"] for w in c["words"] if w.get("start") is not None]
     lines, cutlog, checks = auto_cut(tmp, media, clip, W)
+    for x in lines:                                                   # storyboard text + hook/title copy get the brand spelling
+        x["text"] = brand_text(x["text"])
+        for sg in x["segments"]: sg["transcript"] = brand_text(sg["transcript"])
     if not lines: raise RuntimeError("no usable line found after the cut rules")
     topic = [w for w in lines[0]["text"].split() if w.lower().strip(",.?!") not in STOP][:4]
     name = kebab(topic) or "clip"; job = os.path.join(REPO, "projects", name); n = 2

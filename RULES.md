@@ -13,3 +13,7 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   it off mid-sentence: use a short version that reads complete on its own (e.g. "Most website companies take six
   weeks."); if none fits, no hook card / title + a storyboard flag.  
   _(from the hey-cleaners-most-website · v1 storyboard review, hook card, 2026-12-10)_
+- Brand names are always spelled exactly as in `presets/brand-terms.json` (it starts with **FirstGen**: one word,
+  capital G, never "First gen" / "first-gen"). The transcript is corrected against that list before captions, titles or
+  graphics are built; add every new brand/product name to it.  
+  _(from the hey-cleaners-most-website storyboard review, captions, 2026-12-10)_

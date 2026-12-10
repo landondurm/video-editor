@@ -439,7 +439,8 @@ worked examples from that build.
   through `cuts.json` (pure arithmetic). **Spelling/brand fixes are applied right there** — as it
   writes the canonical transcript, `export-transcript.py` runs `presets/caption-corrections.json` over
   it, so the fix reaches graphics-plan AND both caption formats AND long-form (the raw `words.json`
-  stays untouched). The locked caption builders (step 5) read that already-corrected canonical
+  stays untouched). Brand names come first, from [`presets/brand-terms.json`](presets/brand-terms.json): it matches
+  across words ("First gen" / "first-gen" → **FirstGen**) and merges them into one word with the same timing. The locked caption builders (step 5) read that already-corrected canonical
   `outputs/<job>.transcript.json` directly. The WhisperX venv builds once and is reused across jobs.
 - **Splice quality = frame-snapped cuts + J-cut crossfades + a self-check (do not simplify these away).**
   Three audio-artifact mechanisms were found the hard way and are fixed at root in `splice.sh`:
