@@ -1,14 +1,17 @@
-"""serve.py <job>/storyboard/<name> [port] — serves the storyboard locally (http://localhost:<port>/) and saves the review.
+"""serve.py <job>/storyboard/<name> | projects/ [port] — one storyboard, or a whole tree of them (a batch) — serves the storyboard locally (http://localhost:<port>/) and saves the review.
 POST /api/review → review.json in that folder (with a timestamp; previous saves kept as review.<n>.json). Notes marked
 "permanent rule" are appended to RULES.md at the repo root (job, beat, date, the note) unless the same text is already there."""
 import json, os, sys, datetime, http.server, functools, glob
-DIR = os.path.abspath(sys.argv[1]); PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
+ROOT = os.path.realpath(sys.argv[1]); DIR = ROOT; PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RULES = os.environ.get("STORYBOARD_RULES", os.path.join(REPO, "RULES.md"))   # override only for tests
 class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
-        if self.path.rstrip("/") != "/api/review": return self.send_error(404)
+        if not self.path.rstrip("/").endswith("/api/review"): return self.send_error(404)
         try:
+            sub = self.path.rstrip("/")[: -len("/api/review")].lstrip("/")          # serving a root of many storyboards
+            DIR = os.path.realpath(os.path.join(ROOT, sub))
+            if not DIR.startswith(ROOT) or not os.path.exists(os.path.join(DIR, "beats.json")): return self._json(404, {"error": "no storyboard here"})
             body = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
             beats = body.get("beats", []); now = datetime.datetime.now().isoformat(timespec="seconds")
             meta = json.load(open(os.path.join(DIR, "beats.json")))
@@ -26,4 +29,4 @@ class H(http.server.SimpleHTTPRequestHandler):
         b = json.dumps(obj).encode(); self.send_response(code); self.send_header("content-type", "application/json"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
     def log_message(self, *a): pass
 print(f"storyboard: http://localhost:{PORT}/   (saving to {DIR}/review.json; rules → {RULES})", flush=True)
-http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(H, directory=DIR)).serve_forever()
+http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(H, directory=ROOT)).serve_forever()

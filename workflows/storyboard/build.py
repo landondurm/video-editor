@@ -18,8 +18,11 @@ hook_html = ""
 if HOOK:
     fl = HOOK.get("flags", []); os_ = HOOK.get("on_screen", {})
     items = "".join(f'<li><b>{E(f["part"].capitalize())} missing.</b> Re-record: <q>{E(f.get("rerecord") or "—")}</q>' + (f'<br><span class=t>{E(f.get("why", ""))}</span>' if f.get("why") else "") + "</li>" for f in fl)
-    hook_html = (f'<section class="hook {"bad" if fl else "ok"}"><h2>Hook pass</h2>' + (f"<ul>{items}</ul>" if fl else "<p>Context → lean → snapback, all from the footage.</p>")
-                 + (f'<p class=t>On screen from frame 1: “{E(os_.get("text", ""))}” · {E(os_.get("visual", ""))}</p>' if os_ else "") + "</section>")
+    chk = "".join(f"<li>{E(c)}</li>" for c in HOOK.get("checks", []))
+    chk_html = f"<h2>Dropped — check these</h2><ul>{chk}</ul>" if chk else ""
+    body_ = f"<ul>{items}</ul>" if fl else (f"<p>{E(HOOK['note'])}</p>" if HOOK.get("note") else "<p>Context → lean → snapback, all from the footage.</p>")
+    hook_html = (f'<section class="hook {"bad" if fl else "ok"}"><h2>Hook</h2>' + body_
+                 + (f'<p class=t>On screen from frame 1: “{E(os_.get("text", ""))}” · {E(os_.get("visual", ""))}</p>' if os_ else "") + chk_html + "</section>")
 for k, b in enumerate(B["beats"], 1):
     g = "".join(f"<li><b>{E(x['label'])}</b> <span class=t>{x['from']:.2f}–{x['to']:.2f}s</span>" + (f"<br><span class=t>cues: {E(', '.join(f'{c} {v:.2f}s' for c, v in x['cues'].items()))}</span>" if x["cues"] else "") + "</li>" for x in b["graphic"]) or "<li class=t>no graphic</li>"
     s = ", ".join(f"{x['kind']} {x['t']:.2f}s ({x['db']} dB)" for x in b["sound"]) or "none"
@@ -28,6 +31,7 @@ for k, b in enumerate(B["beats"], 1):
   <div class="body">
     <header><span class="n">{k:02d}</span><h2>{E(b['id'])}</h2><span class="t">{b['t0']:.2f}–{b['t1']:.2f}s · {b['t1'] - b['t0']:.1f}s</span></header>
     {('<p class="hookflag">⚑ Hook: ' + E("; ".join(f["part"] + " missing — re-record: " + (f.get("rerecord") or "") for f in HOOK.get("flags", []))) + "</p>") if HOOK and k == 1 and HOOK.get("flags") else ""}
+    {"".join(f'<p class="hookflag">⚑ {E(f)}</p>' for f in b.get("flags", []))}
     <p class="said">“{E(b['said'])}”</p>
     <dl><dt>Caption</dt><dd>{" <span class=sep>|</span> ".join(E(c) for c in b['caption']) or '—'}</dd>
         <dt>Graphic</dt><dd><ul>{g}</ul></dd>

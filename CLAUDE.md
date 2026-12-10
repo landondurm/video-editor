@@ -155,6 +155,12 @@ Never blended, never written into the locked presets, never copies a reference's
 page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the
 only ones redone, and notes marked "permanent rule" land in [`RULES.md`](RULES.md). Off unless asked for.
 
+**Optional: batch mode** — [`workflows/batch/`](workflows/batch/README.md): `python3 workflows/batch/batch.py` takes
+every clip in `projects/_batch/raw/` through intake → chunked transcription → speaker filter → auto rough cut (last
+complete take of each line, never mixed; uncertain calls kept as the best pick and flagged) → 3 variations (hook order,
+captions, music from `music/` when it has tracks) → storyboards, then STOPS. No export, no Auphonic (only on the
+variation the user approves), nothing posted. **Never start a batch unless the user says to.**
+
 **If you use a video editing app, that's the recommended finish (steps 3–7 below are the chat-only
 path for when you don't).** After step 2, hand the rough cut to **Adobe Premiere Pro** via the
 `premiere-pro` skill — or **CapCut** via `capcut` — and do the editing there. It does
