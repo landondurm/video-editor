@@ -49,6 +49,48 @@ moody stock, graded to match, used as punctuation.
 | ALL CAPS share | 81 % | 81 % | 63 % | 99 % |
 | music bed | yes | yes | yes | yes |
 
+## Verified frame by frame (De_rtGsTuH5, 2026-12-10) — this is the look; it supersedes anything above that disagrees
+- **Speaker cut out on a flat off-white page** (#FCFCFC, RGB 252 measured top to bottom and at the edges, NOT a
+  gradient: the dark sweater + blurred foreground make it read as white→dark), **in colour** for almost the whole
+  video (one B&W shot only, ~9 s). His room never shows. 10–80 s.
+- **Words build ABOVE the head:** a row of small, widely spaced orange caps (one word at a time, on its beat: "WHICH
+  IS MADE UP OF", 13.6 s) then a **giant orange line set behind the head** (the head covers part of it: "FOUR PARTS",
+  "MY NICHE", "ONE-OF-ONE BRAND"); the giant line **fades in** from pale to full orange in ~0.3 s ("COMPLETE",
+  81.8 s: caught mid-fade it looks pale; it is not a persistent faded word).
+- **When there's no top row, captions sit on the chest with NO stripe or box:** white small caps line + an orange bold
+  caps line ("MY CONTENT TO AN / EXPENSIVE AG…", 46.5 s), or an italic serif lead-in + orange caps ("spoke to the /
+  EXACT RIGHT PERSON", ~31 s). A name gets an orange pill ("JACK", ~78 s).
+- **Takeovers are real visuals, ~1 s each, then a cut back to him:** phone mock-ups of real screens with an orange
+  rim (Instagram profile, 3 s, 76 s); tiles that fill in (MON–SUN, 28 s; icon ring "ORGANIC CONTENT", 66 s); **big serif
+  numerals on solid orange** ("01" 10.5 s, "03" 64.5 s, white high-contrast serif + a small italic serif word across);
+  stock b-roll graded teal with an italic serif word ("content research", 36 s).
+- **Mixed type:** brush-stroke banners (white bold caps knocked out of a rough orange brush shape: "UNIQUE MESSAGE"
+  15 s, "3 CONTENT PILLARS", "IRRESISTIBLE"); serif numerals; **small handwritten labels with arrows** ("that made me
+  stand out" under the banner, a curved arrow to his head on "23-YEAR-OLD FOUNDER", 1 s).
+- Fonts used to match (OFL, assets/fonts): grotesk = Inter Bold/Black tight; serif numerals = Playfair Display;
+  italic serif = Instrument Serif Italic; handwriting = Caveat.
+
+## User rulings (2026-12-10) — these win over the references where they differ
+- Visuals are the main thing on screen: cards, phones and tiles fill most of the frame width, no big empty areas.
+- Every visual does something the whole time it's up (fills in, slides in, zooms, a slow push): no hold over ~1 s.
+- The giant word behind him is ONE word ("WEBSITE"), sized and placed so it still reads with his head in front ("FOUNDER").
+- The word row sits together as a centred phrase (wraps to two lines), never spread edge to edge.
+- Speaker framing: a tight head-and-shoulders punch-in, no table or hands in frame.
+- Build each beat from its own reference moment (layout, size, position, type, icons, colour, motion) so the layouts
+  change through the video like the reference; the background stays the reference's flat off-white and chest captions
+  are used where the reference uses them (an earlier gradient / no-chest-caption ruling was withdrawn the same day).
+
+## Pace — graphics per second (measured 2026-12-10, `uv run references/pace.py graphic-heavy`)
+4 videos, 5.1 min, 142 graphic appearances (a graphic = a full page, mock-up, cut-out-over-word or orange takeover):
+- **0.46 new graphics per second** (27.9/min; one every **2.15 s**). Per video 12–46/min: the fastest flashes 0.3 s
+  graphics, the slowest holds ~1.5 s.
+- **Graphics are on screen 61 % of the time.** Each lasts a **median 0.95 s** (middle half 0.15–1.75 s).
+- Talking stretches between graphics: **median 2.7 s**, with a punch-in on every return to the face.
+**Keep this pace:** for a clip of length L, plan ≈ 0.46 × L graphics (round up; up to ~0.7/s for a dense hook), each
+0.7–1.4 s, landing ON the key phrase it shows (numbers → a counter/calendar/clock, a thing → its mock-up, a product →
+the product building in), and punch-in between them (`apply.py --punch-at` at every graphic boundary). Captions stay
+on (house rule): give every full page an orange band where they land (y 990–1160) so white caps stay readable.
+
 ## The preset (params.json)
 Grade: **not copied.** The references' moody teal grade is part of their room and lighting; the house rule (CLAUDE.md
 "Grade to the room you have") says never force footage toward a brand's mood, so the preset carries the look in the

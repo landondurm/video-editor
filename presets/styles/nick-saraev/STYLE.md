@@ -47,6 +47,42 @@ the cut, the highlight box snaps on with the word. B-roll is never stock: it's t
 | music bed | yes | yes | yes | yes | yes |
 "face on screen" < 100 % = the moments the top panel goes full screen. SFX density not measured (see hormozi/STYLE.md).
 
+## Two looks (checked frame by frame, 2026-12-10) — they don't mix
+- **Look A, "cream card" (DgnPxSBIbso only):** warm cream page (RGB ~249,249,244, soft leaf shadows darkening the top
+  corners to ~221); white **rounded cards with terracotta (~#D9775A) borders** and soft glow; **serif italic** accents
+  in terracotta ("16", "3D", a terracotta label "for gorgeous AI videos") — the headline is up only for the opening
+  ~4.5 s, after that each card carries its own heading; designed visuals: **fanned numbered cards with icons** (1.8 s),
+  **flow diagram with icon nodes** that light up ("3D scene → Effects → Export", 7.5 s), **product UI as a card with a
+  cursor doing the action** (remove-background, Export → MP4, 16 s / 37 s), **screens cropped tight** with a magnifier on
+  the one thing named ("Frame upscale 4x", 31 s). Captions **bold dark sans between the card and the speaker, the
+  current word dark and the coming words grey**. Speaker at the bottom in a **rounded box ~94 % wide with a thin
+  terracotta border, his plain grey studio inside, his head breaking out over the top edge**; no handles. Cuts to
+  full-face talking-head shots (grey studio, white captions, grey for coming words) between card sections. A pixel
+  mascot rides the box edge (his brand character: not copied).
+- **Look B, "grid / blueprint" (DgjWcLvh2iY, DgmgLi8hCw-, DgrqmAKhVZp, DgsZu6ZhP1i):** light grid paper (or a navy
+  blueprint grid), dark or white product-screen cards, the speaker in a rounded box with a **blue selection frame and
+  handles**, captions with a **blue keyword box** (a pixel/arcade display font in DgjWcLvh2iY). params.json is look B.
+
+## User rulings (2026-12-10) — these win over the references where they differ
+- Cards are on screen from the first frame of a card section, fill most of the width, and each does something about every
+  half second (tick off, light up, type, click, zoom); no hold over ~1 s.
+- No shrunk real screenshots: build the screen as a card (like "Build your website") or crop tight on one readable part.
+- Icons are colorful 3D-style app icons (as the reference), never thin line icons.
+- Speaker framing: a tight head-and-shoulders punch-in, no table or hands in frame.
+- Build each beat from its own reference moment so the layouts change like his; keep his bordered speaker box and his
+  full-face cuts where he cuts to full face (an earlier no-box / no-full-face ruling was withdrawn the same day).
+
+## Pace — graphics per second (measured 2026-12-10, `uv run references/pace.py nick-saraev`)
+5 videos, 3.5 min, 65 graphic appearances (a graphic = a panel or full page; a panel swap is a new one):
+- **0.31 new graphics per second** (18.3/min; one every **3.27 s**). Per video 11.5–24.4/min.
+- **Graphics are on screen 65 % of the time.** Each holds a **median 2.07 s** (middle half 1.16–2.84 s): longer than
+  graphic-heavy, because a panel MOVES while it's up (scroll, zoom into the part he's naming, a cursor that clicks).
+- Plain talking-head stretches between: **median 2.6 s**.
+**Keep this pace:** for a clip of length L, plan ≈ 0.31 × L panel changes, each ~2 s, and animate inside each panel on
+the words: a real capture scrolled/zoomed to the thing he names, a cursor that clicks on the beat
+(`apply.py --panel-video`). The speaker is cut out onto the grid, never in his room (`workflows/cutout.py` →
+`--cutout`): the references sit on a clean backdrop.
+
 ## The preset (params.json)
 Split layout on a light grid (panel y 0.05–0.47, speaker frame y 0.58–0.98, 22 px corners, blue selection handles);
 panels = the job's own real assets (screenshots / captures), swapped at every cut; captions Inter Bold 64 px, dark,
