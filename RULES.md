@@ -23,3 +23,8 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   capital G, never "First gen" / "first-gen"). The transcript is corrected against that list before captions, titles or
   graphics are built; add every new brand/product name to it.  
   _(from the hey-cleaners-most-website storyboard review, captions, 2026-12-10)_
+- **Never crop the head on a cutout.** A cut-out speaker always shows the full head and hair: no straight-line clip from a
+  box, mask or band edge, and never off the top of the frame. Captions and graphics keep a small gap above the head (move
+  them up or nudge the speaker down). Check every cut-out shot frame by frame (count matte pixels clipped in the head
+  area / at the top edge) before review.  
+  _(from the hey-cleaners-most-website style comparison, nick-saraev box shots, 2026-12-10)_
