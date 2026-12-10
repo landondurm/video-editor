@@ -88,10 +88,26 @@ same move never twice in a row (the engine refuses it).
 | `repo_card` | browser card: owner / name, Star on the word, tag chips, a big bouncing 3D icon | introducing a product, feature or tool by name | repo card 23.25 s |
 | `compare` | two tilted cards side by side, ✗ on the old one, ✓ on the word; serif-italic label | a comparison: old vs new, slow vs fast | ✗ / ✓ cards 29.25 s |
 | `offset` | no speaker: a small white card and a dark card offset across the cream page, rows filling in, a chip on the word | a pairing: before/after, input → output, something missing | offset cards 20.25 s |
+| `magnifier` | one card with a real capture; a white/terracotta loupe travels to the detail and magnifies it, footer name + a dashed chip that fills terracotta on the word | one detail inside a real screen: a column, a number, a setting | "Frame upscale / 4x" loupe 41.5 s |
 | `face` | full-face cut on his grey studio, white captions, coming words grey | an opinion, an emphasis, a turn; 0.5–1.2 s between card sections | full-face cuts between sections |
 
-Not built yet: the magnifier over a tight crop (31 s); the look B grid/blueprint moves (params.json + `apply.py` still
-render look B's split layout). Captions on card moves: dark under the card, coming words grey.
+Captions on card moves: dark under the card, coming words grey.
+
+## Moves — look B "grid / blueprint" (engine: `presets/styles/moves/nick_grid.py`, style `nick-grid`)
+One video is ONE look: pick look A (cream card) or look B (grid) for the whole video and never mix their moves. Look B:
+light grid paper with ruler ticks and faint arcs, a coordinate chip and a 100 % pill in the bottom band (filler only),
+his speaker box as a thin dark frame with white selection handles (head breaking out over the top), headline and
+captions bold dark sans with the key word on a blue (#2D7BFF) box in a pixel font (Silkscreen, OFL). Plan param
+`keywords` = the words that get the blue box.
+
+| Move | Layout · visual · type · motion | Use it when the beat is… | Reference moment |
+|---|---|---|---|
+| `grid_card` | headline (small line + big line, key word boxed blue) over one dark card with a real capture, white selection handles; the frame turns blue on the word | introducing a product, repo or screen | "AAA-style games / 10 GitHub repos" card, DgjWcLvh2iY 2 s; "Terrain3D" 14 s |
+| `grid_tiles` | headline with a boxed word; 2×2 dark tiles, each ticks its checkbox on its word; the picked one gets the blue frame + handles | options, features or sources: a list of four | "Sculpt, paint, plant" tiles, DgjWcLvh2iY 18 s |
+| `grid_face` | full-face cut on his grey studio, white captions with the blue keyword box | an opinion, an emphasis or a turn | full-face cut "so EVERYTHING in", DgjWcLvh2iY 10 s |
+
+params.json + `apply.py` still render the older look B split layout; the move engine is the one that follows the
+references.
 Run: write `projects/<job>/styles/plan-nick-cream.json`, then
 `uv run --with numpy --with opencv-python-headless --with pillow python presets/styles/moves/render.py nick-cream <plan> <out.mp4>`.
 

@@ -100,9 +100,11 @@ alternate, the same move never twice in a row (the engine refuses it), and the p
 | `fanned_phones` | speaker in front of 2–3 fanned phones with real captures | many outputs or examples (pages, posts, sites) | phone cards fanned behind him 33.75 s |
 | `ring` | full page; orange node cards with 3D icons around a two-line title, joined as they appear | a system or hub with parts (a dashboard, channels feeding one thing) | icon tiles in a ring 53.25 s |
 | `numeral` | solid orange page; a giant white serif number pushing in, an italic serif word across it | one key number (a time, a count, a price, a step) | serif numeral on orange 11.2 s |
+| `arrow_label` | his own shot (room kept); small white caps over an orange block label, then a thin hand-drawn white arrow curving to his head | who someone is: a role, an age, a title | "23-YEAR-OLD / FOUNDER" 0.8 s |
+| `name_pill` | speaker cut out; the word row builds above; an orange rounded pill with white caps pops on the chest on its word | a name the line is about: a person, a brand, a source | "JACK" pill 76–80 s |
+| `broll` | the job's own footage graded teal (or warm), slow push; two lines of big italic serif in a lighter tint, an orange block tag on its word | a step or scene of the process, shown on the creator / owner at work | "content research / MONDAY" 37.6 s |
 
-Not built yet (add a move when a video needs one): teal-graded stock b-roll with an italic serif word (36 s); an orange
-name pill ("JACK" ~78 s); a handwritten label with an arrow to his head ("23-YEAR-OLD FOUNDER").
+B-roll is always the job's own footage (another angle, the room, the product in use), never stock or a previous job's clip.
 Run: write `projects/<job>/styles/plan-graphic-heavy.json` (beats with `move`, the move's params and a `why`), then
 `uv run --with numpy --with opencv-python-headless --with pillow python presets/styles/moves/render.py graphic-heavy <plan> <out.mp4>`.
 
