@@ -8,7 +8,7 @@ The standard graphics + caption treatment for **short-form TikTok/raw talking-he
 Apply verbatim every time.
 
 Two overlays, dead simple, **no animation**:
-1. **HOOK CARD** — one static white box / black text, pinned top, shown only over the spoken hook line.
+1. **HOOK CARD** — one static line of white text with a black stroke (no box, RULES.md 2026-12-10), pinned top, shown only over the spoken hook line. The copy is a complete thought, never cut mid-sentence.
 2. **CAPTIONS** — line-by-line, parked low under the face, **always on** for the whole video.
 
 Builder: [`presets/tiktok-raw/build.py`](tiktok-raw/build.py) · Corrections: [`presets/caption-corrections.json`](caption-corrections.json)
@@ -22,8 +22,9 @@ and PIL gives exact control over the Inter weight + stroke + box — it's the ho
 
 **Hook card** (top)
 - **Font:** Inter **Bold** (`assets/fonts/Inter-Bold.otf`).
-- **Size:** `64px`, black text `#000` on a solid **white** box `#fff`.
-- **Box:** radius `22px`, sized to the **actual ink extents** (not font metrics) + padding `32px` x / `20px` y —
+- **Size:** `64px`, white text `#fff` with a `6px` black stroke, **no box** (RULES.md: no text in a plain box; the old
+  white-box look is `HOOK_BOX = True` in the builder, off).
+- **Box (only with `HOOK_BOX = True`, off by rule):** radius `22px`, sized to the **actual ink extents** (not font metrics) + padding `32px` x / `20px` y —
   it hugs the text, never balloons. Max width `940px`, centered. No animation — hard cut on/off.
 - **Position:** box top at `y250` (just under the 200px top safe band).
 - **When:** only over the spoken hook — auto-ends on the first `larp`/`lark` word (or first sentence break),

@@ -196,6 +196,23 @@ def hook_variants(lines):
     for k in ("v2", "v3"): out.setdefault(k, (lines, "as shot (no other line qualified to lead — this variation differs in captions/music only)"))
     return out
 
+FUNC = set("a an the and or but so to of in on at for with from by as than that which who your our my their his her its "
+           "is are was were be been you we they i it this these those very just even".split())
+def hook_copy(text, limit=60):
+    """Hook card copy = a short version of the opening line that reads as a complete thought (RULES.md 2026-12-10):
+    drop a greeting lead-in ("Hey cleaners,"), then the whole line if it fits, else the first clause (cut at a comma or
+    before and/but/so/because/before/when/until/if/which, ≥ 4 words, not ending on a function word), with a full stop.
+    Nothing fits → "" (no hook card; the storyboard flags it). Never cut mid-phrase."""
+    t = re.sub(r"^(hey|hi|hello|yo|okay|ok|so|alright|listen)\b[^,.!?]{0,25}[,!]\s*", "", text.strip(), flags=re.I)
+    t = t[:1].upper() + t[1:]
+    done = lambda x: x.rstrip(" ,;:") + ("" if re.search(r"[.?!]$", x.rstrip(" ,;:")) else ".")
+    if len(done(t)) <= limit and re.search(r"[.?!]$", t): return done(t)
+    for m in re.finditer(r",|\s(?=(and|but|so|because|before|when|until|if|which)\b)", t, re.I):
+        head = t[:m.start()].strip(); ws = head.split()
+        if len(ws) >= 4 and ws[-1].lower().strip(",.") not in FUNC and len(done(head)) <= limit: return done(head)
+    ok_end = t.split() and t.split()[-1].lower().strip(",.?!") not in FUNC
+    return done(t) if len(done(t)) <= limit and ok_end else ""
+
 def captions(vdir, tag, vertical, P):
     """V1 = the locked preset for the format; V2/V3 = named reference styles that need no extra assets (hormozi, minolee);
     nick-saraev / graphic-heavy need panels or takeover graphics, so a batch only uses them when the job has assets/."""
@@ -209,7 +226,7 @@ def captions(vdir, tag, vertical, P):
     cuts = json.load(open(os.path.join(vdir, "cuts.json")))["segments"]; acc, ct = 0.0, []
     for c in cuts[:-1]: acc += c["end"] - c["start"]; ct.append(round(acc, 3))
     wj = os.path.join(vdir, "words.json"); json.dump({"duration": probe(src)["duration"], "cuts": ct, "words": words}, open(wj, "w"))
-    sh(["uv", "run", "-q", os.path.join(REPO, "presets/styles/apply.py"), style, src, wj, out, "--title", P["topic"]])
+    sh(["uv", "run", "-q", os.path.join(REPO, "presets/styles/apply.py"), style, src, wj, out, "--title", P["hook_text"]])     # complete-thought copy (RULES.md), never a cut-off topic fragment
     why = {"hormozi": "reference style 'hormozi' — punchy talking head: chest-height captions, one bold word, topic label from the opening line",
            "minolee": "reference style 'minolee' — native-app look for a casual to-camera clip: small TikTok Sans captions, top hook line"}[style]
     return out, why
@@ -222,10 +239,13 @@ def music(path, tag, log):
     return out, f"flat bed −18 dB, tail fade 1.5 s: {os.path.basename(tr)}"
 
 def storyboard(job, tag, video, words, vlines, hook_note, choices, checks):
-    beats, t = [], 0.0
-    for L in vlines:
-        d = sum(x["end"] - x["start"] for x in L["segments"]); t0, t1 = t, t + d; t = t1
-        cap = [w["w"] for w in words if t0 - 0.05 <= w["s"] < t1 - 0.05]
+    beats, t = [], 0.0                                                # beat windows from the REFINED cuts (the render's
+    ref = os.path.join(job, "variations", tag, "cuts.json")           # timeline); the authored lengths ran short and
+    rs = json.load(open(ref))["segments"] if os.path.exists(ref) else []   # dropped the last word ("hour.") from a beat
+    for n, L in enumerate(vlines):
+        d = sum(x["end"] - x["start"] for x in rs if x.get("line") == L["id"]) or sum(x["end"] - x["start"] for x in L.get("segments", []))
+        t0, t1 = t, t + d; t = t1; last = n == len(vlines) - 1
+        cap = [w["w"] for w in words if t0 <= (w["s"] + w["e"]) / 2 < (1e9 if last else t1)]
         beats.append({"id": f"{tag}-{L['id']}", "t0": round(t0, 3), "t1": round(t1, 3), "said": L["text"], "caption": [" ".join(cap)] if cap else [],
                       "graphic": [{"comp": "captions", "label": choices["captions"], "from": round(t0, 2), "to": round(t1, 2), "cues": {}}], "sound": [], "music": choices["music"], "flags": L["flags"]})
     bj = f"/tmp/video-editor/{os.path.basename(job)}-{tag}-beats.json"; json.dump({"beats": beats}, open(bj, "w"))
@@ -266,10 +286,13 @@ def run_clip(src, stamp):
             for sg in segs:                                                             # line only (no full stop ended it
                 acc += sg["end"] - sg["start"]                                          # in test 7, so it ran the whole clip)
                 if sg.get("line") == vl[0]["id"] and sg is not segs[-1] and segs[segs.index(sg) + 1].get("line") != vl[0]["id"]: break
-            t0 = vl[0]["text"].strip()
-            ht = t0 if len(t0) <= 60 else (vl[0]["segments"][0]["transcript"].strip() if len(vl[0]["segments"][0]["transcript"]) <= 60 else t0[:60].rsplit(" ", 1)[0]).rstrip(",;:")
-            P2 = {**P, "hook_text": ht, "hook_end": round(acc + 0.1, 2)}
-            if vertical and tag == "v1": vl = [{**vl[0], "flags": vl[0]["flags"] + [f"hook card copy auto-picked from the opening line (“{ht}”) — rewrite it if you want styled copy"]}] + vl[1:]
+            ht = hook_copy(vl[0]["text"])
+            P2 = {**P, "hook_text": ht, "hook_end": round(acc - 0.01, 3)}
+            if vertical:                                                 # v1 hook card, v2/v3 style title: same copy
+                what = "hook card" if tag == "v1" else "title"
+                note = (f"{what} copy shortened from the opening line to “{ht}” — check it reads as a complete thought" if ht
+                        else f"no {what}: no short version of the opening line reads as a complete thought — write one")
+                vl = [{**vl[0], "flags": vl[0]["flags"] + [note]}] + vl[1:]
             cap, cwhy = captions(vdir, tag, vertical, P2); fin, mwhy = music(cap, tag, L)
             words = canon_words(os.path.join(vdir, "outputs", f"{tag}.transcript.json"))
             ch = {"hook": why, "captions": cwhy, "music": mwhy}

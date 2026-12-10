@@ -1,6 +1,6 @@
 """build.py <job dir> <name> <video.mp4> <beats.json> — the storyboard for one deliverable, BEFORE export.
 → <job>/storyboard/<name>/index.html + frames/*.jpg (+ review.json once you save). Serve it with serve.py.
-Every beat shows: a frame from the render (its middle, and its first frame), the time range, what's said / the caption
+Every beat shows: two frames from the render, side by side (its first frame and its middle), the time range, what's said / the caption
 phrases, the graphic on screen (+ its cue times), the sound + music cues. Per beat: Approve, or Flag with a note and
 "one-time fix" vs "permanent rule". Permanent rules go to RULES.md (repo root) on save — read before every edit."""
 import json, os, sys, subprocess, html
@@ -10,7 +10,7 @@ B = json.load(open(beats_f)); out = os.path.join(job, "storyboard", name); fr = 
 def still(t, f, w=360):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0, t):.3f}", "-i", video, "-frames:v", "1", "-vf", f"scale={w}:-2", "-q:v", "3", f], check=True)
 for b in B["beats"]:
-    still((b["t0"] + b["t1"]) / 2, os.path.join(fr, f"{b['id']}-mid.jpg")); still(b["t0"] + 0.05, os.path.join(fr, f"{b['id']}-in.jpg"), 180)
+    still((b["t0"] + b["t1"]) / 2, os.path.join(fr, f"{b['id']}-mid.jpg")); still(b["t0"] + 0.05, os.path.join(fr, f"{b['id']}-in.jpg"))
 json.dump({**B, "video": os.path.abspath(video), "name": name, "job": os.path.basename(os.path.abspath(job))}, open(os.path.join(out, "beats.json"), "w"), indent=1)
 E = lambda s: html.escape(str(s))
 cards = []
@@ -23,11 +23,12 @@ if HOOK:
     body_ = f"<ul>{items}</ul>" if fl else (f"<p>{E(HOOK['note'])}</p>" if HOOK.get("note") else "<p>Context → lean → snapback, all from the footage.</p>")
     hook_html = (f'<section class="hook {"bad" if fl else "ok"}"><h2>Hook</h2>' + body_
                  + (f'<p class=t>On screen from frame 1: “{E(os_.get("text", ""))}” · {E(os_.get("visual", ""))}</p>' if os_ else "") + chk_html + "</section>")
+V = lambda f: f"frames/{f}?v={int(os.path.getmtime(os.path.join(fr, f)))}"   # cache-buster: a rebuilt still always reloads
 for k, b in enumerate(B["beats"], 1):
     g = "".join(f"<li><b>{E(x['label'])}</b> <span class=t>{x['from']:.2f}–{x['to']:.2f}s</span>" + (f"<br><span class=t>cues: {E(', '.join(f'{c} {v:.2f}s' for c, v in x['cues'].items()))}</span>" if x["cues"] else "") + "</li>" for x in b["graphic"]) or "<li class=t>no graphic</li>"
     s = ", ".join(f"{x['kind']} {x['t']:.2f}s ({x['db']} dB)" for x in b["sound"]) or "none"
     cards.append(f'''<article class="beat" data-id="{E(b['id'])}">
-  <div class="frames"><img src="frames/{E(b['id'])}-mid.jpg" alt="Middle frame of beat {k}" loading="lazy"><img class="in" src="frames/{E(b['id'])}-in.jpg" alt="First frame" loading="lazy"></div>
+  <div class="frames"><figure><img src="{E(V(b['id'] + '-in.jpg'))}" alt="First frame of beat {k}" loading="lazy"><figcaption>first frame</figcaption></figure><figure><img src="{E(V(b['id'] + '-mid.jpg'))}" alt="Middle frame of beat {k}" loading="lazy"><figcaption>middle</figcaption></figure></div>
   <div class="body">
     <header><span class="n">{k:02d}</span><h2>{E(b['id'])}</h2><span class="t">{b['t0']:.2f}–{b['t1']:.2f}s · {b['t1'] - b['t0']:.1f}s</span></header>
     {('<p class="hookflag">⚑ Hook: ' + E("; ".join(f["part"] + " missing — re-record: " + (f.get("rerecord") or "") for f in HOOK.get("flags", []))) + "</p>") if HOOK and k == 1 and HOOK.get("flags") else ""}
@@ -58,10 +59,11 @@ page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 .top h1 {{ font-size: 18px; margin: 0; }} .top .sum {{ color: var(--mute); font-variant-numeric: tabular-nums; }} .top .sp {{ flex:1; }}
 button {{ font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 9px 16px; background: var(--ink); color: var(--bg); cursor: pointer; }}
 #status {{ color: var(--mute); }} main {{ max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }}
-.beat {{ display: grid; grid-template-columns: 240px 1fr; gap: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }}
+.beat {{ display: grid; grid-template-columns: 380px 1fr; gap: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }}
 .beat.approve {{ border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }} .beat.flag {{ border-color: var(--flag); box-shadow: inset 4px 0 0 var(--flag); }}
-.frames {{ position: relative; }} .frames img {{ width: 100%; border-radius: 8px; display:block; }}
-.frames .in {{ position: absolute; right: 6px; bottom: 6px; width: 34%; border: 2px solid var(--card); }}
+.frames {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }} .frames figure {{ margin: 0; }}
+.frames img {{ width: 100%; max-width: 100%; border-radius: 8px; display:block; }}
+.frames figcaption {{ color: var(--mute); font-size: 12px; margin-top: 4px; text-align: center; }}
 header {{ display:flex; align-items: baseline; gap: 10px; }} header h2 {{ margin:0; font-size: 17px; }} .n {{ color: var(--mute); font-variant-numeric: tabular-nums; }}
 .t {{ color: var(--mute); font-size: 13px; font-variant-numeric: tabular-nums; }} .said {{ font-size: 16px; margin: 6px 0 10px; }}
 dl {{ display: grid; grid-template-columns: 70px 1fr; gap: 4px 12px; margin: 0 0 12px; }} dt {{ color: var(--mute); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }}
@@ -72,7 +74,7 @@ dd {{ margin: 0; }} ul {{ margin: 0; padding-left: 16px; }} .sep {{ color: var(-
 .hook {{ background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }} .hook h2 {{ margin: 0 0 6px; font-size: 16px; }}
 .hook.bad {{ border-color: var(--flag); box-shadow: inset 4px 0 0 var(--flag); }} .hook.ok {{ border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }}
 .hook ul {{ margin: 0; }} .hookflag {{ color: var(--flag); font-weight: 600; margin: 6px 0 0; }}
-@media (max-width: 640px) {{ .beat {{ grid-template-columns: 1fr; }} .frames {{ max-width: 260px; }} }}
+@media (max-width: 640px) {{ .beat {{ grid-template-columns: 1fr; }} .frames {{ max-width: 100%; }} }}
 </style></head><body>
 <div class="top"><h1>Storyboard · {E(name)}</h1><span class="sum" id="sum"></span><span class="sp"></span><span id="status"></span><button id="save">Save review</button></div>
 <main>{hook_html}{"".join(cards)}</main>

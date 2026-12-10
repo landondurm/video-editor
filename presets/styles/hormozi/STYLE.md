@@ -19,6 +19,8 @@ very little is truly shared; the preset is built only from what repeats. Add lin
 - **A red topic label in the first seconds** (3/5): white heavy *italic* caps (Montserrat Black Italic-like) on a
   red rounded rectangle with a dark offset plate behind it — "MY COMPLETE SALES FRAMEWORK", "$100M SALES TEAM /
   OBJECTION HANDLING SCRIPT", "SALES TEAM COMP STRUCTURE (INBOUND)". It names the topic = the hook's context, on screen.
+  **In this preset the box and plate are OFF** (RULES.md, 2026-12-10: no text in a plain box for titles): same type,
+  white with a black outline + soft shadow, and the text is a complete thought, never a cut-off fragment.
 - **Scale jumps at cuts** (4/5): wide ↔ medium ↔ close on the same angle, so every cut reads as a punch-in or pull-out
   (measured face-size ratios 0.5–2.1 at cuts); 2 of those also creep in slowly inside a shot.
 - **Fast pace** (3/5 > 20 cuts/min; the other two 11 and 20); no music bed (4/5).

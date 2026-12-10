@@ -27,6 +27,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         except Exception as e: self._json(500, {"error": str(e)})
     def _json(self, code, obj):
         b = json.dumps(obj).encode(); self.send_response(code); self.send_header("content-type", "application/json"); self.send_header("content-length", str(len(b))); self.end_headers(); self.wfile.write(b)
+    def end_headers(self):                                            # stills are rebuilt under the same names: never
+        self.send_header("Cache-Control", "no-store"); super().end_headers()   # let the browser show an old copy
     def log_message(self, *a): pass
 print(f"storyboard: http://localhost:{PORT}/   (saving to {DIR}/review.json; rules → {RULES})", flush=True)
 http.server.ThreadingHTTPServer(("127.0.0.1", PORT), functools.partial(H, directory=ROOT)).serve_forever()

@@ -76,6 +76,9 @@ def draw_title():
     f = ImageFont.truetype(os.path.join(REPO, T["font"]), int(T["size"]))
     if T.get("wght"): f.set_variation_by_axes(T["wght"] if isinstance(T["wght"], list) else [T["wght"]])
     lines = [TITLE.upper() if T.get("case") == "upper" else TITLE] if "/" not in TITLE else [x.strip().upper() if T.get("case") == "upper" else x.strip() for x in TITLE.split("/")]
+    if len(lines) == 1 and f.getlength(lines[0]) > Wd * 0.86:           # too wide for one line → two balanced lines
+        ws = lines[0].split(); k = min(range(1, len(ws)), key=lambda k: abs(f.getlength(" ".join(ws[:k])) - f.getlength(" ".join(ws[k:]))), default=1)
+        lines = [" ".join(ws[:k]), " ".join(ws[k:])]
     im = Image.new("RGBA", (Wd, Ht), (0, 0, 0, 0)); d = ImageDraw.Draw(im); asc, desc = f.getmetrics(); lh = asc + desc
     w = max(f.getlength(l) for l in lines); pad = 26; bw, bh = w + 2 * pad, lh * len(lines) + pad
     x0, y0 = (Wd - bw) / 2, Ht * T["y"] - bh / 2
@@ -85,7 +88,8 @@ def draw_title():
         sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
         for i, l in enumerate(lines): sd.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh + 3), l, font=f, fill=(0, 0, 0, 160))
         im.alpha_composite(Image.fromarray(cv2.GaussianBlur(np.array(sh), (0, 0), 4))); d = ImageDraw.Draw(im)
-    for i, l in enumerate(lines): d.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh), l, font=f, fill=tuple(T["fill"]) + (255,))
+    for i, l in enumerate(lines): d.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh), l, font=f, fill=tuple(T["fill"]) + (255,),
+                                         stroke_width=int(T.get("stroke", 0)), stroke_fill=(0, 0, 0, 255))
     return np.array(im)
 TITLE_IM = draw_title()
 CP = P.get("cards", {}); CARD_IMS = []

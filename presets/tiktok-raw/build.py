@@ -45,8 +45,11 @@ HOOK_PAD_X     = 32                     # white margin hugging the text (box siz
 HOOK_PAD_Y     = 20
 HOOK_RADIUS    = 22
 HOOK_LINE_GAP  = 10
-HOOK_FILL      = (255, 255, 255, 255)   # white box
-HOOK_TEXT_COL  = (0, 0, 0, 255)         # black text
+HOOK_FILL      = (255, 255, 255, 255)   # white box (only when HOOK_BOX)
+HOOK_BOX       = False                  # RULES.md (2026-12-10): no text in a plain box → white type + black stroke
+HOOK_TEXT_COL  = (0, 0, 0, 255) if HOOK_BOX else (255, 255, 255, 255)
+HOOK_STROKE    = 0 if HOOK_BOX else 6
+HOOK_STROKE_COL = (0, 0, 0, 255)
 
 # captions
 CAP_SIZE       = 42                     # 30% smaller than the original 60
@@ -188,7 +191,8 @@ def render_hook(text, font):
     sd = ImageDraw.Draw(scratch)
     y = 120
     for ln in lines:
-        sd.text((W / 2, y), ln, font=font, fill=HOOK_TEXT_COL, anchor="ma")
+        sd.text((W / 2, y), ln, font=font, fill=HOOK_TEXT_COL, anchor="ma",
+                stroke_width=HOOK_STROKE, stroke_fill=HOOK_STROKE_COL)
         y += lh
     bb = scratch.getbbox()
     if bb is None:
@@ -201,7 +205,7 @@ def render_hook(text, font):
     box_x = (W - box_w) // 2
     box_y = HOOK_TOP_Y
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(out).rounded_rectangle(
+    if HOOK_BOX: ImageDraw.Draw(out).rounded_rectangle(
         [box_x, box_y, box_x + box_w, box_y + box_h], radius=HOOK_RADIUS, fill=HOOK_FILL)
     out.alpha_composite(text_crop, (box_x + HOOK_PAD_X, box_y + HOOK_PAD_Y))
     assert box_y >= SAFE_TOP, "hook card crosses the top safe band"
