@@ -98,6 +98,8 @@ def draw_title():
                                          stroke_width=int(T.get("stroke", 0)), stroke_fill=(0, 0, 0, 255))
     return np.array(im)
 TITLE_IM = draw_title()
+if P.get("title") and P["title"].get("until_frac"):                    # hold scales with the clip: a share of its length,
+    P["title"]["until"] = min(W["duration"], max(P["title"].get("until_min", 2.0), P["title"]["until_frac"] * W["duration"]))   # never under the minimum
 CP = P.get("cards", {}); CARD_IMS = []
 for pth, c0, c1 in CARDS:
     ci = cv2.cvtColor(cv2.imread(pth), cv2.COLOR_BGR2RGB); cw = int(Wd * CP.get("w", 0.62)); ci = cv2.resize(ci, (cw, int(ci.shape[0] * cw / ci.shape[1])), interpolation=cv2.INTER_AREA)

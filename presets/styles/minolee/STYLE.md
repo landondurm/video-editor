@@ -23,8 +23,9 @@ Dfhm9hFHAl8, DflcLspiT9H. One creator, one consistent "native app" look. Add lin
   how to code) 😭", "How I'd Build a Personal Brand in 2027 (If I Had to Start Over)", "19 years old:" (3/5).
 
 ## Only once
-- The night street walk-and-talk (Df2a2YkCTBh): handheld outdoors, a top line ("You're not authentic.") held the whole
-  video; the RGB-lit room with Claude Code screen recordings (DegXneUNOip) — the only video that cuts away from his face
+- The night street walk-and-talk (Df2a2YkCTBh): handheld outdoors, a top line ("You're not authentic.") held for the
+  opening ~10 s of 58 s, then gone (an earlier version of this sheet said "the whole video"; measured 2026-12-10, it
+  isn't); across the references the top line is gone a sixth to a quarter of the way in (the "POV" line ~10 s of 42 s); the RGB-lit room with Claude Code screen recordings (DegXneUNOip) — the only video that cuts away from his face
   for long stretches (b-roll/graphics 33 %); a "19 → 23 years old" age counter that ticks up at the top (DgsUYkCTw9j).
 
 ## Graphics and b-roll, described
@@ -47,5 +48,5 @@ designed.
 
 ## The preset (params.json)
 Captions TikTok Sans semibold (wght 600) 50 px, white, soft shadow, sentence case, 3 words, y 0.56, no box. A top hook
-line in the same font (no box) for the first ~3 s. Real screenshot cards (the job's own captures) top-left for ~1.5 s
+line in the same font (no box) for the first quarter of the clip (minimum 2 s, so a short clip can still read it). Real screenshot cards (the job's own captures) top-left for ~1.5 s
 where the line names the thing. Jump-cut punch 1.00 ↔ 1.08, slow creep 0.5 %/s. No grade, no SFX; music bed (needs a track).
