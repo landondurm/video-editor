@@ -17,6 +17,7 @@ arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
 PANELS = [os.path.abspath(x) for x in arg("--panels").split(",")] if arg("--panels") else []   # real assets for split-layout panels
 CARDS = [(os.path.abspath(a), float(b), float(c)) for a, b, c in (x.rsplit(":", 2) for x in arg("--cards").split(";"))] if arg("--cards") else []   # real screenshot cards
 TAKE = [(float(a), float(b), w) for a, b, w in (x.split(":", 2) for x in arg("--takeover").split(";"))] if arg("--takeover") else []
+CUT = arg("--cutout")                                                  # optional matte from workflows/cutout.py (white = person)
 P = json.load(open(os.path.join(HERE, name, "params.json"))); W = json.load(open(wj))
 C, Z, G, X = P["captions"], P.get("zoom", {}), P.get("grade", {}), P.get("sfx", {})
 def probe(f):
@@ -141,9 +142,36 @@ def split_frame(fr, t):
             cv2.rectangle(out, (hx - 7, hy - 7), (hx + 7, hy + 7), (255, 255, 255), -1); cv2.rectangle(out, (hx - 7, hy - 7), (hx + 7, hy + 7), hc, 2)
     return out
 TK_FONT = None
-def takeover_frame(fr, t, tk):
+MATTE = None
+if CUT:                                                                # the cut-out window, frame by frame (short: a takeover)
+    MJ = json.load(open(os.path.splitext(CUT)[0] + ".json"))
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CUT, "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
+    MATTE = np.frombuffer(raw, np.uint8).reshape(-1, Ht, Wd)
+def matte_at(t, zm):
+    if MATTE is None or not (MJ["from"] - 0.5 / fps <= t < MJ["to"]): return None
+    m = MATTE[min(len(MATTE) - 1, max(0, int(round((t - MJ["from"]) * fps))))]
+    if zm is not None: m = cv2.warpAffine(m, zm, (Wd, Ht), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)   # same punch-in as the frame
+    return m.astype(np.float32)[..., None] / 255.0
+HEAD = {}
+def takeover_frame(fr, t, tk, zm=None):
     global TK_FONT
     a0, a1, word = tk; out = np.full((Ht, Wd, 3), TK.get("bg_rgb", [246, 246, 244]), np.uint8)
+    m = matte_at(t, zm)
+    if m is not None:                                                  # CUT-OUT: the word goes BEHIND the speaker
+        if TK_FONT is None:
+            sz = int(TK.get("size", 230))
+            while True:
+                TK_FONT = ImageFont.truetype(os.path.join(REPO, TK.get("font", C["font"])), sz)
+                if TK_FONT.getlength(word.upper()) <= Wd * 0.94 or sz < 60: break
+                sz -= 6
+        if tk not in HEAD:                                             # head top, measured once per takeover (stable word)
+            rows = np.where((m[..., 0][:, int(Wd * 0.2):int(Wd * 0.8)] > 0.5).sum(1) > Wd * 0.03)[0]
+            HEAD[tk] = int(rows[0]) if len(rows) else int(Ht * 0.3)
+        im = Image.fromarray(out); d = ImageDraw.Draw(im); bb = d.textbbox((0, 0), word.upper(), font=TK_FONT)
+        wh = bb[3] - bb[1]; y = HEAD[tk] + TK.get("word_overlap", 0.45) * wh - bb[3]   # the head covers the word's lower part
+        d.text(((Wd - (bb[2] - bb[0])) / 2 - bb[0], y), word.upper(), font=TK_FONT, fill=tuple(TK.get("word_rgb", [255, 90, 31])))
+        g = cv2.cvtColor(cv2.cvtColor(fr, cv2.COLOR_RGB2GRAY), cv2.COLOR_GRAY2RGB) if TK.get("speaker_bw", True) else fr
+        return (np.array(im) * (1 - m) + g * m).astype(np.uint8)
     if TK_FONT is None:
         TK_FONT = ImageFont.truetype(os.path.join(REPO, TK.get("font", C["font"])), int(TK.get("size", 230)))
         if TK.get("wght"): TK_FONT.set_variation_by_axes([TK["wght"]])
@@ -173,7 +201,7 @@ cache = {}; n = 0; fsz = Wd * Ht * 3
 while True:
     b = dec.stdout.read(fsz)
     if len(b) < fsz: break
-    t = n / fps; fr = np.frombuffer(b, np.uint8).reshape(Ht, Wd, 3); z = zoom_at(t)
+    t = n / fps; fr = np.frombuffer(b, np.uint8).reshape(Ht, Wd, 3); z = zoom_at(t); M = None
     if abs(z - 1) > 1e-4:
         cx, cy = Wd / 2, Ht * Z.get("anchor_y", 0.36)
         M = np.array([[z, 0, cx - z * cx], [0, z, cy - z * cy]], np.float32); fr = cv2.warpAffine(fr, M, (Wd, Ht), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -184,7 +212,7 @@ while True:
         sl = min(1, (t - c0) / 0.12, (c1 - t) / 0.12); ch, cw = ci.shape[:2]; m = rr_mask(cw, ch, CP.get("radius", 22)) * sl
         fr = fr.copy(); fr[cy0:cy0 + ch, cx0:cx0 + cw] = (fr[cy0:cy0 + ch, cx0:cx0 + cw] * (1 - m) + ci * m).astype(np.uint8)
     tk = next((x for x in TAKE if x[0] <= t < x[1]), None)
-    if tk: fr = takeover_frame(fr, t, tk)
+    if tk: fr = takeover_frame(fr, t, tk, M)
     pg = next((p for p in pages if p[0]["s"] - 0.02 <= t < (pages[pages.index(p) + 1][0]["s"] if pages.index(p) + 1 < len(pages) else p[-1]["e"] + 0.4)), None)
     if pg is not None:
         act = max([i for i, w in enumerate(pg) if w["s"] <= t + 0.01] or [0])
@@ -197,7 +225,7 @@ while True:
             M = np.array([[sc, 0, Wd / 2 * (1 - sc)], [0, sc, Ht * C["y"] * (1 - sc)]], np.float32)
             ovs = cv2.warpAffine(ov, M, (Wd, Ht)); a = ovs[..., 3:4] / 255.0; fr = (fr * (1 - a) + ovs[..., :3] * a).astype(np.uint8)
         else: fr = (fr * (1 - a) + ov[..., :3] * a).astype(np.uint8)
-    if TITLE_IM is not None and t < P["title"]["until"]:
+    if TITLE_IM is not None and t < P["title"]["until"] and not tk:          # a takeover is its own page: no label on it
         sc = 1 + 0.12 * max(0, 1 - t / 0.15); a_ = TITLE_IM
         if sc > 1.001: a_ = cv2.warpAffine(TITLE_IM, np.array([[sc, 0, Wd / 2 * (1 - sc)], [0, sc, TITLE_CY * (1 - sc)]], np.float32), (Wd, Ht))
         al = a_[..., 3:4] / 255.0 * min(1, (P["title"]["until"] - t) / 0.12); fr = (fr * (1 - al) + a_[..., :3] * al).astype(np.uint8)

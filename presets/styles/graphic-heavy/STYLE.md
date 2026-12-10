@@ -54,5 +54,6 @@ Grade: **not copied.** The references' moody teal grade is part of their room an
 "Grade to the room you have") says never force footage toward a brand's mood, so the preset carries the look in the
 graphics, type and pace and leaves your grade alone. Captions Inter Black 80 px, ALL CAPS, white, 1
 word, y 0.56, soft shadow. An orange label (white caps) for the hook's context. A white takeover with a giant orange word
-and the speaker in B&W (the cut-out needs the rembg step — step 7; until then the speaker sits below the word). Punch-ins
+and the speaker in B&W: with a cut-out matte (`workflows/cutout.py`, then `--cutout`) the word sits behind the
+speaker's head like the references ("I'M THE FOUNDER", De_rtGsTuH5 ~9 s); without one the speaker sits below the word. Punch-ins
 1.00 ↔ 1.12 at cuts, slow push-in 1 %/s. Music bed on (needs a track).

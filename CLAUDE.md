@@ -314,6 +314,14 @@ background/filler only (platform UI + device chrome sit there).
 
 - **Core editing:** `rough-cut`, `graphics-plan`, the locked caption presets (`presets/captions-style.md`,
   `presets/tiktok-raw-style.md` + their `build.py`), `background-music`, `thumbnail-generator`
+- **Cutout (optional)** — `uv run workflows/cutout.py <clip> <matte.mkv> --from <s> --to <s>`: rembg (birefnet-portrait)
+  cuts the speaker out of a short window so a graphic can sit BEHIND them (a giant word behind the head); graphics read
+  the matte (`presets/styles/apply.py … --cutout <matte.mkv>`). Only the graphic's window, never a whole video (CPU,
+  seconds per frame). Off unless a graphic asks for it.
+- **Graphics design skills** — `taste-skill` (Leonxlnx/taste-skill) and `hallmark` (Nutlope/hallmark), vendored and
+  pinned in `skills-lock.json`: anti-generic art direction for HTML-built graphics (HyperFrames compositions, cards,
+  takeovers). Both are written for web pages: take their taste rules, never their page structure, and the house rules
+  (`presets/motion-craft.md`, RULES.md, a job's brand kit) win where they disagree.
 - **Three.js beats (optional)** — [`workflows/three-beats/`](workflows/three-beats/README.md): real motion / 3D for a
   beat that needs it, built directly in a HyperFrames composition (no `three` skill exists in the registry). Every scene
   renders from HyperFrames time only (paused GSAP timeline + `hf-seek` + the runtime's three adapter; never

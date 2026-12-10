@@ -9,7 +9,9 @@ written into the locked presets (`presets/*.md`, `presets/captions/`, `presets/t
   weight / colour / box, shadow / stroke), topic label, split layout, screenshot cards, takeovers, zoom pattern, SFX, music.
   Grades are never copied from a reference (CLAUDE.md: grade to the room you have).
 - Use on a job: `uv run presets/styles/apply.py <name> <clip.mp4> <words.json> <out.mp4> [--title "…"] [--panels a.png,…]
-  [--cards "img:t0:t1;…"] [--takeover "t0:t1:WORD"]` — panels/cards/takeovers take the job's own real assets.
+  [--cards "img:t0:t1;…"] [--takeover "t0:t1:WORD"] [--cutout matte.mkv]` — panels/cards/takeovers take the job's own
+  real assets. `--cutout` (a matte from `workflows/cutout.py` for the takeover window) puts the takeover word BEHIND the
+  speaker, who stays in place; without it the speaker sits below the word.
 - Add references: put links in `references/<name>/links.txt` → `references/rebuild.sh <name>` → ask Claude to rebuild the
   preset. New creator: make the folder + links.txt the same way.
 Presets (2026-12-09): `hormozi`, `nick-saraev`, `graphic-heavy`, `minolee`. Side-by-sides (reference | Ad C's opening in
