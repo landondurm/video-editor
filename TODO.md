@@ -2,6 +2,12 @@
 
 Open work on the editor itself (not per-job notes; those live in `projects/<job>/NOTES.md`).
 
+## Step 6: research (skipped for now, 2026-12-10)
+
+From the 8-step optional-features program. Skipped at the user's call; pick it up when they say so.
+**First:** check whether Sandcastles.ai has a plugin for the data part, and report the options to the user before
+building anything. Do not build until they choose.
+
 ## FirstGen card redesign
 
 **When:** after the cleaning-ad hook test is done. Until then the FirstGen brand kit is temporarily exempt from the
