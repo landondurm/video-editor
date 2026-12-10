@@ -1,0 +1,21 @@
+{
+  "name": "FirstGen",
+  "source": "User spec 2026-11-23; logos from firstgen.dev (/firstgen/brand/firstgen-lockup.svg, site icon)",
+  "color": {
+    "black": "#000000",
+    "white": "#FFFFFF",
+    "neutral-light": "#F4F4F5",
+    "neutral-line": "#D9D9DE",
+    "accent-purple": "#8913EB"
+  },
+  "rules": {
+    "accent-purple": "thin accent line only (1-3 px rule/stroke at 1080p); never a filled chip, box, background or text fill"
+  },
+  "fonts": {
+    "all": { "family": "Sora", "file": "fonts/Sora.ttf", "source": "Google Fonts (OFL)", "variable_weights": [100, 800] }
+  },
+  "logos": {
+    "lockup": "logos/firstgen-lockup.svg",
+    "mark": "logos/firstgen-mark.svg"
+  }
+}
