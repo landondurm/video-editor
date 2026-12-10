@@ -82,12 +82,18 @@ def draw_title():
     im = Image.new("RGBA", (Wd, Ht), (0, 0, 0, 0)); d = ImageDraw.Draw(im); asc, desc = f.getmetrics(); lh = asc + desc
     w = max(f.getlength(l) for l in lines); pad = 26; bw, bh = w + 2 * pad, lh * len(lines) + pad
     x0, y0 = (Wd - bw) / 2, Ht * T["y"] - bh / 2
+    if Ht > Wd: y0 = max(y0, Ht * 200 / 1920 + bh * 0.06 + 2)          # short-form: never into the top 200 px band (incl. the 1.12× pop)
+    global TITLE_CY; TITLE_CY = y0 + bh / 2                             # the pop-in scales around the box's real centre
     if T.get("plate"): d.rounded_rectangle([x0 + 8, y0 + 10, x0 + bw + 8, y0 + bh + 10], radius=14, fill=tuple(T["plate"]) + (255,))
     if T.get("box"): d.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=14, fill=tuple(T["box"]) + (255,))
     if T.get("shadow"):
         sh = Image.new("RGBA", im.size, (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
-        for i, l in enumerate(lines): sd.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh + 3), l, font=f, fill=(0, 0, 0, 160))
-        im.alpha_composite(Image.fromarray(cv2.GaussianBlur(np.array(sh), (0, 0), 4))); d = ImageDraw.Draw(im)
+        k = float(arg("--title-shadow") or 1)                         # strength: 1 = the style's own; >1 = denser, wider
+        for i, l in enumerate(lines): sd.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh + 3), l, font=f, fill=(0, 0, 0, min(255, int(160 * k))),
+                                             stroke_width=int(3 * (k - 1)), stroke_fill=(0, 0, 0, min(255, int(160 * k))))
+        g = cv2.GaussianBlur(np.array(sh), (0, 0), 4 + 2 * (k - 1))
+        for _ in range(max(1, round(k))): im.alpha_composite(Image.fromarray(g))   # stacked → a dark halo behind the type
+        d = ImageDraw.Draw(im)
     for i, l in enumerate(lines): d.text(((Wd - f.getlength(l)) / 2, y0 + pad / 2 + i * lh), l, font=f, fill=tuple(T["fill"]) + (255,),
                                          stroke_width=int(T.get("stroke", 0)), stroke_fill=(0, 0, 0, 255))
     return np.array(im)
@@ -190,7 +196,7 @@ while True:
         else: fr = (fr * (1 - a) + ov[..., :3] * a).astype(np.uint8)
     if TITLE_IM is not None and t < P["title"]["until"]:
         sc = 1 + 0.12 * max(0, 1 - t / 0.15); a_ = TITLE_IM
-        if sc > 1.001: a_ = cv2.warpAffine(TITLE_IM, np.array([[sc, 0, Wd / 2 * (1 - sc)], [0, sc, Ht * P["title"]["y"] * (1 - sc)]], np.float32), (Wd, Ht))
+        if sc > 1.001: a_ = cv2.warpAffine(TITLE_IM, np.array([[sc, 0, Wd / 2 * (1 - sc)], [0, sc, TITLE_CY * (1 - sc)]], np.float32), (Wd, Ht))
         al = a_[..., 3:4] / 255.0 * min(1, (P["title"]["until"] - t) / 0.12); fr = (fr * (1 - al) + a_[..., :3] * al).astype(np.uint8)
     enc.stdin.write(fr.tobytes()); n += 1
 dec.wait(); enc.stdin.close(); enc.wait()

@@ -34,11 +34,16 @@
       255,
       255
     ],
-    "box": null,
-    "plate": null,
-    "shadow": true,
-    "stroke": 5,
-    "_rule": "RULES.md 2026-12-10: no text in a plain box (hook cards, titles, graphics): red box + plate off, outline + shadow instead",
+    "box": [
+      228,
+      32,
+      26
+    ],
+    "plate": [
+      20,
+      20,
+      20
+    ],
     "y": 0.12
   },
   "zoom": {

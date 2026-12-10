@@ -226,7 +226,7 @@ def captions(vdir, tag, vertical, P):
     cuts = json.load(open(os.path.join(vdir, "cuts.json")))["segments"]; acc, ct = 0.0, []
     for c in cuts[:-1]: acc += c["end"] - c["start"]; ct.append(round(acc, 3))
     wj = os.path.join(vdir, "words.json"); json.dump({"duration": probe(src)["duration"], "cuts": ct, "words": words}, open(wj, "w"))
-    sh(["uv", "run", "-q", os.path.join(REPO, "presets/styles/apply.py"), style, src, wj, out, "--title", P["hook_text"]])     # complete-thought copy (RULES.md), never a cut-off topic fragment
+    sh(["uv", "run", "-q", os.path.join(REPO, "presets/styles/apply.py"), style, src, wj, out, "--title", P["hook_text"]] + (["--title-shadow", "2"] if style == "minolee" else []))   # top line over bright backgrounds (2026-12-10)     # complete-thought copy (RULES.md), never a cut-off topic fragment
     why = {"hormozi": "reference style 'hormozi' — punchy talking head: chest-height captions, one bold word, topic label from the opening line",
            "minolee": "reference style 'minolee' — native-app look for a casual to-camera clip: small TikTok Sans captions, top hook line"}[style]
     return out, why
