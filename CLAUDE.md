@@ -295,6 +295,11 @@ background/filler only (platform UI + device chrome sit there).
 
 - **Core editing:** `rough-cut`, `graphics-plan`, the locked caption presets (`presets/captions-style.md`,
   `presets/tiktok-raw-style.md` + their `build.py`), `background-music`, `thumbnail-generator`
+- **Three.js beats (optional)** — [`workflows/three-beats/`](workflows/three-beats/README.md): real motion / 3D for a
+  beat that needs it, built directly in a HyperFrames composition (no `three` skill exists in the registry). Every scene
+  renders from HyperFrames time only (paused GSAP timeline + `hf-seek` + the runtime's three adapter; never
+  `requestAnimationFrame` or the clock) — `node workflows/three-beats/check.mjs <html>` before every render. Opt-in per
+  beat; presets stay the default for everything else.
 - **`graphics-plan`** — the step-3a creative-direction skill: reads the rough-cut transcript and
   decides, beat by beat, where graphics go, what kind, and whether a line needs one at all. Outputs
   `projects/<job>/graphics-plan.{json,md}`. It never renders.
