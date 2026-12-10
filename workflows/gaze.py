@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10,<3.13"
-# dependencies = ["mediapipe==0.10.14", "opencv-python-headless", "numpy"]
+# dependencies = ["mediapipe==0.10.35", "opencv-python-headless", "numpy"]
 # ///
 """
 gaze.py — per-frame eye-line tracking for talking-head footage: is the talent looking into the
@@ -60,24 +60,34 @@ def clip_files(job):
 def features(path):
     import cv2, mediapipe as mp
     pr = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                    "stream=width,height,r_frame_rate", "-of", "json", path], capture_output=True, text=True).stdout)["streams"][0]
+                                    "stream=width,height,r_frame_rate:stream_side_data=rotation", "-of", "json", path], capture_output=True, text=True).stdout)["streams"][0]
     w, h = pr["width"], pr["height"]; num, den = map(int, pr["r_frame_rate"].split("/")); fps = num / den
+    rot = next((int(float(sd.get("rotation", 0))) for sd in pr.get("side_data_list", []) if "rotation" in sd), 0)
+    if abs(rot) % 180 == 90:       # rotation flag: ffmpeg auto-rotates on decode, so frames come out h×w
+        w, h = h, w
     sh = round(SW * h / w / 2) * 2
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={SW}:{sh}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
                          stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)
-    fm = mp.solutions.face_mesh.FaceMesh(static_image_mode=False, max_num_faces=1, refine_landmarks=True,
-                                         min_detection_confidence=0.5, min_tracking_confidence=0.5)
+    # 2026-12-07: mediapipe 0.10.14 (the legacy mp.solutions.face_mesh API) is gone from PyPI and no installable mac
+    # wheel still has `solutions`, so this uses the Tasks FaceLandmarker: the same 478-point topology as Face Mesh with
+    # refine_landmarks=True (irises 468–477), same landmark ids, so every feature below is unchanged.
+    from mediapipe.tasks import python as mpt
+    from mediapipe.tasks.python import vision as mpv
+    model = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "models", "face_landmarker.task")
+    fm = mpv.FaceLandmarker.create_from_options(mpv.FaceLandmarkerOptions(base_options=mpt.BaseOptions(model_asset_path=model),
+        running_mode=mpv.RunningMode.VIDEO, num_faces=1, min_face_detection_confidence=0.5, min_face_presence_confidence=0.5,
+        min_tracking_confidence=0.5))
     rows = []; n = 0; size = SW * sh * 3
     while True:
         buf = p.stdout.read(size)
         if len(buf) < size:
             break
         img = np.frombuffer(buf, np.uint8).reshape(sh, SW, 3)
-        res = fm.process(img)
-        if not res.multi_face_landmarks:
+        res = fm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(img)), int(n * 1000 / fps))
+        if not res.face_landmarks:
             rows.append(None)
         else:
-            L = np.array([(q.x * SW, q.y * sh) for q in res.multi_face_landmarks[0].landmark])
+            L = np.array([(q.x * SW, q.y * sh) for q in res.face_landmarks[0]])
             def eye(o, i, u, lo, ir):
                 c0, c1 = L[o], L[i]; wdt = np.linalg.norm(c1 - c0) + 1e-6
                 ax = (c1 - c0) / wdt                                 # along the eye
