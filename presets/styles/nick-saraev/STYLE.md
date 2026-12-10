@@ -72,6 +72,29 @@ the cut, the highlight box snaps on with the word. B-roll is never stock: it's t
 - Build each beat from its own reference moment so the layouts change like his; keep his bordered speaker box and his
   full-face cuts where he cuts to full face (an earlier no-box / no-full-face ruling was withdrawn the same day).
 
+## Moves — the design vocabulary, look A "cream card" (engine: `presets/styles/moves/nick_cream.py`)
+The preset is his vocabulary, **not** a previous job's graphics with new text. On every new video: read the transcript
+beat by beat, decide what each beat IS (a process, a comparison, a product action, a count…), pick the move made for
+that, and fill it with that beat's own words, 3D icons and the job's own real captures. Never reuse a previous job's
+graphics or copy. Vary the layout the way he does: card moves change every beat, a full-face cut every 2–3 cards, the
+same move never twice in a row (the engine refuses it).
+
+| Move | Layout · visual · type · motion | Use it when the beat is… | Reference moment |
+|---|---|---|---|
+| `title_fan` | card zone above his bordered box: headline + terracotta label, fanned numbered cards with 3D icons that lift in turn, optional chip | the opening hook, or a count / list of N | fanned cards 1.8 s / 3.75 s |
+| `flow` | one wide card: three numbered icon nodes joined by a line, each lights up on its word; serif-italic accent | a process, sequence or steps | flow card 8.25 s |
+| `app_dropdown` | a built app card (sidebar-free UI, rising bars); the cursor travels and clicks the button on the word, a dropdown ticks off | an action in a product (build, export, choose) | app card + cursor 44.0 s |
+| `photo_card` | one card with a real capture cropped tight on the readable part, slow push, status chip; big serif-italic label | one real result or screen | photo card 17.3 s |
+| `repo_card` | browser card: owner / name, Star on the word, tag chips, a big bouncing 3D icon | introducing a product, feature or tool by name | repo card 23.25 s |
+| `compare` | two tilted cards side by side, ✗ on the old one, ✓ on the word; serif-italic label | a comparison: old vs new, slow vs fast | ✗ / ✓ cards 29.25 s |
+| `offset` | no speaker: a small white card and a dark card offset across the cream page, rows filling in, a chip on the word | a pairing: before/after, input → output, something missing | offset cards 20.25 s |
+| `face` | full-face cut on his grey studio, white captions, coming words grey | an opinion, an emphasis, a turn; 0.5–1.2 s between card sections | full-face cuts between sections |
+
+Not built yet: the magnifier over a tight crop (31 s); the look B grid/blueprint moves (params.json + `apply.py` still
+render look B's split layout). Captions on card moves: dark under the card, coming words grey.
+Run: write `projects/<job>/styles/plan-nick-cream.json`, then
+`uv run --with numpy --with opencv-python-headless --with pillow python presets/styles/moves/render.py nick-cream <plan> <out.mp4>`.
+
 ## Pace — graphics per second (measured 2026-12-10, `uv run references/pace.py nick-saraev`)
 5 videos, 3.5 min, 65 graphic appearances (a graphic = a panel or full page; a panel swap is a new one):
 - **0.31 new graphics per second** (18.3/min; one every **3.27 s**). Per video 11.5–24.4/min.

@@ -150,6 +150,9 @@ from frame 1, and flags any missing part in the storyboard with a line to re-rec
 creator's videos (`references/<name>/links.txt` → `references/rebuild.sh <name>`), each with a brand sheet split into
 every-video / most / once, built only from what repeats; `presets/styles/apply.py <name> …` edits a clip in that style.
 Never blended, never written into the locked presets, never copies a reference's grade. Off unless a style is named.
+`graphic-heavy` and `nick-saraev` (look A) render through the move engine `presets/styles/moves/render.py`: each style
+sheet's "Moves" table is the creator's design vocabulary; pick a move per beat from what's said, write the job's
+`styles/plan-<style>.json`, never reuse a previous job's graphics.
 
 **Optional before step 7: storyboard review** — [`workflows/storyboard/`](workflows/storyboard/README.md) builds a local
 page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the

@@ -80,6 +80,32 @@ moody stock, graded to match, used as punctuation.
   change through the video like the reference; the background stays the reference's flat off-white and chest captions
   are used where the reference uses them (an earlier gradient / no-chest-caption ruling was withdrawn the same day).
 
+## Moves — the design vocabulary (engine: `presets/styles/moves/graphic_heavy.py`)
+The preset is this creator's vocabulary, **not** a previous job's graphics with new text. On every new video: read the
+transcript beat by beat, decide what each beat IS (a number, a list, a product screen, a claim…), pick the move made for
+that, and fill it with that beat's own words, icons and the job's own real captures. Never reuse a previous job's
+graphics or copy. Vary the layout through the video the way the references do: speaker shots and full-page takeovers
+alternate, the same move never twice in a row (the engine refuses it), and the pace above sets how many beats get one.
+
+| Move | Layout · visual · type · motion | Use it when the beat is… | Reference moment |
+|---|---|---|---|
+| `chest_italic` | speaker cut out on off-white; italic-serif lead-in + orange caps on the chest, no box; words land on their beat | a hook, an address to the viewer, a line with one emphasis phrase | "spoke to the / EXACT RIGHT PERSON" 30.75 s |
+| `chest_caps` | speaker; white caps line + bigger orange caps line on the chest | a setup or condition clause; a line that builds to its last words | "MY CONTENT TO AN / EXPENSIVE AG…" 46.5 s |
+| `row_giant` | speaker; the phrase in a small centred orange word row above, ONE giant orange word behind the head | a sentence with one key noun (the topic word) | word row + giant word 13.6 s |
+| `bw_corner_giant` | speaker in B&W; small corner word + giant word behind | a declaration or identity line, a punchy short word | "I'M THE FOUNDER" 9.25 s |
+| `icon_row` | speaker; 2–4 colourful 3D icons pop in across the top, one per beat; words on the chest | naming tools, channels, services, features | app-icon row on top 59.25 s |
+| `tiles` | full page; orange label circled in a hand-drawn ring; orange squares fill in one by one | a count of equal units (days, weeks, pages, cities) or a short list of equal items | oval label + day tiles 32.2 s |
+| `phone` | full page; one orange-rimmed phone, a real capture or a list that fills in on the words | something on a phone or product screen: calls, texts, a profile, an app | orange-rim phone 3.0 s |
+| `brush_banner` | full page; white caps knocked out of rough orange brush strokes, each on its word; a handwritten note; optional phone rising | the product's claim or promise, a name, a slogan | "UNIQUE MESSAGE" 15.75 s |
+| `fanned_phones` | speaker in front of 2–3 fanned phones with real captures | many outputs or examples (pages, posts, sites) | phone cards fanned behind him 33.75 s |
+| `ring` | full page; orange node cards with 3D icons around a two-line title, joined as they appear | a system or hub with parts (a dashboard, channels feeding one thing) | icon tiles in a ring 53.25 s |
+| `numeral` | solid orange page; a giant white serif number pushing in, an italic serif word across it | one key number (a time, a count, a price, a step) | serif numeral on orange 11.2 s |
+
+Not built yet (add a move when a video needs one): teal-graded stock b-roll with an italic serif word (36 s); an orange
+name pill ("JACK" ~78 s); a handwritten label with an arrow to his head ("23-YEAR-OLD FOUNDER").
+Run: write `projects/<job>/styles/plan-graphic-heavy.json` (beats with `move`, the move's params and a `why`), then
+`uv run --with numpy --with opencv-python-headless --with pillow python presets/styles/moves/render.py graphic-heavy <plan> <out.mp4>`.
+
 ## Pace — graphics per second (measured 2026-12-10, `uv run references/pace.py graphic-heavy`)
 4 videos, 5.1 min, 142 graphic appearances (a graphic = a full page, mock-up, cut-out-over-word or orange takeover):
 - **0.46 new graphics per second** (27.9/min; one every **2.15 s**). Per video 12–46/min: the fastest flashes 0.3 s

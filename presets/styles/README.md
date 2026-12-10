@@ -16,6 +16,15 @@ written into the locked presets (`presets/*.md`, `presets/captions/`, `presets/t
   with `--cutout` covering the clip, the speaker is cut out onto the page's grid. `--inserts "clip.mov:t0:t1;…"` puts
   full-frame graphic clips over the footage (captions stay on top). `--punch-at "t,…"` adds punch-in points (zoom
   only), e.g. at every graphic boundary. Pace targets per style: `references/pace.py <name>` → the sheet's Pace section.
+- **Moves (graphic-heavy, nick-saraev look A):** these two render through the move engine in `presets/styles/moves/`
+  instead of `apply.py`. Each style sheet's "Moves" table is the creator's design vocabulary (layout, visual, type,
+  motion, when to use it). Per job, read the transcript beat by beat, pick a move per beat, and write
+  `projects/<job>/styles/plan-<style>.json` (`base`, `words`, `matte` from `workflows/cutout.py` on a 1080×1920 copy,
+  `face` from `workflows/face-frame.py`, `beats` with `t0/t1/move/why` + the move's params filled from that beat's own
+  words and the job's own captures). Then `uv run --with numpy --with opencv-python-headless --with pillow python
+  presets/styles/moves/render.py <graphic-heavy|nick-cream> <plan.json> <out.mp4>`. The engine frames the speaker from
+  the clip's own face measurement (tight head-and-shoulders, above the hands), refuses the same move twice in a row,
+  and fails the render if a head is cropped on any cut-out frame. Never reuse a previous job's graphics.
 - Add references: put links in `references/<name>/links.txt` → `references/rebuild.sh <name>` → ask Claude to rebuild the
   preset. New creator: make the folder + links.txt the same way.
 Presets (2026-12-09): `hormozi`, `nick-saraev`, `graphic-heavy`, `minolee`. Side-by-sides (reference | Ad C's opening in
