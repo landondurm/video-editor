@@ -8,6 +8,7 @@ import { Checklist } from "./Checklist";
 import { Lever } from "./Lever";
 import { Steps } from "./Steps";
 import { Captions } from "./Captions";
+import { Highlight } from "./Highlight";
 
 // Size, fps and length come from the render's input props, so one composition serves every
 // overlay at any resolution: { width, height, fps, durationInFrames, ...component props }.
@@ -51,6 +52,7 @@ export const Root: React.FC = () => (
         ["Lever", Lever],
         ["Steps", Steps],
         ["Captions", Captions],
+        ["Highlight", Highlight],
       ] as const
     ).map(([id, C]) => (
       <Composition key={id} id={id} component={C as unknown as React.FC<Record<string, unknown>>} width={1920} height={1080}
