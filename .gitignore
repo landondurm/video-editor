@@ -128,3 +128,7 @@ references/*/analysis.log
 references/_demo/*.mp4
 references/_demo/*.wav
 references/_demo/*.json
+
+# Job folders: never committed from here on (footage, renders, client material). Files already tracked under
+# projects/ stay tracked; this only stops new ones. The per-media rules above are kept for reference.
+/projects/
