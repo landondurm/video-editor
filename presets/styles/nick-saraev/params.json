@@ -6,5 +6,6 @@
              "panel_box": [0.06, 0.05, 0.88, 0.42], "speaker_box": [0.06, 0.58, 0.88, 0.40], "speaker_src_y": 0.1, "radius": 22,
              "handles": true, "handle_rgb": [45, 123, 255], "panel_every_s": 2.5},
   "zoom": {"punch": [1.0, 1.12], "anchor_y": 0.36},
-  "grade": {}, "sfx": {}, "music": {"bed": true, "track": null}
+  "grade": {}, "sfx": {}, "music": {"bed": true, "track": null},
+  "pace": {"graphics_per_s": 0.31, "graphic_len_median_s": 2.07, "graphic_len_p25_p75_s": [1.16, 2.84], "graphic_share": 0.65, "talking_gap_median_s": 2.6, "source": "references/nick-saraev/analysis/pace.json (references/pace.py)"}
 }

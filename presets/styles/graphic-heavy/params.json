@@ -65,5 +65,6 @@
     "bed": true,
     "track": null
   },
-  "_grade_note": "the reference's moody teal grade is NOT applied: CLAUDE.md 'Grade to the room you have' \u2014 the look comes from graphics, type and pacing"
+  "_grade_note": "the reference's moody teal grade is NOT applied: CLAUDE.md 'Grade to the room you have' \u2014 the look comes from graphics, type and pacing",
+  "pace": {"graphics_per_s": 0.46, "graphic_len_median_s": 0.95, "graphic_len_p25_p75_s": [0.15, 1.75], "graphic_share": 0.61, "talking_gap_median_s": 2.73, "source": "references/graphic-heavy/analysis/pace.json (references/pace.py)"}
 }
