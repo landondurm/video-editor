@@ -98,6 +98,22 @@
       "sourceType": "registry",
       "skillPath": "skills/talking-head-recut/SKILL.md",
       "computedHash": "ec91591f991fdb6f6ffcfbc4b8fa9756c9700197e0e03a14047bdc99d7972241"
+    },
+    "taste-skill": {
+      "source": "Leonxlnx/taste-skill",
+      "sourceType": "github",
+      "ref": "952435f63acece7d2fcb4b4d3c1786c1c43603e0",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "computedHash": "0c7a5852a5217be79cab422c6d58329b776f0c25bd6da8a7a01707ce75be6206",
+      "note": "vendored 2026-12-10 (step 7, graphics design); copied from the pinned commit, MIT"
+    },
+    "hallmark": {
+      "source": "Nutlope/hallmark",
+      "sourceType": "github",
+      "ref": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "computedHash": "25a1ff92d925b2389e8409f42fb8ad7e033fceca8b5d1f07ed4ca4c28da53dc3",
+      "note": "vendored 2026-12-10 (step 7, graphics design); copied from the pinned commit, MIT"
     }
   }
 }
