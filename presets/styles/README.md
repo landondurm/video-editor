@@ -12,6 +12,10 @@ written into the locked presets (`presets/*.md`, `presets/captions/`, `presets/t
   [--cards "img:t0:t1;…"] [--takeover "t0:t1:WORD"] [--cutout matte.mkv]` — panels/cards/takeovers take the job's own
   real assets. `--cutout` (a matte from `workflows/cutout.py` for the takeover window) puts the takeover word BEHIND the
   speaker, who stays in place; without it the speaker sits below the word.
+  `--panel-video panel.mov` (split layouts) plays an animated panel (panel_box size, frame-locked) instead of stills;
+  with `--cutout` covering the clip, the speaker is cut out onto the page's grid. `--inserts "clip.mov:t0:t1;…"` puts
+  full-frame graphic clips over the footage (captions stay on top). `--punch-at "t,…"` adds punch-in points (zoom
+  only), e.g. at every graphic boundary. Pace targets per style: `references/pace.py <name>` → the sheet's Pace section.
 - Add references: put links in `references/<name>/links.txt` → `references/rebuild.sh <name>` → ask Claude to rebuild the
   preset. New creator: make the folder + links.txt the same way.
 Presets (2026-12-09): `hormozi`, `nick-saraev`, `graphic-heavy`, `minolee`. Side-by-sides (reference | Ad C's opening in

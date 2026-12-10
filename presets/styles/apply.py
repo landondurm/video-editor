@@ -18,6 +18,10 @@ PANELS = [os.path.abspath(x) for x in arg("--panels").split(",")] if arg("--pane
 CARDS = [(os.path.abspath(a), float(b), float(c)) for a, b, c in (x.rsplit(":", 2) for x in arg("--cards").split(";"))] if arg("--cards") else []   # real screenshot cards
 TAKE = [(float(a), float(b), w) for a, b, w in (x.split(":", 2) for x in arg("--takeover").split(";"))] if arg("--takeover") else []
 CUT = arg("--cutout")                                                  # optional matte from workflows/cutout.py (white = person)
+PANEL_VID = arg("--panel-video")                                       # split layout: an animated panel (panel_box size) instead of stills
+INSERTS = [(os.path.abspath(a), float(b), float(c)) for a, b, c in (x.rsplit(":", 2) for x in arg("--inserts").split(";"))] if arg("--inserts") else []
+PUNCH_AT = [float(x) for x in arg("--punch-at").split(",")] if arg("--punch-at") else []   # extra punch-in points (zoom only)
+SPK_CROP = [int(v) for v in arg("--speaker-crop").split(",")] if arg("--speaker-crop") else None   # split: speaker source window x0,y0,w
 P = json.load(open(os.path.join(HERE, name, "params.json"))); W = json.load(open(wj))
 C, Z, G, X = P["captions"], P.get("zoom", {}), P.get("grade", {}), P.get("sfx", {})
 def probe(f):
@@ -125,31 +129,61 @@ for pth in PANELS:
     sc_ = pw / im_.shape[1]; im_ = cv2.resize(im_, (pw, int(im_.shape[0] * sc_)), interpolation=cv2.INTER_AREA)[:ph]
     if im_.shape[0] < ph: im_ = np.vstack([im_, np.full((ph - im_.shape[0], pw, 3), 255, np.uint8)])
     PANEL_IMS.append(im_)
-def split_frame(fr, t):
+def split_frame(fr, t, zm=None):
     out = BG.copy()
-    if PANEL_IMS:
+    if PANEL_VID:                                                      # animated panel, frame-locked to the clip
+        px, py, pw, ph = [int(v * (Wd if i % 2 == 0 else Ht)) for i, v in enumerate(L["panel_box"])]
+        pf = PANEL_R.get(int(round(t * fps)))
+        if pf is not None:
+            cv2.rectangle(out, (px + 6, py + 10), (px + pw + 6, py + ph + 10), (200, 200, 198), -1)
+            m = rr_mask(pw, ph, L.get("radius", 18)); out[py:py + ph, px:px + pw] = (out[py:py + ph, px:px + pw] * (1 - m) + pf * m).astype(np.uint8)
+    elif PANEL_IMS:
         px, py, pw, ph = [int(v * (Wd if i % 2 == 0 else Ht)) for i, v in enumerate(L["panel_box"])]
         k_ = (sum(1 for c in cuts if c <= t) + int(t // L.get("panel_every_s", 99))) % len(PANEL_IMS)
         cv2.rectangle(out, (px + 6, py + 10), (px + pw + 6, py + ph + 10), (200, 200, 198), -1)          # soft shadow
         m = rr_mask(pw, ph, L.get("radius", 18)); out[py:py + ph, px:px + pw] = (out[py:py + ph, px:px + pw] * (1 - m) + PANEL_IMS[k_] * m).astype(np.uint8)
     sx, sy, sw, sh = [int(v * (Wd if i % 2 == 0 else Ht)) for i, v in enumerate(L["speaker_box"])]
-    src = fr[int(Ht * L.get("speaker_src_y", 0.08)):, :]; sc2 = sw / src.shape[1]; sp_ = cv2.resize(src, (sw, int(src.shape[0] * sc2)))[:sh]
+    if SPK_CROP:                                                       # frame the speaker like the references (head near the top)
+        x0_, y0_, w_ = SPK_CROP; h_ = int(w_ * sh / sw); src = fr[y0_:y0_ + h_, x0_:x0_ + w_]
+    else: src = fr[int(Ht * L.get("speaker_src_y", 0.08)):, :]
+    sc2 = sw / src.shape[1]; sp_ = cv2.resize(src, (sw, int(src.shape[0] * sc2)))[:sh]
     if sp_.shape[0] < sh: sp_ = np.vstack([sp_, np.repeat(sp_[-1:], sh - sp_.shape[0], 0)])
-    m = rr_mask(sw, sh, L.get("radius", 18)); out[sy:sy + sh, sx:sx + sw] = (out[sy:sy + sh, sx:sx + sw] * (1 - m) + sp_ * m).astype(np.uint8)
+    mt = matte_at(t, zm)
+    if mt is not None:                                                 # CUT-OUT: the speaker on the page's grid, no room behind
+        msrc = mt[y0_:y0_ + h_, x0_:x0_ + w_, 0] if SPK_CROP else mt[int(Ht * L.get("speaker_src_y", 0.08)):, :, 0]
+        ms = cv2.resize(msrc, (sw, int(msrc.shape[0] * sc2)))[:sh]
+        if ms.shape[0] < sh: ms = np.vstack([ms, np.repeat(ms[-1:], sh - ms.shape[0], 0)])
+        m = (rr_mask(sw, sh, L.get("radius", 18))[..., 0] * ms)[..., None]
+    else: m = rr_mask(sw, sh, L.get("radius", 18))
+    out[sy:sy + sh, sx:sx + sw] = (out[sy:sy + sh, sx:sx + sw] * (1 - m) + sp_ * m).astype(np.uint8)
     if L.get("handles"):                                                       # design-tool selection frame round the speaker
         hc = tuple(L.get("handle_rgb", [40, 120, 255])); cv2.rectangle(out, (sx, sy), (sx + sw, sy + sh), hc, 2)
         for hx, hy in ((sx, sy), (sx + sw, sy), (sx, sy + sh), (sx + sw, sy + sh), (sx + sw // 2, sy), (sx + sw // 2, sy + sh)):
             cv2.rectangle(out, (hx - 7, hy - 7), (hx + 7, hy + 7), (255, 255, 255), -1); cv2.rectangle(out, (hx - 7, hy - 7), (hx + 7, hy + 7), hc, 2)
     return out
 TK_FONT = None
+class Seq:
+    """Frames of a video read forward on demand (frames are asked for in time order), so a long matte or panel video
+    never sits in memory. get(i) → frame i, or None past the end."""
+    def __init__(s, path, w, h, fmt, ch):
+        s.p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", fmt, "-s", f"{w}x{h}", "-"], stdout=subprocess.PIPE)
+        s.sz, s.shape, s.i, s.f = w * h * ch, (h, w, ch) if ch > 1 else (h, w), -1, None
+    def get(s, i):
+        while s.i < i:
+            b = s.p.stdout.read(s.sz)
+            if len(b) < s.sz: return s.f if s.f is not None and i - s.i < 3 else None
+            s.f = np.frombuffer(b, np.uint8).reshape(s.shape); s.i += 1
+        return s.f
 MATTE = None
-if CUT:                                                                # the cut-out window, frame by frame (short: a takeover)
-    MJ = json.load(open(os.path.splitext(CUT)[0] + ".json"))
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", CUT, "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
-    MATTE = np.frombuffer(raw, np.uint8).reshape(-1, Ht, Wd)
+if CUT:                                                                # the cut-out matte, frame by frame
+    MJ = json.load(open(os.path.splitext(CUT)[0] + ".json")); MATTE = Seq(CUT, Wd, Ht, "gray", 1)
+if PANEL_VID:
+    _pb = [int(v * (Wd if i % 2 == 0 else Ht)) for i, v in enumerate(L["panel_box"])]; PANEL_R = Seq(PANEL_VID, _pb[2], _pb[3], "rgb24", 3)
+INS_R = {pth: Seq(pth, Wd, Ht, "rgb24", 3) for pth, _, _ in INSERTS}
 def matte_at(t, zm):
     if MATTE is None or not (MJ["from"] - 0.5 / fps <= t < MJ["to"]): return None
-    m = MATTE[min(len(MATTE) - 1, max(0, int(round((t - MJ["from"]) * fps))))]
+    m = MATTE.get(max(0, int(round((t - MJ["from"]) * fps))))
+    if m is None: return None
     if zm is not None: m = cv2.warpAffine(m, zm, (Wd, Ht), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)   # same punch-in as the frame
     return m.astype(np.float32)[..., None] / 255.0
 HEAD = {}
@@ -182,7 +216,7 @@ def takeover_frame(fr, t, tk, zm=None):
     y0 = int(Ht * TK.get("speaker_y", 0.3)); out[y0:] = g[int(Ht * 0.12):int(Ht * 0.12) + Ht - y0]
     return out
 def zoom_at(t):
-    shots = [0.0] + cuts + [W["duration"]]; k = max(i for i in range(len(shots) - 1) if shots[i] <= t) if t >= 0 else 0
+    shots = [0.0] + sorted(cuts + PUNCH_AT) + [W["duration"]]; k = max(i for i in range(len(shots) - 1) if shots[i] <= t) if t >= 0 else 0
     s0, s1 = shots[k], shots[min(k + 1, len(shots) - 1)]
     z = 1.0
     if Z.get("punch"): z = Z["punch"][k % len(Z["punch"])]
@@ -205,7 +239,7 @@ while True:
     if abs(z - 1) > 1e-4:
         cx, cy = Wd / 2, Ht * Z.get("anchor_y", 0.36)
         M = np.array([[z, 0, cx - z * cx], [0, z, cy - z * cy]], np.float32); fr = cv2.warpAffine(fr, M, (Wd, Ht), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    if L.get("type") == "split": fr = split_frame(fr, t)
+    if L.get("type") == "split": fr = split_frame(fr, t, M)
     cd_ = next((x for x in CARD_IMS if x[1] <= t < x[2]), None)
     if cd_ is not None:
         ci, c0, c1 = cd_[0], cd_[1], cd_[2]; cx0, cy0 = int(Wd * CP.get("x", 0.06)), int(Ht * CP.get("y", 0.05))
@@ -213,6 +247,10 @@ while True:
         fr = fr.copy(); fr[cy0:cy0 + ch, cx0:cx0 + cw] = (fr[cy0:cy0 + ch, cx0:cx0 + cw] * (1 - m) + ci * m).astype(np.uint8)
     tk = next((x for x in TAKE if x[0] <= t < x[1]), None)
     if tk: fr = takeover_frame(fr, t, tk, M)
+    ins = next((x for x in INSERTS if x[1] <= t < x[2]), None)          # a full-frame graphic clip, under the captions
+    if ins:
+        f_ = INS_R[ins[0]].get(int(round((t - ins[1]) * fps)))
+        if f_ is not None: fr = f_.copy(); tk = tk or ins
     pg = next((p for p in pages if p[0]["s"] - 0.02 <= t < (pages[pages.index(p) + 1][0]["s"] if pages.index(p) + 1 < len(pages) else p[-1]["e"] + 0.4)), None)
     if pg is not None:
         act = max([i for i, w in enumerate(pg) if w["s"] <= t + 0.01] or [0])
@@ -231,6 +269,8 @@ while True:
         al = a_[..., 3:4] / 255.0 * min(1, (P["title"]["until"] - t) / 0.12); fr = (fr * (1 - al) + a_[..., :3] * al).astype(np.uint8)
     enc.stdin.write(fr.tobytes()); n += 1
 dec.wait(); enc.stdin.close(); enc.wait()
+for r_ in [MATTE, globals().get("PANEL_R")] + list(INS_R.values()):  # readers stopped early: close them quietly
+    if r_ is not None: r_.p.stdout.close(); r_.p.kill(); r_.p.wait()
 # audio: the clip's voice + SFX on the style's trigger (+ optional music bed if params name a track)
 SFXD = os.path.join(REPO, "projects/brent-hook-test-ads/audio/r4/sfx"); hits = []
 if X.get("on") == "caption": hits = [p[0]["s"] for p in pages]
