@@ -139,7 +139,7 @@ def photo_card(c, b, t):        # params: name, chip, image (a real capture), cr
         cd.text((o + 1000 - cw, o + 32), b["chip"], font=FT(SB, 38), fill=(30, 120, 60))
     src = c.img(b["image"]); src = src.crop(tuple(b["crop"])) if b.get("crop") else src; z = 1 + 0.06 * ease(k / 0.5)
     hero = src.resize((int(900 * z), int(src.height * 900 / src.width * z)), Image.LANCZOS); ox = (hero.width - 900) // 2; hero = hero.crop((ox, 0, ox + 900, min(hero.height, 500)))
-    m = Image.new("L", hero.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, hero.width - 1, hero.height - 1], 18, fill=255); cc.paste(hero, (o + 40, o + 110), m)
+    m = Image.new("L", hero.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, hero.width - 1, hero.height - 1], 18, fill=255); cc.paste(hero, (o + 40, o + 110 + (500 - hero.height) // 2), m)   # short crops sit centred
     cd.text((o + 40, o + 636), b.get("footer", ""), font=FT(SR, 34), fill=GREYW); put(im, cc, 20, 200, k)
     d = ImageDraw.Draw(im); lab = b["label"]; fi = FT(IS, 110); d.text(((W - d.textlength(lab, font=fi)) / 2, 960), lab, font=fi, fill=TC); return im     # the label IS the words here
 def repo_card(c, b, t):         # params: url, owner, name, star_word, desc [2 lines], chips [[label, colour]], icon, caption
@@ -170,7 +170,30 @@ def compare(c, b, t):           # params: icon, header, chip, left {head, big, t
         if (ok and t >= tm) or (not ok and t >= b["t0"] + 0.25): mk = ICON("check_mark_button" if ok else "cross_mark", 120); im.paste(mk, (x + (360 if ok else 380), 400), mk)
     lab = b["label"]; fi = FT(IS, 108); d.text(((W - d.textlength(lab, font=fi)) / 2, 980), lab, font=fi, fill=TC); return im          # the label IS the words here
 
+def magnifier(c, b, t):         # params: image, crop, target [x,y] in the crop (the thing named), zoom, name, sub, chip, chip_word, label
+    im = c.boxed(t); k = t - b["t0"]; cc, o = card(980, 700); cd = ImageDraw.Draw(cc)
+    src = c.img(b["image"]); src = src.crop(tuple(b["crop"])) if b.get("crop") else src; sc = 900 / src.width
+    hero = src.resize((900, int(src.height * sc)), Image.LANCZOS).crop((0, 0, 900, 520)); m = Image.new("L", hero.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, 899, 519], 18, fill=255); cc.paste(hero, (o + 40, o + 30), m)
+    tx, ty = b["target"][0] * sc, b["target"][1] * sc; p = ease((k - 0.1) / 0.6); lx, ly = 450 + (tx - 450) * p, 260 + (ty - 260) * p   # the loupe travels to it
+    lx += 8 * math.sin(k * 3) * p; R = 120; z = b.get("zoom", 2.2)
+    big = src.resize((int(src.width * sc * z), int(src.height * sc * z)), Image.LANCZOS); bx, by = int(lx * z - R), int(ly * z - R)
+    lens = big.crop((bx, by, bx + 2 * R, by + 2 * R)); lm = Image.new("L", (2 * R, 2 * R), 0); ImageDraw.Draw(lm).ellipse([0, 0, 2 * R - 1, 2 * R - 1], fill=255)
+    X, Y = o + 40 + lx, o + 30 + ly; cd.line([(X + R * 0.7, Y + R * 0.7), (X + R * 1.35, Y + R * 1.35)], fill=TC, width=26); cd.line([(X + R * 0.7, Y + R * 0.7), (X + R * 1.35, Y + R * 1.35)], fill=(255, 255, 255), width=14)
+    cc.paste(lens, (int(X - R), int(Y - R)), lm); cd.ellipse([X - R - 8, Y - R - 8, X + R + 8, Y + R + 8], outline=TC, width=5); cd.ellipse([X - R - 3, Y - R - 3, X + R + 3, Y + R + 3], outline=(255, 255, 255), width=6)
+    cd.rectangle([o, o + 560, o + 980, o + 700], fill=CARD); cd.text((o + 40, o + 585), b["name"], font=FT(SB, 46), fill=INK); cd.text((o + 40, o + 640), b.get("sub", ""), font=FT(SR, 34), fill=GREYW)
+    on = t >= word_time(c, b, b.get("chip_word", ""), b["t1"] - 0.4); f2 = FT(SB, 46); cw = cd.textlength(b["chip"], font=f2) + 60; x1 = o + 940 - cw
+    if on: cd.rounded_rectangle([x1, o + 586, o + 940, o + 666], 16, fill=TC); cd.text((x1 + 30, o + 596), b["chip"], font=f2, fill=(255, 255, 255))
+    else:
+        for xx in range(int(x1), o + 940, 18): cd.line([(xx, o + 586), (min(xx + 9, o + 940), o + 586)], fill=GREYW, width=3); cd.line([(xx, o + 666), (min(xx + 9, o + 940), o + 666)], fill=GREYW, width=3)
+        cd.line([(x1, o + 586), (x1, o + 666)], fill=GREYW, width=3); cd.line([(o + 940, o + 586), (o + 940, o + 666)], fill=GREYW, width=3); cd.text((x1 + 30, o + 596), b["chip"], font=f2, fill=GREYW)
+    put(im, cc, 20, 200, k + 0.3)
+    if b.get("label"): d = ImageDraw.Draw(im); fi = FT(IS, 100); d.text(((W - d.textlength(b["label"], font=fi)) / 2, 975), b["label"], font=fi, fill=TC)
+    else: c.captions(im, t)
+    return im
+
 MOVES = {
+ "magnifier":    {"fn": magnifier,    "use": "one detail inside a real screen (a column, a number, a setting): a loupe travels to it, a chip lights on the word"},
  "face":         {"fn": face,         "use": "an opinion, an emphasis or a turn in the argument; short beats (0.5-1.2 s) between card sections, every 2-3 cards"},
  "title_fan":    {"fn": title_fan,    "use": "the opening hook, or a count / list of N items (fanned numbered cards with 3D icons)"},
  "flow":         {"fn": flow,         "use": "a process, sequence or steps (3 icon nodes light up on the words)"},

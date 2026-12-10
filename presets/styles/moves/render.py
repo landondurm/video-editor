@@ -2,7 +2,7 @@
 """render.py — render a job in a creator's DESIGN VOCABULARY (graphic-heavy, nick-cream) from a beat plan.
 
   uv run --with numpy --with opencv-python-headless --with pillow python presets/styles/moves/render.py \\
-      <style> <plan.json> <out.mp4>          style = graphic-heavy | nick-cream
+      <style> <plan.json> <out.mp4>          style = graphic-heavy | nick-cream | nick-grid
 
 The preset is a vocabulary of MOVES (presets/styles/<name>/STYLE.md "Moves"), not a previous job's graphics. For every
 new video the editor reads the transcript beat by beat, picks the move that fits each beat (a number, a process, a
@@ -25,7 +25,7 @@ STYLE, PLAN, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 P = json.load(open(PLAN)); JOB = os.path.abspath(P.get("job") or os.path.dirname(os.path.dirname(os.path.abspath(PLAN))))
 J = lambda p: p if os.path.isabs(p) else os.path.join(JOB, p)
 W, H = 1080, 1920
-lib = importlib.import_module({"graphic-heavy": "graphic_heavy", "nick-cream": "nick_cream"}[STYLE])
+lib = importlib.import_module({"graphic-heavy": "graphic_heavy", "nick-cream": "nick_cream", "nick-grid": "nick_grid"}[STYLE])
 
 def probe(f):
     s = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate:format=duration",
@@ -83,7 +83,7 @@ def main():
                             "-map", "0:v", "-map", "1:a", "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv", "-c:v", "libx264",
                             "-crf", "16", "-pix_fmt", "yuv420p", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac",
                             "-b:a", "256k", "-t", f"{DUR}", OUT], stdin=subprocess.PIPE)
-    spk = Speaker(); ctx = lib.Ctx(WORDS, JOB, spk, W, H); n = 0; fsz = BW * BH * 3
+    spk = Speaker(); ctx = lib.Ctx(WORDS, JOB, spk, W, H); ctx.fps = RATE; n = 0; fsz = BW * BH * 3
     while True:
         b = dec.stdout.read(fsz); mb = mat.stdout.read(W * H)
         if len(b) < fsz: break

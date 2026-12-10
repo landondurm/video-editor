@@ -3,7 +3,7 @@ spoken words (from the transcript) plus the plan's params (icons, labels, real i
 Look: flat off-white page (#FCFCFC), the speaker cut out in colour, tight head-and-shoulders; orange #E85416; grotesk set
 tight (Inter); serif numerals (Playfair); italic serif (Instrument Serif); handwriting (Caveat); colourful 3D icons.
 MOVES[name] = {"fn", "use"} — "use" is the when-to-use line (mirrored in presets/styles/graphic-heavy/STYLE.md)."""
-import math, os, numpy as np
+import math, os, subprocess, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 PAGE, OR, ORL, INK, WHITE = (252, 252, 252), (232, 84, 22), (245, 150, 105), (22, 22, 22), (255, 255, 255)
@@ -30,6 +30,19 @@ class Ctx:
     def said(s, b, t): return [w for w in s.beat_words(b) if w["s"] <= t + 0.01]
     def img(s, p): return Image.open(p if os.path.isabs(p) else os.path.join(s.job, p)).convert("RGB")
     def page(s): return Image.new("RGB", (s.W, s.H), PAGE)
+    def footage(s, t, hair_y, bw=False):                                          # the speaker's own shot, uncut (room kept)
+        Mx = s.spk.M(hair_y); s.chin = s.spk.chin(Mx); fr, _ = s.spk.warp(Mx, bw); return Image.fromarray(fr.clip(0, 255).astype(np.uint8))
+    def clip(s, path, at, fx=0.5):                                                # next frame of a b-roll clip (read in order, base fps)
+        k = (path, at)
+        if not hasattr(s, "_clips"): s._clips = {}
+        if k not in s._clips:
+            vf = f"scale=-2:{s.H},crop={s.W}:{s.H}:(iw-{s.W})*{fx}:0,fps={getattr(s, 'fps', 30)}"
+            s._clips[k] = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", str(at), "-i", path if os.path.isabs(path) else os.path.join(s.job, path),
+                                            "-vf", vf, "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            s._last = {}
+        b = s._clips[k].stdout.read(s.W * s.H * 3)
+        if len(b) == s.W * s.H * 3: s._last[k] = np.frombuffer(b, np.uint8).reshape(s.H, s.W, 3)
+        return s._last.get(k, np.zeros((s.H, s.W, 3), np.uint8))
     def cutout(s, t, hair_y, bg_fn=None, bw=False):
         Mx = s.spk.M(hair_y); s.chin = s.spk.chin(Mx); fr, m = s.spk.warp(Mx, bw); s.spk.check(t, m); bg = s.page()
         if bg_fn: bg_fn(bg)
@@ -73,8 +86,9 @@ def rimmed(img, w, radius=60, rim=12, col=OR):
     img = img.resize((w, int(img.height * w / img.width)), Image.LANCZOS); bw, bh = w + 2 * rim, img.height + 2 * rim
     out = Image.new("RGBA", (bw, bh), (0, 0, 0, 0)); ImageDraw.Draw(out).rounded_rectangle([0, 0, bw - 1, bh - 1], radius, fill=col)
     m = Image.new("L", img.size, 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, img.width - 1, img.height - 1], radius - rim, fill=255); out.paste(img, (rim, rim), m); return out
-def phone_from(img, w=560, h=1180):                                              # a real capture, fit to a phone screen (whole width)
-    col = img.resize((w, int(img.height * w / img.width)), Image.LANCZOS); s = Image.new("RGB", (w, h), (247, 244, 238)); s.paste(col, (0, 70)); return s
+def phone_from(img, w=560, h=1180, bottom=False):                                # a real capture, fit to a phone screen (whole width)
+    col = img.resize((w, int(img.height * w / img.width)), Image.LANCZOS); s = Image.new("RGB", (w, h), img.getpixel((img.width // 2, 2)))
+    s.paste(col, (0, h - col.height - 40 if bottom else 70)); return s                                         # bottom: a message thread
 def hand(d, text, x, y, size=64, col=INK): d.text((x, y), text, font=FT(HAND, size, [600]), fill=col)
 def arrow(d, pts, col=INK, w=4):
     d.line(pts, fill=col, width=w, joint="curve"); (x1, y1), (x2, y2) = pts[-2], pts[-1]; a = math.atan2(y2 - y1, x2 - x1)
@@ -124,9 +138,13 @@ def tiles(c, b, t):             # params: label, items (≤ 9)
         cx, cy = x0 + cc * (size + gap) + size / 2, 600 + r * (size + gap) + size / 2; h = size / 2 * s_
         d.rectangle([cx - h, cy - h, cx + h, cy + h], fill=OR); tight(d, (cx - tw(d, it, f2) / 2, cy - fs * 0.62), it, f2, WHITE)
     return im
-def phone(c, b, t):             # params: image (a real capture) — or list: [[title, sub, right], …] revealed on the beat
+def phone(c, b, t):             # params: image (a real capture; crop; or thread [header crop, bubble crop]) — or list: [[title, sub, right], …] revealed on the beat
     k = t - b["t0"]; im = c.page()
-    if b.get("image"): scr = phone_from(c.img(b["image"]))
+    if b.get("thread"):                                                            # a message thread: header crop on top, bubble crop at the bottom
+        src = c.img(b["image"]); top, bub = (src.crop(tuple(r)) for r in b["thread"]); scr = Image.new("RGB", (560, 1180), src.getpixel((src.width // 2, src.height // 2)))
+        top = top.resize((560, int(top.height * 560 / top.width)), Image.LANCZOS); bub = bub.resize((560, int(bub.height * 560 / bub.width)), Image.LANCZOS)
+        scr.paste(top, (0, 70)); scr.paste(bub, (0, int(1180 - bub.height - 60 - (1 - ease((k - 0.15) / 0.2)) * -40)))
+    elif b.get("image"): src = c.img(b["image"]); scr = phone_from(src.crop(tuple(b["crop"])) if b.get("crop") else src, bottom=b.get("align") == "bottom")
     else:
         scr = Image.new("RGB", (560, 1180), (18, 18, 20)); d = ImageDraw.Draw(scr); d.text((36, 110), b.get("title", ""), font=FT(GB, 60), fill=WHITE)
         for j, (ti, su, ri) in enumerate(b["list"]):
@@ -173,6 +191,40 @@ def numeral(c, b, t):           # params: number (string); the italic across it 
     if words: d.text(((1080 - d.textlength(words, font=fi)) / 2 + (1 - ease(k / 0.3)) * 120, 900), words, font=fi, fill=(120, 30, 5))
     return im
 
+def arrow_label(c, b, t):       # params: top (small white caps), label (orange block caps), label_word; arrow drawn to the head
+    k = t - b["t0"]; im = c.footage(t, b.get("hair_y", 520)); d = ImageDraw.Draw(im); on = next((w["s"] for w in c.beat_words(b) if up(w) == b.get("label_word", "").upper()), b["t0"])
+    if t < on - 0.05: return im
+    a = ease((t - on) / 0.15); x0, y0 = 70, 330
+    ft, fl = FT(GB, 64), FT(GK, 104); tight(d, (x0 + 6, y0 - 70 + (1 - a) * 20), b.get("top", "").upper(), ft, WHITE, -0.05)
+    lw = tw(d, b["label"].upper(), fl, -0.05); d.rectangle([x0, y0, x0 + (lw + 24) * a, y0 + 112], fill=OR)
+    if a > 0.6: tight(d, (x0 + 12, y0 - 8), b["label"].upper(), fl, WHITE, -0.05)
+    hx, hy = c.spk.head_x, b.get("hair_y", 520) + 40; sx, sy = x0 + lw * 0.45, y0 + 140; p = ease((t - on - 0.15) / 0.35)   # the hand-drawn arrow
+    if p > 0:
+        pts = [(sx + (hx - 90 - sx) * u + 60 * math.sin(math.pi * u), sy + (hy - sy) * u) for u in np.linspace(0, p, 24)]
+        d.line(pts, fill=WHITE, width=5, joint="curve")
+        if p > 0.95: (x1, y1), (x2, y2) = pts[-2], pts[-1]; an = math.atan2(y2 - y1, x2 - x1); [d.line([(x2, y2), (x2 - 30 * math.cos(an + s_), y2 - 30 * math.sin(an + s_))], fill=WHITE, width=5) for s_ in (0.5, -0.5)]
+    return im
+def name_pill(c, b, t):         # params: name, name_word (the pill pops on it); the beat's words build in the word row above
+    im = c.cutout(t, 470, lambda img: row(ImageDraw.Draw(img), [up(w) for w in c.said(b, t)], 255, 46, OR)); d = ImageDraw.Draw(im)
+    on = next((w["s"] for w in c.beat_words(b) if up(w) == b.get("name_word", "").upper()), b["t0"] + 0.2)
+    if t >= on:
+        a = ease((t - on) / 0.12); f = FT(GB, 54 * (0.85 + 0.15 * a)); nm = b["name"].upper(); w_ = tw(d, nm, f, -0.03) + 70; y = min(max(1090, c.chin + 40), 1540)
+        d.rounded_rectangle([540 - w_ / 2, y, 540 + w_ / 2, y + f.size * 1.5], f.size * 0.75, fill=OR); tight(d, (540 - w_ / 2 + 35, y + f.size * 0.2), nm, f, WHITE, -0.03)
+    return im
+TINT = {"teal": (np.array([0.55, 0.82, 0.88]), np.array([8, 36, 46]), (90, 150, 160)), "warm": (np.array([1.0, 0.72, 0.5]), np.array([40, 18, 6]), (250, 190, 150))}
+def broll(c, b, t):             # params: video (the job's own footage), at (s), fx (crop 0-1), tint teal|warm, words (italic, 1-2 lines), tag, tag_word
+    k = t - b["t0"]; mul, add, wc = TINT[b.get("tint", "teal")]; fr = c.clip(b["video"], b.get("at", 0), b.get("fx", 0.5)).astype(np.float32)
+    g = fr.mean(2, keepdims=True); fr = (0.45 * g + 0.55 * fr) * mul * 0.92 + add; z = 1 + 0.04 * min(k, 2) / 2
+    im = Image.fromarray(fr.clip(0, 255).astype(np.uint8)); im = im.resize((int(1080 * z), int(1920 * z)), Image.BILINEAR).crop((int(540 * z - 540), int(960 * z - 960), int(540 * z + 540), int(960 * z + 960)))
+    d = ImageDraw.Draw(im); fi = FT(ISERIF, 170); lines = b["words"] if isinstance(b["words"], list) else [b["words"]]
+    for j, l in enumerate(lines):
+        a = ease((k - j * 0.12) / 0.25); lw_ = d.textlength(l, font=fi); d.text(((1080 - lw_) / 2 + (j - 0.5) * 60, 300 + j * 120 + (1 - a) * 30), l, font=fi, fill=wc)
+    on = next((w["s"] for w in c.beat_words(b) if up(w) == b.get("tag_word", "").upper()), b["t0"] + 0.3)
+    if b.get("tag") and t >= on:
+        f = FT(GB, 64); tg = b["tag"].upper(); w_ = tw(d, tg, f, -0.04) + 50; y = 300 + len(lines) * 120 + 150
+        d.rectangle([540 - w_ / 2, y, 540 + w_ / 2, y + 86], fill=OR); tight(d, (540 - w_ / 2 + 25, y + 4), tg, f, WHITE, -0.04)
+    return im
+
 MOVES = {
  "chest_italic":   {"fn": chest_italic,   "use": "a hook, an address to the viewer, or a line with one emphasis phrase (speaker)"},
  "chest_caps":     {"fn": chest_caps,     "use": "a setup or condition clause; a line that builds to its last words (speaker)"},
@@ -185,4 +237,7 @@ MOVES = {
  "fanned_phones":  {"fn": fanned_phones,  "use": "many outputs or examples (pages, posts, sites) shown as several real captures (speaker)"},
  "ring":           {"fn": ring,           "use": "a system or hub with parts (a dashboard, an ecosystem, channels feeding one thing) (full page)"},
  "numeral":        {"fn": numeral,        "use": "one key number (a time, a count, a price, a step number) (full page, solid orange)"},
+ "arrow_label":    {"fn": arrow_label,    "use": "who someone is: a role, an age, a title, pointed at the speaker with a hand-drawn arrow (his own shot)"},
+ "name_pill":      {"fn": name_pill,      "use": "a name the line is about (a person, a brand, a source) as an orange pill on the chest (speaker)"},
+ "broll":          {"fn": broll,          "use": "a step or scene of the process, on graded b-roll of the job's own footage, italic words + an orange tag"},
 }
