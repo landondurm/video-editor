@@ -1,7 +1,7 @@
 """serve.py <job>/storyboard/<name> | projects/ [port] — one storyboard, or a whole tree of them (a batch) — serves the storyboard locally (http://localhost:<port>/) and saves the review.
 POST /api/review → review.json in that folder (with a timestamp; previous saves kept as review.<n>.json). Notes marked
 "permanent rule" are appended to RULES.md at the repo root (job, beat, date, the note) unless the same text is already there."""
-import json, os, sys, datetime, http.server, functools, glob
+import json, os, sys, datetime, http.server, functools, glob, hashlib
 ROOT = os.path.realpath(sys.argv[1]); DIR = ROOT; PORT = int(sys.argv[2]) if len(sys.argv) > 2 else 8765
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RULES = os.environ.get("STORYBOARD_RULES", os.path.join(REPO, "RULES.md"))   # override only for tests
@@ -17,7 +17,14 @@ class H(http.server.SimpleHTTPRequestHandler):
             meta = json.load(open(os.path.join(DIR, "beats.json")))
             rp = os.path.join(DIR, "review.json")
             if os.path.exists(rp): os.rename(rp, os.path.join(DIR, f"review.{len(glob.glob(os.path.join(DIR, 'review.*.json'))) + 1}.json"))
-            json.dump({"saved": now, "job": meta.get("job"), "name": meta.get("name"), "beats": beats}, open(rp, "w"), indent=1)
+            vid = meta.get("video"); vsha = None                       # the exact file this review is about: publish only
+            if vid and os.path.exists(vid):                                # ever posts a file whose bytes match an approval
+                h = hashlib.sha256()
+                with open(vid, "rb") as f:
+                    for ch in iter(lambda: f.read(1 << 20), b""): h.update(ch)
+                vsha = h.hexdigest()
+            json.dump({"saved": now, "job": meta.get("job"), "name": meta.get("name"), "video": vid, "video_sha256": vsha, "beats": beats},
+                      open(rp, "w"), indent=1)
             added = 0; have = open(RULES).read() if os.path.exists(RULES) else ""
             for b in beats:
                 if b.get("decision") == "flag" and b.get("kind") == "rule" and b.get("note") and b["note"] not in have:

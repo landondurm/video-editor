@@ -161,6 +161,12 @@ complete take of each line, never mixed; uncertain calls kept as the best pick a
 captions, music from `music/` when it has tracks) → storyboards, then STOPS. No export, no Auphonic (only on the
 variation the user approves), nothing posted. **Never start a batch unless the user says to.**
 
+**Optional after step 7: publish** — [`workflows/publish/`](workflows/publish/README.md) posts APPROVED exports to Instagram
+through Composio: `publish.py queue <export> --at … --caption …` (refused unless the file's exact bytes match a storyboard
+review with every beat approved), and when the user says **"publish what's due"**, `publish.py due` posts what's due and
+pulls the 3- and 7-day stats into `projects/<job>/posts.json` next to the hook structure. Nothing runs in the background;
+never post anything unapproved.
+
 **If you use a video editing app, that's the recommended finish (steps 3–7 below are the chat-only
 path for when you don't).** After step 2, hand the rough cut to **Adobe Premiere Pro** via the
 `premiere-pro` skill — or **CapCut** via `capcut` — and do the editing there. It does
