@@ -152,6 +152,11 @@ def captions(cdir, name, clip):
            "--hook-text", clip.get("hook_text", ""), "--out", final]
     if clip.get("hook_end") is not None:
         cmd += ["--hook-end", str(clip["hook_end"])]
+    st = clip.get("stamp")   # optional {"text", "start", "end"} in CLIP seconds
+    if st and st.get("text"):
+        cmd += ["--stamp", st["text"], "--stamp-start", str(st.get("start", 0))]
+        if st.get("end") is not None:
+            cmd += ["--stamp-end", str(st["end"])]
     if run(cmd) != 0:
         die(f"{name}: caption build failed")
     return final

@@ -34,6 +34,11 @@ SAFE_TOP, SAFE_BOT = 200, 1620          # no key visuals outside this band (plat
 
 FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "Inter-Bold.otf")   # bundled Inter (no system-font dependency)
 FALLBACK_FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "fonts", "Inter-Bold.otf")  # if SFNS.ttf is absent (non-standard macOS)
+# Per-brand override (opt-in, unset = locked Inter look): TIKTOK_FONT=<path to .ttf/.otf>,
+# TIKTOK_HOOK_ACCENT=#RRGGBB draws a thin edge stroke round the hook card (e.g. FirstGen purple).
+FONT_PATH = os.environ.get("TIKTOK_FONT") or FONT_PATH
+HOOK_ACCENT = os.environ.get("TIKTOK_HOOK_ACCENT") or None
+HOOK_ACCENT_W = 3
 HOOK_WEIGHT = "Semibold"                # hook card = Inter Semibold
 CAP_WEIGHT  = "Semibold"                # captions  = Inter Semibold
 
@@ -93,7 +98,13 @@ def load_font(size, weight):
     try:
         f.set_variation_by_name(weight)
     except Exception:
-        pass
+        try:   # variable fonts name it differently (Sora: "SemiBold") — match case-insensitively
+            names = [n.decode() if isinstance(n, bytes) else n for n in f.get_variation_names()]
+            hit = next((n for n in names if n.lower() == weight.lower()), None)
+            if hit:
+                f.set_variation_by_name(hit)
+        except Exception:
+            pass
     return f
 
 # ---------------------------------------------------------------- chunking
@@ -206,10 +217,19 @@ def render_hook(text, font):
     box_y = HOOK_TOP_Y
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if HOOK_BOX: ImageDraw.Draw(out).rounded_rectangle(
-        [box_x, box_y, box_x + box_w, box_y + box_h], radius=HOOK_RADIUS, fill=HOOK_FILL)
+        [box_x, box_y, box_x + box_w, box_y + box_h], radius=HOOK_RADIUS, fill=HOOK_FILL,
+        outline=HOOK_ACCENT, width=HOOK_ACCENT_W if HOOK_ACCENT else 0)
     out.alpha_composite(text_crop, (box_x + HOOK_PAD_X, box_y + HOOK_PAD_Y))
     assert box_y >= SAFE_TOP, "hook card crosses the top safe band"
     return crop(out)
+
+# optional small corner stamp (e.g. "As of September 2026" under figures), top-right inside the safe band
+STAMP_SIZE, STAMP_RIGHT_X, STAMP_TOP_Y = 34, 1020, 205
+def render_stamp(text, font):
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(img).text((STAMP_RIGHT_X, STAMP_TOP_Y), text, font=font, anchor="ra",
+                             fill=(244, 244, 245, 255), stroke_width=3, stroke_fill=(0, 0, 0, 255))
+    return crop(img)
 
 def crop(img):
     bb = img.getbbox()
@@ -221,7 +241,7 @@ def crop(img):
     return img.crop((l, t, r, b)), l, t
 
 # ---------------------------------------------------------------- ffmpeg
-def build(job_dir, until, hook_end_override, hook_text, out_path):
+def build(job_dir, until, hook_end_override, hook_text, out_path, stamp=None):
     job_dir = os.path.abspath(job_dir)
     job = os.path.basename(job_dir)
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -268,6 +288,12 @@ def build(job_dir, until, hook_end_override, hook_text, out_path):
         himg, hx, hy = render_hook(hook_text, hook_font)
         hp = os.path.join(work, "hook.png"); himg.save(hp)
         overlays.append((hp, hx, hy, 0.0, hook_end))
+
+    # corner stamp: (text, start, end) in clip seconds
+    if stamp and stamp[0].strip():
+        simg, sx, sy = render_stamp(stamp[0], load_font(STAMP_SIZE, "Semibold"))
+        sp = os.path.join(work, "stamp.png"); simg.save(sp)
+        overlays.append((sp, sx, sy, stamp[1], stamp[2]))
 
     # captions
     lines = chunk_lines(words, hook_end, cut_times(job_dir))
@@ -320,8 +346,12 @@ if __name__ == "__main__":
     ap.add_argument("--hook-end", type=float, default=None, help="override hook card end (seconds)")
     ap.add_argument("--hook-text", default=DEFAULT_HOOK_TEXT)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--stamp", default=None, help="small top-right corner text")
+    ap.add_argument("--stamp-start", type=float, default=0.0)
+    ap.add_argument("--stamp-end", type=float, default=None, help="default: whole video")
     a = ap.parse_args()
     job = os.path.basename(os.path.abspath(a.job_dir))
     out = a.out or f"/tmp/video-editor/{job}/tiktok-raw/preview.mp4"
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    build(a.job_dir, a.until, a.hook_end, a.hook_text, out)
+    stamp = (a.stamp, a.stamp_start, a.stamp_end if a.stamp_end is not None else 1e9) if a.stamp else None
+    build(a.job_dir, a.until, a.hook_end, a.hook_text, out, stamp)
