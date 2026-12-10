@@ -120,3 +120,11 @@ workflows/remotion-overlays/public/
 workflows/luts/*.cube
 # Fitted match LUTs (workflows/match-grade.py rebuilds them from v2/match.json)
 projects/**/*.cube
+
+# reference videos and their analysis (re-downloadable from references/<creator>/links.txt)
+references/*/*.mp4
+references/*/analysis/
+references/*/analysis.log
+references/_demo/*.mp4
+references/_demo/*.wav
+references/_demo/*.json

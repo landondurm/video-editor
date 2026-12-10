@@ -1,0 +1,58 @@
+# graphic-heavy — reference style
+
+Built from 4 reels (`references/graphic-heavy/links.txt`, downloaded 2026-12-09): DglUs_Ty_tF, De_rtGsTuH5, DghkvwXzg1m,
+DeBy5U9TbMR. One creator (a content-strategy coach: red hair, black tee, podcast mic, softbox in frame), one editor, one
+system — consistent across all four. Add links → `references/rebuild.sh graphic-heavy`.
+
+## In every video (4/4) — the preset
+- **One accent colour, orange** (~#FF5A1F), on white and near-black. Every graphic uses it; nothing else is coloured.
+- **A moody, cinematic talking head**: dark room, softbox and mic in frame, shallow depth of field; desaturated
+  teal-green shadows, warm skin (measured warmth b* +3…+7, L 48–56, the darkest of the four sets).
+- **Captions one word at a time, ALL CAPS, white**, heavy grotesk (Helvetica/Inter Black-like, tight tracking), centred
+  around the chest (y ≈ 0.53–0.60), small shadow, no box (the analyser's "solid box" = the orange labels, see below).
+- **Orange label blocks** for structure: white heavy caps on a solid orange rectangle at caption height — "STEP 1 -
+  THE HOOK", "STEP 3 - VALUE", "STEP 4 - OPEN LOOP", "INCREASES YOUR PERCEIVED AUTHORITY".
+- **Full-screen white "takeover" graphics** between talking-head stretches (all 4): a white or light-grey page with
+  flat orange elements — icon tiles in a ring (Instagram / YouTube / Email / DMs / Lead Magnets / Stories), a document
+  mock-up ("script": HOOK / AMPLIFIER / BODY / CTA, the active line in orange), phone mock-ups of a profile with follower
+  counts, progress bars, a title card with a giant word. Short (1–2 s each), many of them.
+- **Very fast** (31–67 cuts/min), punch-ins at cuts and slow push-ins inside shots (4/4), a music bed (4/4).
+
+## In most videos (3 of 4)
+- **The cut-out over a giant word**: the speaker cut out (background removed), in black & white, standing in front of a
+  huge orange headline word ("FOUNDER", "SINGLE AD") on white — text *behind* the person.
+- **Orange italic serif accent words** inside graphics ("brand world", "content research", "spoke to the exact right")
+  — the only serif in the system, always orange, always italic.
+- **Stock-style mood b-roll**: laptop at night, city skyline, a man at a desk in the dark, Greek columns — graded the same
+  teal/orange, 1 s each.
+
+## Only once
+- A red/yellow/grey "retention bar" chart repeated through one video (De_rtGsTuH5); a 3×3 grid of other creators'
+  thumbnails (DglUs_Ty_tF); a warm (rather than neutral) grade overall (DeBy5U9TbMR).
+
+## Graphics and b-roll, described
+Everything is **flat, editorial and orange**: think a design-studio deck — white pages, generous space, a big grotesk
+headline, one orange shape doing the work. Diagrams are made of rounded orange tiles with white icons and labels;
+documents and phone screens are simplified mock-ups (grey bars for text, one orange line highlighted) rather than real
+screenshots. The person becomes a graphic element (B&W cut-out, text behind him). Motion is snappy: tiles pop in one by one
+on the beat, labels slam in, a highlight line wipes across; transitions are hard cuts (1 dissolve in 221 cuts). B-roll is
+moody stock, graded to match, used as punctuation.
+
+## Measured (references/graphic-heavy/analysis/style.json)
+| | DeBy5U9TbMR | De_rtGsTuH5 | DghkvwXzg1m | DglUs_Ty_tF |
+|---|---|---|---|---|
+| length | 91 s | 85 s | 41 s | 88 s |
+| cuts / min | 67 | 39 | 31 | 31 |
+| face on screen | 85 % | 77 % | 69 % | 58 % |
+| caption centre (y) | 0.55 | 0.60 | 0.53 | 0.57 |
+| words / caption | 1 | 1 | 1 | 2 |
+| ALL CAPS share | 81 % | 81 % | 63 % | 99 % |
+| music bed | yes | yes | yes | yes |
+
+## The preset (params.json)
+Grade: **not copied.** The references' moody teal grade is part of their room and lighting; the house rule (CLAUDE.md
+"Grade to the room you have") says never force footage toward a brand's mood, so the preset carries the look in the
+graphics, type and pace and leaves your grade alone. Captions Inter Black 80 px, ALL CAPS, white, 1
+word, y 0.56, soft shadow. An orange label (white caps) for the hook's context. A white takeover with a giant orange word
+and the speaker in B&W (the cut-out needs the rembg step — step 7; until then the speaker sits below the word). Punch-ins
+1.00 ↔ 1.12 at cuts, slow push-in 1 %/s. Music bed on (needs a track).

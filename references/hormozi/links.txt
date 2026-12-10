@@ -1,0 +1,6 @@
+# hormozi: one link per line. Add more any time, then: references/rebuild.sh hormozi
+https://www.instagram.com/p/DgnJ56qIuc6/
+https://www.instagram.com/p/Dglu4u-BAo2/
+https://www.instagram.com/p/Dgi91wOoxi_/
+https://www.instagram.com/p/DggbFd6IJ3R/
+https://www.instagram.com/p/DgaXBZ9BB0f/

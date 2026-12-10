@@ -1,0 +1,62 @@
+{
+  "_built_from": "STYLE.md: 5/5 traits + 3-4/5 where 5/5 leaves a choice open",
+  "captions": {
+    "font": "assets/fonts/Montserrat[wght].ttf",
+    "wght": 650,
+    "size": 72,
+    "case": "as-is",
+    "words_per_caption": 3,
+    "y": 0.57,
+    "fill": [
+      255,
+      255,
+      255
+    ],
+    "emph": {
+      "wght": 850
+    },
+    "shadow": true,
+    "shadow_dy": 5,
+    "shadow_blur": 7,
+    "shadow_alpha": 0.7,
+    "max_width": 0.8,
+    "pop": 0.06
+  },
+  "title": {
+    "text_from": "hook context",
+    "until": 2.5,
+    "font": "assets/fonts/Montserrat-Italic[wght].ttf",
+    "wght": 900,
+    "size": 58,
+    "case": "upper",
+    "fill": [
+      255,
+      255,
+      255
+    ],
+    "box": [
+      228,
+      32,
+      26
+    ],
+    "plate": [
+      20,
+      20,
+      20
+    ],
+    "y": 0.12
+  },
+  "zoom": {
+    "punch": [
+      1.0,
+      1.15
+    ],
+    "timer_s": 2.4,
+    "anchor_y": 0.36
+  },
+  "grade": {},
+  "sfx": {},
+  "music": {
+    "bed": false
+  }
+}

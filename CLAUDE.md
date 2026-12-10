@@ -146,6 +146,11 @@ those two steps.
 first 1–2 sentences for context → lean → snapback, reorders/trims only what was actually said, puts the context on screen
 from frame 1, and flags any missing part in the storyboard with a line to re-record (never fakes it). Off unless asked for.
 
+**Optional: style from references** — [`presets/styles/`](presets/styles/README.md): named presets built from a
+creator's videos (`references/<name>/links.txt` → `references/rebuild.sh <name>`), each with a brand sheet split into
+every-video / most / once, built only from what repeats; `presets/styles/apply.py <name> …` edits a clip in that style.
+Never blended, never written into the locked presets, never copies a reference's grade. Off unless a style is named.
+
 **Optional before step 7: storyboard review** — [`workflows/storyboard/`](workflows/storyboard/README.md) builds a local
 page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the
 only ones redone, and notes marked "permanent rule" land in [`RULES.md`](RULES.md). Off unless asked for.

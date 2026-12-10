@@ -1,0 +1,67 @@
+{
+  "_built_from": "STYLE.md: 5/5 traits (+ cards and the top hook line from 3-4/5)",
+  "captions": {
+    "font": "assets/fonts/TikTokSans[opsz,slnt,wdth,wght].ttf",
+    "wght": [
+      36,
+      100,
+      600,
+      0
+    ],
+    "size": 50,
+    "case": "as-is",
+    "words_per_caption": 3,
+    "y": 0.56,
+    "fill": [
+      255,
+      255,
+      255
+    ],
+    "shadow": true,
+    "shadow_dy": 3,
+    "shadow_blur": 4,
+    "shadow_alpha": 0.6,
+    "max_width": 0.8
+  },
+  "title": {
+    "font": "assets/fonts/TikTokSans[opsz,slnt,wdth,wght].ttf",
+    "wght": [
+      36,
+      100,
+      500,
+      0
+    ],
+    "size": 52,
+    "case": "as-is",
+    "fill": [
+      255,
+      255,
+      255
+    ],
+    "box": null,
+    "shadow": true,
+    "until": 3.0,
+    "y": 0.15
+  },
+  "cards": {
+    "x": 0.06,
+    "y": 0.025,
+    "w": 0.62,
+    "max_h": 0.2,
+    "radius": 22
+  },
+  "zoom": {
+    "punch": [
+      1.0,
+      1.08
+    ],
+    "push_per_s": 0.005,
+    "anchor_y": 0.36
+  },
+  "grade": {},
+  "sfx": {},
+  "music": {
+    "bed": true,
+    "track": null
+  }
+}

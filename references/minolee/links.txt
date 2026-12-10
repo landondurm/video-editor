@@ -1,0 +1,6 @@
+# minolee: one link per line. Add more any time, then: references/rebuild.sh minolee
+https://www.instagram.com/p/DegXneUNOip/
+https://www.instagram.com/p/DgsUYkCTw9j/
+https://www.instagram.com/reel/Df2a2YkCTBh/
+https://www.instagram.com/reel/Dfhm9hFHAl8/
+https://www.instagram.com/reel/DflcLspiT9H/

@@ -1,0 +1,10 @@
+{
+  "_built_from": "STYLE.md: 5/5 traits",
+  "captions": {"font": "assets/fonts/Inter-Bold.otf", "size": 64, "case": "as-is", "words_per_caption": 2, "y": 0.535, "fill": [28, 28, 30],
+               "emph": {"box": [45, 123, 255], "fill": [255, 255, 255], "box_pad": 12, "box_radius": 8}, "max_width": 0.86, "pop": 0.04},
+  "layout": {"type": "split", "bg": "grid", "bg_rgb": [240, 240, 238], "grid_rgb": [224, 224, 222], "grid_step": 54,
+             "panel_box": [0.06, 0.05, 0.88, 0.42], "speaker_box": [0.06, 0.58, 0.88, 0.40], "speaker_src_y": 0.1, "radius": 22,
+             "handles": true, "handle_rgb": [45, 123, 255], "panel_every_s": 2.5},
+  "zoom": {"punch": [1.0, 1.12], "anchor_y": 0.36},
+  "grade": {}, "sfx": {}, "music": {"bed": true, "track": null}
+}

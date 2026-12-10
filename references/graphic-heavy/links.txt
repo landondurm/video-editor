@@ -1,0 +1,5 @@
+# graphic-heavy: one link per line. Add more any time, then: references/rebuild.sh graphic-heavy
+https://www.instagram.com/p/DglUs_Ty_tF/
+https://www.instagram.com/reel/De_rtGsTuH5/
+https://www.instagram.com/reel/DghkvwXzg1m/
+https://www.instagram.com/reel/DeBy5U9TbMR/
