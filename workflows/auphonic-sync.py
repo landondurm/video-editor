@@ -67,8 +67,31 @@ def main():
     print(f"global offset {off} samples = {off / SR:.4f} s (confidence {conf:.1f}); Auphonic file {len(X) / SR:.3f} s, cut {n_cut / SR:.3f} s")
     # 2. per piece
     starts = [p["cut_start_sample"] for p in mp["pieces"]] + [n_cut]
-    rows = []; L = SR // 4
-    from scipy.signal import fftconvolve
+    L = SR // 4
+    from scipy.signal import fftconvolve, correlate
+    rows = pieces(X, Rf, mp, starts, n_cut, off, L, fftconvolve)
+    if np.median([r[3] for r in rows]) < 0.2:
+        # PHAT can lock onto a false peak (seen 2026-12-05: true 4.853 s start padding read as 1 sample, every piece
+        # ~0.02 correlation). Fall back to a plain cross-correlation for the global lag and re-measure the pieces.
+        c = correlate(X, Rf, mode="full", method="fft")
+        lo, hi = len(Rf) - 1 - 20 * SR, len(Rf) - 1 + 20 * SR
+        lo = max(lo, 0); k = lo + int(np.argmax(c[lo:hi + 1]))
+        off = k - (len(Rf) - 1)
+        print(f"⚠ pieces did not match at that offset (median correlation < 0.2): plain cross-correlation → global "
+              f"offset {off} samples = {off / SR:.4f} s")
+        rows = pieces(X, Rf, mp, starts, n_cut, off, L, fftconvolve)
+        if not np.median([r[3] for r in rows]) >= 0.2:
+            for pid, t, lg, cf in rows:
+                print(f"  {pid:3s} at {t:7.3f} s: correlation {cf:.3f}")
+            sys.exit("✗ pieces still do not match the cut: NOT writing a synced file (check the Auphonic output)")
+    print("per-piece offset relative to global (samples; + = later in the Auphonic file):")
+    for pid, t, lg, cf in rows:
+        print(f"  {pid:3s} at {t:7.3f} s: {lg:+5d} samples ({lg / SR * 1000:+.2f} ms), normalized correlation {cf:.3f}")
+    _write(aup, out, rows, starts, n_cut, off, conf)
+
+
+def pieces(X, Rf, mp, starts, n_cut, off, L, fftconvolve):
+    rows = []
     for k, p in enumerate(mp["pieces"]):
         s0, s1 = starts[k], min(starts[k + 1], n_cut)
         r = Rf[s0:s1]; lo = s0 + off - L
@@ -78,9 +101,10 @@ def main():
         e = np.sqrt(fftconvolve(x ** 2, np.ones(len(r)), mode="valid")) * np.sqrt((r ** 2).sum()) + 1e-12
         ncc = cc / e; i = int(np.argmax(ncc))
         rows.append((p["id"], s0 / SR, i - L, float(ncc[i])))
-    print("per-piece offset relative to global (samples; + = later in the Auphonic file):")
-    for pid, t, lg, cf in rows:
-        print(f"  {pid:3s} at {t:7.3f} s: {lg:+5d} samples ({lg / SR * 1000:+.2f} ms), normalized correlation {cf:.3f}")
+    return rows
+
+
+def _write(aup, out, rows, starts, n_cut, off, conf):
     lags = np.array([r[2] for r in rows])
     third = len(rows) // 3 or 1
     print(f"drift: start {np.median(lags[:third]):+.1f}, middle {np.median(lags[third:2 * third]):+.1f}, end {np.median(lags[2 * third:]):+.1f} samples")
@@ -90,6 +114,9 @@ def main():
         ch = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", aup],
                                 capture_output=True, text=True).stdout.strip())
         full = full.reshape(-1, ch)
+        pad = max(0, -(off + int(min(lags.min(), 0))))     # a negative offset must not wrap to the file's END
+        if pad:
+            full = np.vstack([np.zeros((pad, ch)), full]); off += pad
         if np.all(np.abs(lags) <= SR // 1000):
             y = full[off: off + n_cut]; how = "constant offset"
         else:
@@ -104,7 +131,7 @@ def main():
             w.setnchannels(ch); w.setsampwidth(3); w.setframerate(SR)
             q = np.clip(np.rint(y * 8388607), -8388608, 8388607).astype(np.int32)
             w.writeframes(q.astype("<i4").view(np.uint8).reshape(-1, 4)[:, :3].tobytes())
-        json.dump({"auphonic": os.path.basename(aup), "global_offset_samples": int(off), "global_offset_s": off / SR, "confidence": conf,
+        json.dump({"auphonic": os.path.basename(aup), "global_offset_samples": int(off - pad), "global_offset_s": (off - pad) / SR, "confidence": conf,
                    "pieces": [{"id": r[0], "cut_s": r[1], "offset_vs_global_samples": int(r[2]), "confidence": r[3]} for r in rows],
                    "method": how, "length_samples": n_cut}, open(os.path.splitext(out)[0] + ".sync.json", "w"), indent=1)
         print(f"→ {out}  ({how}, {n_cut} samples = {n_cut / SR:.6f} s, {ch} ch)")
