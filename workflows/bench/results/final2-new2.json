@@ -1,0 +1,92 @@
+{
+ "label": "final2-new2",
+ "total": 105.08,
+ "stages": [
+  {
+   "stage": "1 intake: copy + sha256 verify",
+   "seconds": 0.97
+  },
+  {
+   "stage": "1 intake: probe (orient/HDR/VFR)",
+   "seconds": 0.12
+  },
+  {
+   "stage": "2 transcribe (WhisperX)",
+   "seconds": 46.25
+  },
+  {
+   "stage": "3a splice RENDER=0 (EDL + transcript)",
+   "seconds": 0.47
+  },
+  {
+   "stage": "4c template comps",
+   "seconds": 0.21
+  },
+  {
+   "stage": "3b\u20134d PARALLEL BLOCK (wall)",
+   "seconds": 29.23,
+   "A": [
+    [
+     "3b splice render",
+     21.15
+    ],
+    [
+     "4a face-frame",
+     4.62
+    ],
+    [
+     "4b reframe 9:16",
+     3.47
+    ]
+   ],
+   "B": [
+    [
+     "4d render all parts (parallel)",
+     24.69
+    ]
+   ]
+  },
+  {
+   "stage": "4e assemble",
+   "seconds": 4.66
+  },
+  {
+   "stage": "5 + 4f PARALLEL BLOCK (wall)",
+   "seconds": 23.11,
+   "C": [
+    [
+     "5a captions build",
+     0.03
+    ],
+    [
+     "5b captions render",
+     23.07
+    ]
+   ],
+   "D": [
+    [
+     "4f dupcheck (1 decode)",
+     5.91
+    ]
+   ]
+  },
+  {
+   "stage": "7 finalize --apply",
+   "seconds": 0.05
+  }
+ ],
+ "logs": {
+  "1 intake: probe (orient/HDR/VFR)": "{\n    \"programs\": [\n\n    ],\n    \"stream_groups\": [\n\n    ],\n    \"streams\": [\n        {\n            \"width\": 3840,\n            \"height\": 2160,\n            \"color_transfer\": \"bt709\",\n            \"color_primaries\": \"bt709\",\n            \"r_frame_rate\": \"60000/1001\"\n        }\n    ]\n}\nCFR 6870",
+  "2 transcribe (WhisperX)": "2026-12-12 13:02:54 - whisperx.vads.pyannote - INFO - Performing voice activity detection using Pyannote...\n/tmp/video-editor/bench-reel/words.json\n\n[transcribe] loading whisperx large-v3 (cpu, int8)\n/Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/pyannote/audio/core/io.py:48: UserWarning: \ntorchcodec is not installed correctly so built-in audio decoding will fail. Solutions are:\n* use audio preloaded in-memory as a {'waveform': (channel, time) torch.Tensor, 'sample_rate': int} dictionary;\n* fix torchcodec installation. Error message was:\n\nCould not load libtorchcodec. Likely causes:\n          1. FFmpeg is not properly installed in your environment. We support\n             versions 4, 5, 6 and 7.\n          2. The PyTorch version (2.8.0) is not compatible with\n             this version of TorchCodec. Refer to the version compatibility\n             table:\n             https://github.com/pytorch/torchcodec?tab=readme-ov-file#installing-torchcodec.\n          3. Another runtime dependency; see exceptions below.\n        The following exceptions were raised as we tried to load libtorchcodec:\n        \n[start of libtorchcodec loading traceback]\nFFmpeg version 7: dlopen(/Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core7.dylib, 0x0006): Library not loaded: @rpath/libavutil.59.dylib\n  Referenced from: <BF448463-930B-3F08-856F-2AF9AFFF76BA> /Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core7.dylib\n  Reason: tried: '/Users/lanceengelman/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libavutil.59.dylib' (no such file)\nFFmpeg version 6: dlopen(/Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core6.dylib, 0x0006): Library not loaded: @rpath/libavutil.58.dylib\n  Referenced from: <6E3ACDED-AF57-30E4-9358-1125BD1A728E> /Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core6.dylib\n  Reason: tried: '/Users/lanceengelman/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libavutil.58.dylib' (no such file)\nFFmpeg version 5: dlopen(/Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core5.dylib, 0x0006): Library not loaded: @rpath/libavutil.57.dylib\n  Referenced from: <DC904C0D-5983-30FC-B8F0-675709386079> /Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core5.dylib\n  Reason: tried: '/Users/lanceengelman/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libavutil.57.dylib' (no such file)\nFFmpeg version 4: dlopen(/Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core4.dylib, 0x0006): Library not loaded: @rpath/libavutil.56.dylib\n  Referenced from: <71D7CAF1-D4C7-3A4F-8420-4076952A403C> /Users/lanceengelman/.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/torchcodec/libtorchcodec_core4.dylib\n  Reason: tried: '/Users/lanceengelman/.local/share/uv/python/cpython-3.11.15-macos-aarch64-none/lib/libavutil.56.dylib' (no such file)\n[end of libtorchcodec loading traceback].\n  warnings.warn(\nLightning automatically upgraded your loaded checkpoint from v1.5.4 to v2.6.6. To apply the upgrade to your files permanently, run `python -m lightning.pytorch.utilities.upgrade_checkpoint ../../../.cache/video-editor/whisperx-venv/lib/python3.11/site-packages/whisperx/assets/pytorch_model.bin`\n[transcribe] loading wav2vec2 alignment model\n[transcribe] C0129.MP4\n[transcribe] wrote /tmp/video-editor/bench-reel/words.json\n[transcribe] persisted canonical transcript \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/transcript/words.json",
+  "3a splice RENDER=0 (EDL + transcript)": "[refine] seg0  in    8.300\u2192   8.276 ( -24 ms)  out   10.300\u2192  10.300 (  +0 ms)  | onset 8.316  | continuous split\n[refine] seg1  in   10.400\u2192  10.400 (  +0 ms)  out   15.800\u2192  15.800 (  +0 ms)  | continuous split  | no-gap\n[refine] seg2  in  106.700\u2192 106.699 (  -1 ms)  out  110.300\u2192 110.300 (  +0 ms)  | onset 106.739  | continuous split\n[refine] seg3  in  102.000\u2192 102.000 (  +0 ms)  out  106.100\u2192 106.100 (  +0 ms)  | continuous split  | no-gap\n[refine] 2/4 segments adjusted \u2192 /tmp/video-editor/bench-reel/cuts.refined.json\n[splice] frame-grid snap: max boundary shift 7.6 ms -> /tmp/video-editor/bench-reel/cuts.snapped.json\n[splice] RENDER=0 \u2014 EDL-only: skipping the flat render\n[splice] persisted EDL (frame-snapped) \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/transcript/cuts.json\n[export-transcript] corrections \u2190 /Users/lanceengelman/Claude Code/content/video-editor/presets/caption-corrections.json\n[export-transcript] 61 words \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/outputs/bench-reel.transcript.json\n[splice] derived caption transcript \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/outputs/bench-reel.transcript.json",
+  "3b splice render": "15.115111\n\n[refine] seg0  in    8.300\u2192   8.276 ( -24 ms)  out   10.300\u2192  10.300 (  +0 ms)  | onset 8.316  | continuous split\n[refine] seg1  in   10.400\u2192  10.400 (  +0 ms)  out   15.800\u2192  15.800 (  +0 ms)  | continuous split  | no-gap\n[refine] seg2  in  106.700\u2192 106.699 (  -1 ms)  out  110.300\u2192 110.300 (  +0 ms)  | onset 106.739  | continuous split\n[refine] seg3  in  102.000\u2192 102.000 (  +0 ms)  out  106.100\u2192 106.100 (  +0 ms)  | continuous split  | no-gap\n[refine] 2/4 segments adjusted \u2192 /tmp/video-editor/bench-reel/cuts.refined.json\n[splice] frame-grid snap: max boundary shift 7.6 ms -> /tmp/video-editor/bench-reel/cuts.snapped.json\n[splice] wrote /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/outputs/bench-reel.mp4\n[splice] persisted EDL (frame-snapped) \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/transcript/cuts.json\n[export-transcript] corrections \u2190 /Users/lanceengelman/Claude Code/content/video-editor/presets/caption-corrections.json\n[export-transcript] 61 words \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/outputs/bench-reel.transcript.json\n[splice] derived caption transcript \u2192 /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/outputs/bench-reel.transcript.json\n[audio-qa] \u2713 timeline exact: audio = EDL sum +10.2 ms (\u22641 AAC frame tail padding), no joint gaps\n[audio-qa] \u2713 joints clean (3 checked)\n[audio-qa] \u2713 ambience continuous through all joints\n[audio-qa] levels: mean -15.7 dBFS \u00b7 peak -5.72 dBFS \u00b7 limiter pinned 520 samples (0.0716%) in 66 events\n[audio-qa] \u26a0 LIMITER PRESSURE high \u2014 peaky source at this gain; ducking artifacts likely on stressed words. Re-run with a lower gain and compare:  AMPLIFY_DB=8 splice.sh /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel",
+  "4d render all parts (parallel)": "\u2713 g1 \u2192 renders/parts/g1.mov\n\u2713 g2 \u2192 renders/parts/g2.mov\n\u2713 g3 \u2192 renders/parts/g3.mov\n\u2713 g4 \u2192 renders/parts/g4.mov",
+  "4a face-frame": "source: 3840x2160  15.1s\nface: center=(1840,867)  box=358x496  drift across takes: 1222px\n\u26a0 framing varies 1222px across takes (> 150) \u2014 median crop may not fit every take; review the draft closely.\nreframe 9:16 first: ffmpeg -vf \"crop=1216:2160:1232:0,scale=1080:1920\"\n\u26a0 hair top unmeasurable \u2014 falling back to face-center anchor\nanchor: face center y770 \u2192 frame y1385\n\u2192 #head { object-fit:cover; object-position:50% 36.0%; }\nwrote /Users/lanceengelman/Claude Code/content/video-editor/projects/bench-reel/face-frame.json\n\n[ WARN:0@0.030] global net_impl_backend.cpp:388 setPreferableTarget Targets are not supported by the new graph engine for now",
+  "4b reframe 9:16": "",
+  "4e assemble": "",
+  "5a captions build": "source: bench-reel.transcript.json  |  COMP_DUR=15.46s  (bg must be >= this)\nauto-fixed: (none)\nchunks: 17\n   0 [ 0.09] A lead is a\n   1 [ 1.03] name and a phone\n   2 [ 1.71] number.\n   3 [ 2.17] An estimate is somebody\n   4 [ 3.21] that wants you out\n   5 [ 3.98] there to price the\n   6 [ 4.70] job and that's one\n   7 [ 5.94] step away from a\n   8 [ 7.06] sale.\n   9 [ 7.53] so that's what we\n  10 [ 8.33] get you estimates a\n  11 [ 9.63] set number every month\n  12 [10.60] guaranteed if we don't\n  13 [11.55] hit it in your\n  14 [12.00] first 45 days you\n  15 [13.40] get back every dollar\n  16 [14.44] you paid us\nwrote index.html",
+  "4f dupcheck (1 decode)": "[dupcheck] dup frames: 0/906 (0%)",
+  "5b captions render": "enshot] page.goto complete (259ms)\n[initSession:screenshot] page.goto complete (254ms)\n[initSession:screenshot] GSAP proxy flush complete (271ms)\n[initSession:screenshot] GSAP proxy flush complete (265ms)\n[initSession:screenshot] GSAP proxy flush complete (271ms)\n[initSession:screenshot] pollHfReady complete (271ms)\n[initSession:screenshot] pollHfReady complete (279ms)\n[initSession:screenshot] pollHfReady complete (278ms)\n[initSession:screenshot] pollSubCompositionTimelines complete (ready) (289ms)\n[initSession:screenshot] pollSubCompositionTimelines complete (ready) (282ms)\n[initSession:screenshot] applyVideoMetadataHints complete (290ms)\n[initSession:screenshot] applyVideoMetadataHints complete (284ms)\n[initSession:screenshot] media + fonts + tailwind ready (295ms)\n[initSession:screenshot] media + fonts + tailwind ready (291ms)\n[initSession:screenshot] pollSubCompositionTimelines complete (ready) (305ms)\n[initSession:screenshot] captureBeyondViewport downgraded: page content fits the capture viewport (308ms)\n[initSession:screenshot] captureBeyondViewport downgraded: page content fits the capture viewport (305ms)\n[initSession:screenshot] applyVideoMetadataHints complete (317ms)\n[initSession:screenshot] timeline at-risk predictor: 0/927 frames (0%) (333ms)\n[initSession:screenshot] timeline at-risk predictor: 0/927 frames (0%) (326ms)\n[initSession:screenshot] static-frame dedup: disabled (before-capture hook / video injection active) (331ms)\n[initSession:screenshot] static-frame dedup: disabled (before-capture hook / video injection active) (338ms)\n[initSession:screenshot] media + fonts + tailwind ready (351ms)\n[initSession:screenshot] captureBeyondViewport downgraded: page content fits the capture viewport (372ms)\n[initSession:screenshot] timeline at-risk predictor: 0/927 frames (0%) (408ms)\n[initSession:screenshot] static-frame dedup: disabled (before-capture hook / video injection active) (411ms)\n[initSession:screenshot] drawElement self-verify armed: 8 ground-truth frame(s) @ [116, 232, 347, 463, 579, 695, 810, 880] of 926 (1136ms)\n[initSession:drawelement] drawElement canvas injected (1138ms)\n[initSession:drawelement] screenshot fallback: 8 clip-boundary frame(s) (1138ms)\n[initSession:drawelement] drawElement worker encode initialized (1142ms)\n[initSession:screenshot] drawElement self-verify armed: 8 ground-truth frame(s) @ [116, 232, 347, 463, 579, 695, 810, 880] of 926 (1139ms)\n[initSession:drawelement] drawElement canvas injected (1140ms)\n[initSession:drawelement] screenshot fallback: 8 clip-boundary frame(s) (1141ms)\n[initSession:drawelement] drawElement worker encode initialized (1144ms)\n[initSession:screenshot] drawElement self-verify armed: 8 ground-truth frame(s) @ [116, 232, 347, 463, 579, 695, 810, 880] of 926 (1185ms)\n[initSession:drawelement] drawElement canvas injected (1186ms)\n[initSession:drawelement] screenshot fallback: 8 clip-boundary frame(s) (1186ms)\n[initSession:drawelement] drawElement worker encode initialized (1189ms)\n\nd2-cd8654f1bb8e\",\"enabled\":true,\"configFlag\":true,\"outputFormat\":\"mp4\",\"workerCount\":3,\"durationSeconds\":15.46,\"maxDurationSeconds\":240}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"capture_strategy\",\"status\":\"checkpoint\",\"elapsedMs\":3810,\"message\":\"resolved\",\"workerCount\":3,\"forceScreenshot\":false,\"captureBeyondViewport\":true,\"useStreamingEncode\":true,\"useLayeredComposite\":false,\"usePageSideCompositing\":false,\"hasHdrContent\":false,\"hasShaderTransitions\":false,\"isPngSequence\":false}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"capture_streaming\",\"status\":\"start\",\"elapsedMs\":3810,\"stagePhase\":\"capturing\",\"workerCount\":3,\"forceScreenshot\":false,\"totalFrames\":927,\"framesCompleted\":0,\"captureMode\":\"drawelement\",\"captureOperation\":\"drawElement\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":116,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":232,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":347,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":463,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":579,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":695,\"psnrDb\":\"inf\"}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":810,\"psnrDb\":76.3}\n[INFO] [Render] drawElement self-verify passed {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"frame\":880,\"psnrDb\":81.4}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"capture_streaming\",\"status\":\"end\",\"elapsedMs\":21620,\"durationMs\":17810,\"stagePhase\":\"capturing\",\"workerCount\":3,\"forceScreenshot\":false,\"totalFrames\":927,\"framesCompleted\":927,\"captureMode\":\"drawelement\",\"captureOperation\":\"encode\"}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"assemble\",\"status\":\"start\",\"elapsedMs\":21621,\"stagePhase\":\"capturing\",\"hasAudio\":true,\"workerCount\":3,\"forceScreenshot\":false,\"totalFrames\":927,\"framesCompleted\":927,\"captureMode\":\"drawelement\",\"captureOperation\":\"encode\"}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"assemble\",\"status\":\"end\",\"elapsedMs\":22010,\"durationMs\":389,\"stagePhase\":\"capturing\",\"hasAudio\":true,\"workerCount\":3,\"forceScreenshot\":false,\"totalFrames\":927,\"framesCompleted\":927,\"captureMode\":\"drawelement\",\"captureOperation\":\"encode\"}\n[INFO] [Render:trace] {\"renderJobId\":\"104a55ac-386f-4c90-8dd2-cd8654f1bb8e\",\"phase\":\"pipeline\",\"status\":\"checkpoint\",\"elapsedMs\":22016,\"message\":\"artifact validated\",\"totalElapsedMs\":22011}",
+  "7 finalize --apply": "=== finalize: bench-reel ===\n  PROMOTE bench-reel-captioned.mp4  ->  bench-reel.final.mp4   ( 19M)\n  KEEP    bench-reel.mp4   (clean base cut for re-edit,  16M)\n  KEEP    bench-reel.transcript.json\n  KEEP    hf-graphics/ source (build.py + compositions \u2014 reopen to re-edit)\n  EXPORT  bench-reel.final.mp4  ->  /var/folders/45/dhxp7nh97xd6z988g_gf872w0000gn/T/bench-export-hwr0_jqa/bench-reel.final.mp4   ( 19M)\n\nDone. Deliverable: projects/bench-reel/outputs/bench-reel.final.mp4\n      Exported copy: /var/folders/45/dhxp7nh97xd6z988g_gf872w0000gn/T/bench-export-hwr0_jqa/bench-reel.final.mp4\nNow reclaim the regenerable cache:  ./prune.sh --apply"
+ }
+}

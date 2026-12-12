@@ -109,6 +109,11 @@ def video_fps(path):
     num, den = tok.split("/")
     return int(num), int(den)
 
+def src_pix_fmt(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=pix_fmt", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+    return out.splitlines()[0].split(",")[0].strip()
+
 parts, vlabels = [], []
 # Joint treatment: J-CUT CROSSFADES, not fades-to-zero. A butt-splice clicks whenever a
 # joint misses a zero crossing (measured 1-sample jumps up to ~80x local signal), but
@@ -131,6 +136,13 @@ def xf_into(i):
     return float(segs[i].get("xfade", XF)) if 0 < i < len(segs) else 0.0
 max_shift = 0.0
 n = len(segs)
+SEEK = os.environ.get("SPLICE_SEEK", "1") != "0"
+SEEK_PAD = 1.5       # > the source keyframe interval; input -ss lands on the keyframe before it anyway
+seg_inputs = []
+# macOS: decode on the media engine (VideoToolbox). HEVC/H.264 decoding is bit-exact by spec —
+# measured frame-md5 identical to the software decoder — and it leaves the CPU free for the
+# stages that run alongside. SPLICE_HWDEC=0 forces software decode.
+HWDEC = ["-hwaccel", "videotoolbox"] if platform.system() == "Darwin" and os.environ.get("SPLICE_HWDEC", "1") != "0" else []
 for i, seg in enumerate(segs):
     a, b = float(seg["start"]), float(seg["end"])
     if b <= a:
@@ -143,8 +155,22 @@ for i, seg in enumerate(segs):
         sb = sa + fd / fn
     max_shift = max(max_shift, abs(sa - a), abs(sb - b))
     seg["start"], seg["end"] = a, b = sa, sb
-    parts.append(f"[{k}:v]trim={a}:{b},setpts=PTS-STARTPTS[v{i}]")
     ext = xf_into(i + 1) if i < n - 1 else 0.0   # tail extension feeds the next joint's crossfade
+    if SEEK:
+        # SEGMENT SEEK — the speed fix. A plain trim decodes the WHOLE source from 0 up to the cut
+        # (a 15 s reel out of minute 2 of a 4K HEVC take = ~6,600 frames decoded to keep ~900).
+        # Each segment instead opens its own input, input-seeked to SEEK_PAD before the cut and
+        # bounded with -t; -copyts keeps the ORIGINAL timestamps, so the trim/atrim times below are
+        # the exact same numbers and select the exact same frames and samples (verified frame-md5
+        # and PCM-identical against the decode-everything path). SPLICE_SEEK=0 restores it.
+        s0 = max(0.0, a - SEEK_PAD)
+        seg_inputs.append([*HWDEC, "-ss", f"{s0:.6f}", "-t", f"{(b + ext + SEEK_PAD) - s0:.6f}", "-i", inputs[k]])
+        k = i
+    # hardware-decoded frames arrive in the media engine's layout (p010/nv12); repack them to the
+    # source's own pixel format FIRST (lossless) so every later conversion runs the same path as a
+    # software decode — without it the 10→8-bit encode conversion differs (measured).
+    fmt = f"format={src_pix_fmt(inputs[input_index(seg['clip'])])}," if (SEEK and HWDEC) else ""
+    parts.append(f"[{k}:v]{fmt}trim={a}:{b},setpts=PTS-STARTPTS[v{i}]")
     edge = ""
     if i == 0:
         edge += f",afade=t=in:st=0:d={EDGE}"
@@ -218,8 +244,13 @@ if os.environ.get("RENDER", "1") == "0":
     sys.exit(0)
 
 cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
-for p in inputs:
-    cmd += ["-i", p]
+if SEEK:
+    cmd += ["-copyts"]
+    for si in seg_inputs:
+        cmd += si
+else:
+    for p in inputs:
+        cmd += ["-i", p]
 cmd += ["-filter_complex", fc, "-map", "[vc]", "-map", "[ao]",
         *venc,
         "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2",

@@ -1,0 +1,6 @@
+{"canvas": "9:16", "parts": [
+ {"id": "g1", "template": "txt-definition",   "start": 0.20,  "end": 3.90,  "slots": {"word": "Lead", "kind": "noun", "meaning": "A name and a phone number."}},
+ {"id": "g2", "template": "proc-steps-line",  "start": 4.00,  "end": 7.40,  "slots": {"eyebrow": "One step from a sale", "steps": ["Lead", "Estimate", "Sale"]}},
+ {"id": "g3", "template": "txt-keyword-slam", "start": 7.50,  "end": 10.90, "slots": {"kicker": "So we get you", "word": "Estimates"}},
+ {"id": "g4", "template": "stat-hero",        "start": 11.00, "end": 14.80, "slots": {"eyebrow": "The guarantee", "prefix": "", "value": 45, "suffix": " days", "label": "or every dollar you paid comes back"}}
+]}

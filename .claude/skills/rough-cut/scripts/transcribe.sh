@@ -129,6 +129,13 @@ if [ "$DEVICE" = cuda ] && [ "$(cat "$VENV/.mode" 2>/dev/null || echo cpu)" != "
 fi
 PYBIN="$(venv_py)"
 
+# CPU threads for CTranslate2 (the Whisper decode). Its default is 4, which leaves most of a modern
+# machine idle; 8 measured ~20% faster on an 18-core M5 Pro with an IDENTICAL transcript (words +
+# timings + scores byte-equal for 4/6/8/10/12/16), while 12+ got slower (efficiency-core contention).
+# WHISPERX_THREADS overrides.
+NCPU="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)"
+export WHISPERX_THREADS="${WHISPERX_THREADS:-$(( NCPU < 8 ? NCPU : 8 ))}"
+
 "$PYBIN" - "$WORK/words.json" "$DIARIZE" "$DEVICE" "${CLIPS[@]}" <<'PY'
 import json, os, sys
 import whisperx
@@ -167,7 +174,8 @@ if want_device == "cuda":
 
 def load_stack(device, compute_type):
     print(f"[transcribe] loading whisperx large-v3 ({device}, {compute_type})", file=sys.stderr)
-    asr = whisperx.load_model("large-v3", device, compute_type=compute_type, language="en")
+    kw = {"threads": int(os.environ["WHISPERX_THREADS"])} if device == "cpu" and os.environ.get("WHISPERX_THREADS") else {}
+    asr = whisperx.load_model("large-v3", device, compute_type=compute_type, language="en", **kw)
     print("[transcribe] loading wav2vec2 alignment model", file=sys.stderr)
     align, meta = whisperx.load_align_model(language_code="en", device=device)
     return asr, align, meta
