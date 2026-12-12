@@ -136,6 +136,7 @@ references/_demo/*.json
 # Machine-local Claude Code permissions (allowlists differ per machine)
 .claude/settings.local.json
 references/_demo/cutout/
+presets/templates/.work/
 
 # Pipeline benchmark renders (regenerable)
 workflows/bench/results/*.mp4

@@ -1,0 +1,47 @@
+{
+ "saved": "2026-12-12T11:07:18",
+ "font": {
+  "id": "space-inter",
+  "name": "Space Grotesk + Inter",
+  "head": "Space Grotesk",
+  "headWeight": 700,
+  "body": "Inter",
+  "bodyWeights": [
+   400,
+   700
+  ],
+  "track": -0.03,
+  "caps": false,
+  "scale": 1
+ },
+ "scheme": {
+  "id": "ink-coral",
+  "name": "Ink & Coral",
+  "bg": "#0d1117",
+  "surf": "#151b24",
+  "surf2": "#1c2430",
+  "accent": "#ff6b4a",
+  "accent2": "#ffc8a8",
+  "txt": "#f3eee8",
+  "muted": "#9aa3b2",
+  "pos": "#3ddc97",
+  "neg": "#ff3b3b",
+  "paper": "#f7f1ea",
+  "ink": "#1a1d24",
+  "inkMuted": "#6b6f78",
+  "accentInk": "#d9462a"
+ },
+ "card": {
+  "id": "bare",
+  "name": "No box (type only)",
+  "desc": "No card at all: type with its own shadow over the footage. The strict reading of RULES.md \"no text in a plain box\".",
+  "panel": "background:none;padding:0;",
+  "extra": "P .head,P .eyebrow,P .body,P .mlabel,P .mpct{text-shadow:0 2px 0 rgba(0,0,0,.55),0 3px 16px rgba(0,0,0,.7),0 0 40px rgba(0,0,0,.45);}P .rule{height:3px;background:var(--accent);box-shadow:0 2px 10px rgba(0,0,0,.5);}P .cell{box-shadow:0 2px 8px rgba(0,0,0,.5);}P .cell:not(.on){background:rgba(255,255,255,.22);}P .eyebrow,P .body{color:var(--txt);}"
+ },
+ "font_files": {
+  "head-700": "assets/fonts/default-style/SpaceGrotesk-700.ttf",
+  "body-400": "assets/fonts/default-style/Inter-400.ttf",
+  "body-700": "assets/fonts/default-style/Inter-700.ttf"
+ },
+ "css": "presets/default-style.css"
+}

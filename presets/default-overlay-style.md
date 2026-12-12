@@ -13,6 +13,11 @@ collage scenes when the ask was "a couple of overlays, maybe some text").
 - Craft layer still applies: [`motion-craft.md`](motion-craft.md) — restraint, no pure white, no gloss.
 - Render mechanics: [`../workflows/incremental-graphics.md`](../workflows/incremental-graphics.md).
 - This doc is the **visual language + the scope contract**. The scope half is the important half.
+- **Picked style overrides the look.** If [`default-style.css`](default-style.css) exists (written by the style picker,
+  [`../workflows/style-picker/`](../workflows/style-picker/README.md)), its fonts, color tokens and card CSS replace the
+  Colors / Font / THE panel sections below. Token names are kept (`--royal` = the picked accent, `--sky` = the second
+  accent, `--green`, `--red`, `--txt`, `--muted`), so builds don't change; headline sizes multiply by `--head-scale`.
+  Scope, placement, templates and motion below are unchanged.
 
 ---
 
@@ -22,7 +27,7 @@ collage scenes when the ask was "a couple of overlays, maybe some text").
 |---|---|---|
 | **Coverage** | overlay cards over your face | full-frame takeovers, background replacement |
 | **Count** | **4–7 graphics** for an intro/section | 15+ |
-| **Art** | composed from the 6 templates below | bespoke SVG illustration, characters, props, scenes |
+| **Art** | picked from the template library (`templates/CATALOG.md`), else the 6 templates below | bespoke SVG illustration, characters, props, scenes |
 | **Motion** | one in/out per card | per-graphic custom motion systems, tracked/baked paths |
 | **Look** | this doc | [`vox-collage-style.md`](vox-collage-style.md), [`liquid-glass-style.md`](liquid-glass-style.md) takeovers |
 | **Budget** | **~30 min** end to end | as long as it takes |
@@ -106,7 +111,15 @@ inside title-safe (192 H / 108 V) and above the bottom ~110 px hover-scrubber st
 
 ---
 
-## 🎨 THE SIX TEMPLATES — compose, never invent
+## 📚 THE TEMPLATE LIBRARY — pick first
+
+[`templates/`](templates/CATALOG.md): 50 motion-graphics templates (stats, comparisons, lists, processes, text/quotes) in
+varied sizes and layouts, all styled only by `default-style.css`, so the picker's choice restyles every one. Each has a
+`use_when` line, typed slots with max lengths, and allowed anchors that keep the face clear. Pick one per beat, fill its
+slots with what was said, render it with `templates/render.py comp`. Browse: `templates/gallery/index.html`.
+Spec for adding more: [`templates/TEMPLATE_SPEC.md`](templates/TEMPLATE_SPEC.md).
+
+## 🎨 THE SIX TEMPLATES — the fallback when nothing in the library fits
 
 Every graphic is one of these. If a beat doesn't fit one, it probably doesn't need a graphic.
 

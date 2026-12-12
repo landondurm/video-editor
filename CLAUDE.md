@@ -168,6 +168,13 @@ Never blended, never written into the locked presets, never copies a reference's
 sheet's "Moves" table is the creator's design vocabulary; pick a move per beat from what's said, write the job's
 `styles/plan-<style>.json`, never reuse a previous job's graphics.
 
+**Optional: default style picker** — [`workflows/style-picker/`](workflows/style-picker/README.md): `python3
+workflows/style-picker/serve.py` → a local page (30 font pairings, 10 color schemes, 6 card styles, previewed live on three
+real default-tier cards); Save writes `presets/default-style.{json,css}` + the fonts, which the default overlay pass then uses.
+**Template library** — [`presets/templates/`](presets/templates/CATALOG.md): 50 motion-graphics templates styled by
+that saved style; `graphics-plan` picks one per beat (`template` + `slots` + `anchor`), `presets/templates/render.py comp`
+builds it into the job's `hf-graphics/`. Gallery: `presets/templates/gallery/index.html`.
+
 **Optional before step 7: storyboard review** — [`workflows/storyboard/`](workflows/storyboard/README.md) builds a local
 page of every beat (frame, caption, graphic, sound/music cue); the user approves or flags each beat, flagged beats are the
 only ones redone, and notes marked "permanent rule" land in [`RULES.md`](RULES.md). Off unless asked for.

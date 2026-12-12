@@ -21,7 +21,7 @@ The whole job is judgment: **a graphic on every line is wrong** — plain beats 
 
 | Tier | Trigger | What it is |
 |---|---|---|
-| **Basic** ← DEFAULT | "do the graphics", "graphics pass", "add some overlays" | `default-overlay-style.md`. 4–7 cards from the 6 templates. Face never covered. |
+| **Basic** ← DEFAULT | "do the graphics", "graphics pass", "add some overlays" | `default-overlay-style.md`. 4–7 graphics picked from the template library ([`presets/templates/CATALOG.md`](../../../presets/templates/CATALOG.md)). Face never covered. |
 | **Full** | you ask for it **by name** — "go all out", "full graphics pass", "make it crazy", names a look | takeovers, bespoke art, 15+ graphics, whatever it takes |
 
 **A tier is never inferred from how good the footage is or how much the beat could carry.** An
@@ -93,7 +93,7 @@ Leave it **plain** when the line is connective tissue ("and yeah, it works"), a 
 
 **d. The idea (`content`).** Write the actual creative direction, not a category — what's on screen, the hierarchy, the hero element. **Describe the motion** — what animates and in what order. Concrete enough that the creation step can build it without guessing.
 
-On the **basic tier** the idea names one of the six templates in `presets/default-overlay-style.md` plus its copy and which side it sits on — that's a complete spec, and "which template + what words" is the whole design decision. On the **full tier**, short-explainer graphics obey `presets/signature-style.md` and long-form `presets/liquid-glass-style.md` (locked colors/fonts/backgrounds) — reference the preset; design each fresh, don't stamp.
+On the **basic tier** the idea names a template from the library ([`presets/templates/CATALOG.md`](../../../presets/templates/CATALOG.md), or `python3 presets/templates/render.py list`) by its `id`, fills its slots with the words actually said (within each slot's max), and picks an anchor the template allows on the side away from the face. Write them into the plan entry as `"template"`, `"slots"`, `"anchor"`: that's a complete spec, and "which template + what words + which side" is the whole design decision. Pick by each template's `use_when`, and vary them: don't use the same template twice in a row or more than twice in a pass unless the beats are a deliberate series. The build step is one command per graphic: `render.py comp <id> --slots <s.json> --dur <s> --anchor <a> --name gN --out projects/<job>/hf-graphics`. The six templates in `presets/default-overlay-style.md` are the fallback when nothing in the library fits. On the **full tier**, short-explainer graphics obey `presets/signature-style.md` and long-form `presets/liquid-glass-style.md` (locked colors/fonts/backgrounds) — reference the preset; design each fresh, don't stamp.
 
 ### Density by format
 

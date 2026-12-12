@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Default Style Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="gf" rel="stylesheet">
+<style>
+  :root{--ui-bg:#101214;--ui-panel:#171a1e;--ui-line:#262a30;--ui-txt:#e7e8ea;--ui-mut:#8b9098;--ui-sel:#e7e8ea;--ui-hi:#2a2f36;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--ui-bg);color:var(--ui-txt);font:14px/1.4 Inter,system-ui,sans-serif;}
+  header{height:60px;display:flex;align-items:center;gap:18px;padding:0 20px;border-bottom:1px solid var(--ui-line);background:var(--ui-panel);}
+  header h1{font-size:15px;font-weight:700;margin:0;white-space:nowrap}
+  #summary{color:var(--ui-mut);font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #summary b{color:var(--ui-txt);font-weight:600}
+  #status{font-size:12px;color:var(--ui-mut);white-space:nowrap}
+  button{font:inherit;color:inherit;background:var(--ui-hi);border:1px solid var(--ui-line);border-radius:8px;padding:7px 12px;cursor:pointer}
+  button:hover{border-color:#3a4049}
+  #save{background:var(--ui-txt);color:#111;border-color:var(--ui-txt);font-weight:700;padding:8px 16px}
+  #save:disabled{opacity:.45;cursor:default}
+  main{display:grid;grid-template-columns:340px 1fr;height:calc(100% - 60px)}
+  aside{border-right:1px solid var(--ui-line);display:flex;flex-direction:column;min-height:0;background:var(--ui-panel)}
+  .tabs{display:flex;gap:4px;padding:12px 12px 0}
+  .tabs button{flex:1;border-radius:8px 8px 0 0;border-bottom:none;background:transparent;color:var(--ui-mut)}
+  .tabs button.on{background:var(--ui-hi);color:var(--ui-txt)}
+  .list{flex:1;overflow:auto;padding:8px 12px 20px;border-top:1px solid var(--ui-line)}
+  .opt{display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0;border-radius:10px;background:transparent;border:1px solid var(--ui-line)}
+  .opt:hover,.opt:focus-visible{background:var(--ui-hi);outline:none}
+  .opt.sel{border-color:var(--ui-sel);box-shadow:inset 0 0 0 1px var(--ui-sel)}
+  .opt .nm{font-size:12px;color:var(--ui-mut);display:flex;justify-content:space-between;gap:8px}
+  .opt .cur{font-size:11px;color:var(--ui-txt)}
+  .fs-head{font-size:26px;line-height:1.1;margin:2px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fs-body{font-size:13px;color:var(--ui-mut)}
+  .sw{display:flex;gap:4px;margin-top:8px}.sw i{flex:1;height:26px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}
+  .cardthumb{position:relative;height:120px;margin-top:8px;border-radius:8px;overflow:hidden;background:#2b2f35 url(frames/f1.jpg) 78% 22%/440% auto}
+  .cardthumb .mini{position:absolute;left:0;top:0;transform-origin:0 0}
+  .cdesc{font-size:12px;color:var(--ui-mut);margin-top:6px}
+  section.preview{overflow:auto;padding:18px 20px 30px;min-width:0}
+  .pbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .pbar .note{color:var(--ui-mut);font-size:12px;margin-left:auto}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+  .grid.full{grid-template-columns:1fr}
+  figure{margin:0;background:#000;border-radius:10px;overflow:hidden;border:1px solid var(--ui-line)}
+  figcaption{font-size:12px;color:var(--ui-mut);padding:8px 10px;background:var(--ui-panel)}
+  .vp{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden}
+  .stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background-size:cover}
+  @media (max-width:820px){main{grid-template-columns:1fr;height:auto}aside{max-height:55vh}.grid{grid-template-columns:1fr}header{flex-wrap:wrap;height:auto;padding:10px 16px}}
+</style>
+<style id="live"></style>
+<style id="thumbs"></style>
+</head><body>
+<header>
+  <h1>Default graphics style</h1>
+  <div id="summary"></div>
+  <span id="status"></span>
+  <button id="save" disabled>Save as default</button>
+</header>
+<main>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button data-tab="fonts" class="on">Fonts</button><button data-tab="schemes">Colors</button><button data-tab="cards">Cards</button>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <section class="preview">
+    <div class="pbar">
+      <button id="play">▶ Play entrances</button>
+      <button id="crop">Full frame</button>
+      <span class="note">Hover an option to preview · click to pick · ↑/↓ to step through</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+<script>
+// ---------- options ----------
+// head weight, body weights [regular, eyebrow], head tracking (em), caps, head size scale
+const FONTS = [
+ ["inter","Inter","Inter",900,"Inter",[400,700],-.026],
+ ["space-inter","Space Grotesk + Inter","Space Grotesk",700,"Inter",[400,700],-.03],
+ ["archivo","Archivo Black + Archivo","Archivo Black",400,"Archivo",[400,700],-.02],
+ ["bricolage","Bricolage + Inter","Bricolage Grotesque",800,"Inter",[400,700],-.03],
+ ["syne","Syne + Inter","Syne",800,"Inter",[400,700],-.02,false,.95],
+ ["manrope","Manrope","Manrope",800,"Manrope",[400,700],-.03],
+ ["sora","Sora + Inter","Sora",700,"Inter",[400,700],-.03],
+ ["dm-mono","DM Sans + DM Mono","DM Sans",800,"DM Mono",[400,500],-.03],
+ ["instrument","Instrument Serif + Inter","Instrument Serif",400,"Inter",[400,700],-.01,false,1.18],
+ ["playfair","Playfair + Source Sans","Playfair Display",800,"Source Sans 3",[400,700],-.015,false,1.05],
+ ["fraunces","Fraunces + Inter","Fraunces",800,"Inter",[400,700],-.02],
+ ["dm-serif","DM Serif + DM Sans","DM Serif Display",400,"DM Sans",[400,700],-.01,false,1.1],
+ ["oswald","Oswald + Roboto","Oswald",700,"Roboto",[400,700],0,true,1.05],
+ ["bebas","Bebas Neue + Inter","Bebas Neue",400,"Inter",[400,700],.01,true,1.3],
+ ["anton","Anton + Roboto Condensed","Anton",400,"Roboto Condensed",[400,700],.005,true,1.08],
+ ["barlow","Barlow Condensed + Barlow","Barlow Condensed",800,"Barlow",[400,700],0,true,1.15],
+ ["montserrat","Montserrat","Montserrat",900,"Montserrat",[400,700],-.03],
+ ["poppins","Poppins","Poppins",800,"Poppins",[400,700],-.025],
+ ["outfit","Outfit","Outfit",800,"Outfit",[400,700],-.025],
+ ["jakarta","Plus Jakarta Sans","Plus Jakarta Sans",800,"Plus Jakarta Sans",[400,700],-.03],
+ ["unbounded","Unbounded + Inter","Unbounded",800,"Inter",[400,700],-.02,false,.85],
+ ["rubik","Rubik","Rubik",800,"Rubik",[400,700],-.02],
+ ["work","Work Sans","Work Sans",800,"Work Sans",[400,700],-.03],
+ ["plex","IBM Plex Sans + Mono","IBM Plex Sans",700,"IBM Plex Mono",[400,600],-.02],
+ ["space-mono","Space Grotesk + Space Mono","Space Grotesk",700,"Space Mono",[400,700],-.03],
+ ["jetbrains","JetBrains Mono + Inter","JetBrains Mono",800,"Inter",[400,700],-.04,false,.9],
+ ["newsreader","Newsreader + Inter","Newsreader",700,"Inter",[400,700],-.02,false,1.08],
+ ["saira","Saira Condensed + Saira","Saira Condensed",800,"Saira",[400,700],0,true,1.12],
+ ["schibsted","Schibsted Grotesk","Schibsted Grotesk",800,"Schibsted Grotesk",[400,700],-.03],
+ ["hanken","Hanken Grotesk","Hanken Grotesk",800,"Hanken Grotesk",[400,700],-.03],
+].map(([id,name,head,headWeight,body,bodyWeights,track,caps=false,scale=1])=>({id,name,head,headWeight,body,bodyWeights,track,caps,scale}));
+
+// dark tokens + the light-card set (paper / ink / inkMuted / accentInk). No purple, flat colors.
+const SCHEMES = [
+ {id:"navy",name:"Navy Signal (current)",bg:"#060d24",surf:"#0a1435",surf2:"#12224e",accent:"#1e48ff",accent2:"#57c9f0",txt:"#e8f0ff",muted:"#8fa6d4",pos:"#2ff58a",neg:"#ff4d5e",paper:"#eef2fb",ink:"#0b1533",inkMuted:"#51608a",accentInk:"#1e48ff"},
+ {id:"graphite-lime",name:"Graphite & Lime",bg:"#0c0d0f",surf:"#16181b",surf2:"#1e2125",accent:"#c8f53c",accent2:"#a7b0ba",txt:"#eef0ea",muted:"#8b939c",pos:"#3ee08f",neg:"#ff5a4e",paper:"#f1f2ec",ink:"#14161a",inkMuted:"#5d646c",accentInk:"#4f6d00"},
+ {id:"ink-coral",name:"Ink & Coral",bg:"#0d1117",surf:"#151b24",surf2:"#1c2430",accent:"#ff6b4a",accent2:"#ffc8a8",txt:"#f3eee8",muted:"#9aa3b2",pos:"#3ddc97",neg:"#ff3b3b",paper:"#f7f1ea",ink:"#1a1d24",inkMuted:"#6b6f78",accentInk:"#d9462a"},
+ {id:"forest-amber",name:"Forest & Amber",bg:"#0a1612",surf:"#10211b",surf2:"#173026",accent:"#f5b23a",accent2:"#9cc9ae",txt:"#eef3ee",muted:"#8eab9c",pos:"#6ee7a0",neg:"#ff6a5a",paper:"#f3efe3",ink:"#12231c",inkMuted:"#5c6f64",accentInk:"#a8660a"},
+ {id:"deep-teal",name:"Deep Teal",bg:"#04191d",surf:"#082a30",surf2:"#0d3840",accent:"#22d3c5",accent2:"#ffd166",txt:"#e9f7f6",muted:"#86b3b3",pos:"#7ef0a8",neg:"#ff6b6b",paper:"#eef7f6",ink:"#06262b",inkMuted:"#4d7275",accentInk:"#0b7f77"},
+ {id:"charcoal-yellow",name:"Charcoal & Yellow",bg:"#0b0b0b",surf:"#151515",surf2:"#1d1d1d",accent:"#ffd23f",accent2:"#bdbab3",txt:"#f2efe8",muted:"#9a9892",pos:"#8ee28e",neg:"#ff5c5c",paper:"#f4f1ea",ink:"#121212",inkMuted:"#64625d",accentInk:"#9a6f00"},
+ {id:"oxblood-cream",name:"Oxblood & Cream",bg:"#150b0b",surf:"#1f1112",surf2:"#2a1718",accent:"#e5483b",accent2:"#e9d8bb",txt:"#f4ead9",muted:"#b39c8a",pos:"#8fd694",neg:"#ff7a59",paper:"#f4ead9",ink:"#2a1214",inkMuted:"#7a5f55",accentInk:"#b3261b"},
+ {id:"slate-orange",name:"Slate & Safety Orange",bg:"#0e1217",surf:"#161c23",surf2:"#1e262f",accent:"#ff8a1f",accent2:"#7fb4ff",txt:"#edf1f5",muted:"#93a1b0",pos:"#3ddc84",neg:"#ff4757",paper:"#eef1f4",ink:"#151b22",inkMuted:"#5b6672",accentInk:"#c25a00"},
+ {id:"cobalt-gold",name:"Cobalt & Gold",bg:"#0f1a2e",surf:"#13213a",surf2:"#1a2b4a",accent:"#3b82f6",accent2:"#f2c14e",txt:"#eef3fb",muted:"#93a4c0",pos:"#34d399",neg:"#f05252",paper:"#faf8f3",ink:"#0f1a2e",inkMuted:"#5a6478",accentInk:"#1d5fd6"},
+ {id:"mint-charcoal",name:"Mint & Charcoal",bg:"#0d1314",surf:"#141c1d",surf2:"#1b2627",accent:"#5ef0b5",accent2:"#ffd27a",txt:"#ecf5f1",muted:"#8fa7a0",pos:"#9be15d",neg:"#ff6b6b",paper:"#eff6f3",ink:"#102020",inkMuted:"#56706a",accentInk:"#0b8a5c"},
+];
+
+const CARDS = [
+ {id:"panel",name:"Solid panel (current)",desc:"Dark surface, faint top-lit gradient, accent rim, drop shadow.",
+  panel:"background:linear-gradient(160deg,var(--surf2) 0%,var(--surf) 100%);border:2px solid color-mix(in srgb,var(--accent) 45%,var(--surf2));border-radius:22px;box-shadow:0 26px 60px rgba(0,0,0,.62),0 0 0 1px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.08);"},
+ {id:"flat",name:"Flat",desc:"One solid fill, no border, soft shadow. The quietest card.",
+  panel:"background:var(--surf);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.55);"},
+ {id:"outline",name:"Outline",desc:"Near-solid fill with a crisp accent border and tight corners.",
+  panel:"background:color-mix(in srgb,var(--surf) 92%,transparent);border:2px solid var(--accent);border-radius:6px;box-shadow:0 14px 36px rgba(0,0,0,.45);"},
+ {id:"bar",name:"Accent bar",desc:"Solid fill, square-ish, a thick accent bar on the left edge.",
+  panel:"background:var(--surf);border-left:8px solid var(--accent);border-radius:4px 10px 10px 4px;box-shadow:0 18px 44px rgba(0,0,0,.5);"},
+ {id:"light",name:"Light card",desc:"Paper-light surface with dark ink; the accent darkens to stay readable.",light:true,
+  panel:"background:var(--surf);border:1px solid color-mix(in srgb,var(--txt) 12%,transparent);border-radius:18px;box-shadow:0 22px 50px rgba(0,0,0,.38);"},
+ {id:"bare",name:"No box (type only)",desc:"No card at all: type with its own shadow over the footage. The strict reading of RULES.md \"no text in a plain box\".",
+  panel:"background:none;padding:0;",
+  extra:"P .head,P .eyebrow,P .body,P .mlabel,P .mpct{text-shadow:0 2px 0 rgba(0,0,0,.55),0 3px 16px rgba(0,0,0,.7),0 0 40px rgba(0,0,0,.45);}P .rule{height:3px;background:var(--accent);box-shadow:0 2px 10px rgba(0,0,0,.5);}P .cell{box-shadow:0 2px 8px rgba(0,0,0,.5);}P .cell:not(.on){background:rgba(255,255,255,.22);}P .eyebrow,P .body{color:var(--txt);}"},
+];
+
+// ---------- the three existing graphics (projects/five-stage-client-process/hf-graphics/build.py g1–g3) ----------
+const cells = (n,on)=>Array.from({length:10},(_,i)=>`<div class="cell${i<on?' on':''}"></div>`).join('');
+const GFX = [
+ {id:"g1",label:"g1 · hook label card",frame:"frames/f1.jpg",html:`
+  <div class="topline st"><span class="dot"></span><span class="eyebrow">My Sales Process</span></div>
+  <div class="rule st"></div>
+  <div class="head st" style="font-size:calc(62px*var(--head-scale))">5 Stages &rarr; More <span class="royal">Clients</span></div>`},
+ {id:"g2",label:"g2 · stage label + body",frame:"frames/f2.jpg",html:`
+  <div class="topline st"><span class="dot"></span><span class="eyebrow">Stage 01</span></div>
+  <div class="rule st"></div>
+  <div class="head royal st" style="font-size:calc(76px*var(--head-scale))">Decipher</div>
+  <div class="body st">make them say the problem out loud</div>`},
+ {id:"g3",label:"g3 · 20/80 meter card",frame:"frames/f3.jpg",html:`
+  <div class="topline st"><span class="dot"></span><span class="eyebrow">On the Call</span></div>
+  <div class="rule st"></div>
+  <div class="mrow st"><span class="mlabel">YOU</span><span class="meter">${cells(10,2)}</span><span class="mpct">20%</span></div>
+  <div class="mrow st"><span class="mlabel">THEM</span><span class="meter">${cells(10,8)}</span><span class="mpct">80%</span></div>`},
+];
+
+// ---------- CSS generator: the same function feeds the preview and the saved default ----------
+function genCss(P, root, f, s, c){
+  const t = c.light ? {...s, surf:s.paper, surf2:s.paper, txt:s.ink, muted:s.inkMuted, accent:s.accentInk, accent2:s.accentInk} : s;
+  const ew = f.bodyWeights[1];
+  const css = `
+${root}{--bg:${t.bg};--surf:${t.surf};--surf2:${t.surf2};--accent:${t.accent};--accent2:${t.accent2};--txt:${t.txt};--muted:${t.muted};--pos:${t.pos};--neg:${t.neg};
+  --line:color-mix(in srgb,var(--accent) 16%,transparent);--royal:var(--accent);--sky:var(--accent2);--green:var(--pos);--red:var(--neg);
+  --head-font:'${f.head}';--body-font:'${f.body}';--head-scale:${f.scale};}
+P .panel{position:absolute;width:620px;box-sizing:border-box;padding:34px 40px 38px;font-family:var(--body-font),sans-serif;${c.panel}}
+P .topline{display:flex;align-items:center;gap:14px;}
+P .dot{width:12px;height:12px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px color-mix(in srgb,var(--accent2) 80%,transparent);}
+P .eyebrow{font-family:var(--body-font),sans-serif;font-weight:${ew};font-size:23px;letter-spacing:3.4px;text-transform:uppercase;color:var(--muted);}
+P .rule{height:1px;background:color-mix(in srgb,var(--accent) 35%,transparent);margin:20px 0 22px;}
+P .head{font-family:var(--head-font),sans-serif;font-weight:${f.headWeight};color:var(--txt);line-height:1.04;letter-spacing:${f.track}em;${f.caps?'text-transform:uppercase;':''}}
+P .royal{color:var(--accent);}
+P .body{font-family:var(--body-font),sans-serif;font-weight:400;font-size:26px;color:var(--muted);line-height:1.35;margin-top:18px;}
+P .mrow{display:flex;align-items:center;gap:16px;margin-top:26px;}
+P .mlabel{font-family:var(--body-font),sans-serif;font-weight:${ew};font-size:24px;letter-spacing:1.5px;color:var(--txt);width:96px;}
+P .mpct{font-family:var(--head-font),sans-serif;font-weight:${f.headWeight};font-size:44px;letter-spacing:-1px;color:var(--txt);width:110px;text-align:right;}
+P .meter{display:flex;gap:6px;flex:1;}
+P .cell{height:16px;flex:1;border-radius:4px;background:color-mix(in srgb,var(--accent) 18%,transparent);}
+P .cell.on{background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 50%,transparent);}
+${c.extra||''}`;
+  return css.replace(/(^|[\s,}])P (?=\.)/g, (m,a)=>a+(P ? P+' ' : ''));
+}
+
+// ---------- state ----------
+const byId = (arr,id)=>arr.find(o=>o.id===id);
+let picked = {font:"inter", scheme:"navy", card:"panel"}, saved = null, hover = null, tab = "fonts", full = false;
+const effective = ()=>{ const p = {...picked, ...(hover||{})}; return [byId(FONTS,p.font), byId(SCHEMES,p.scheme), byId(CARDS,p.card)]; };
+
+// fonts for the whole list, one request
+document.getElementById('gf').href = "https://fonts.googleapis.com/css2?" + [...new Map(FONTS.flatMap(f=>[[f.head,[f.headWeight]],[f.body,f.bodyWeights]]).reduce((m,[fam,ws])=>{m.set(fam,[...new Set([...(m.get(fam)||[]),...ws])].sort((a,b)=>a-b));return m;},new Map()))]
+  .map(([fam,ws])=>"family="+encodeURIComponent(fam).replace(/%20/g,"+")+":wght@"+ws.join(";")).join("&") + "&display=swap";
+
+// ---------- preview ----------
+const grid = document.getElementById('grid');
+grid.innerHTML = GFX.map(g=>`<figure><div class="vp"><div class="stage gfx" style="background-image:url(${g.frame})"><div class="panel" style="left:1180px;top:150px">${g.html}</div></div></div><figcaption>${g.label}</figcaption></figure>`).join('');
+const CROP = {x:760, y:60, w:1160};          // the callout-R region, 16:9
+function layout(){
+  document.querySelectorAll('.vp').forEach(vp=>{
+    const st = vp.firstElementChild, r = full ? {x:0,y:0,w:1920} : CROP, s = vp.clientWidth / r.w;
+    st.style.transform = `scale(${s}) translate(${-r.x}px,${-r.y}px)`;
+  });
+}
+new ResizeObserver(layout).observe(grid);
+
+function render(){
+  const [f,s,c] = effective();
+  document.getElementById('live').textContent = genCss('.gfx', '.gfx', f, s, c);
+  const [pf,ps,pc] = [byId(FONTS,picked.font), byId(SCHEMES,picked.scheme), byId(CARDS,picked.card)];
+  document.getElementById('summary').innerHTML = `Font <b>${pf.name}</b> · Colors <b>${ps.name}</b> · Card <b>${pc.name}</b>`;
+  const dirty = !saved || saved.font.id!==picked.font || saved.scheme.id!==picked.scheme || saved.card.id!==picked.card;
+  document.getElementById('save').disabled = !dirty;
+  if (!document.getElementById('status').dataset.busy)
+    document.getElementById('status').textContent = saved ? (dirty ? 'unsaved changes' : `saved ${saved.saved.replace('T',' ')}`) : 'no default saved yet';
+}
+
+// ---------- option lists ----------
+const list = document.getElementById('list');
+const KEY = {fonts:"font", schemes:"scheme", cards:"card"};
+function drawList(){
+  const k = KEY[tab], sid = saved && saved[k] && saved[k].id;
+  if (tab==="fonts") list.innerHTML = FONTS.map(f=>`<button class="opt${picked.font===f.id?' sel':''}" data-id="${f.id}">
+     <div class="nm"><span>${f.name}</span>${sid===f.id?'<span class="cur">saved</span>':''}</div>
+     <div class="fs-head" style="font-family:'${f.head}';font-weight:${f.headWeight};letter-spacing:${f.track}em;${f.caps?'text-transform:uppercase;':''}font-size:${Math.round(26*f.scale)}px">More Clients</div>
+     <div class="fs-body" style="font-family:'${f.body}'">make them say the problem out loud</div></button>`).join('');
+  if (tab==="schemes") list.innerHTML = SCHEMES.map(s=>`<button class="opt${picked.scheme===s.id?' sel':''}" data-id="${s.id}">
+     <div class="nm"><span>${s.name}</span>${sid===s.id?'<span class="cur">saved</span>':''}</div>
+     <div class="sw">${[s.surf,s.surf2,s.accent,s.accent2,s.txt,s.muted].map(c=>`<i style="background:${c}"></i>`).join('')}</div></button>`).join('');
+  if (tab==="cards") { drawCardThumbs(); list.innerHTML = CARDS.map(c=>`<button class="opt${picked.card===c.id?' sel':''}" data-id="${c.id}">
+     <div class="nm"><span>${c.name}</span>${sid===c.id?'<span class="cur">saved</span>':''}</div>
+     <div class="cardthumb"><div class="mini th-${c.id}" style="width:1000px;height:400px;transform:scale(.3)"><div class="panel" style="left:40px;top:40px">${GFX[0].html}</div></div></div>
+     <div class="cdesc">${c.desc}</div></button>`).join(''); }
+}
+function drawCardThumbs(){
+  const f = byId(FONTS,picked.font), s = byId(SCHEMES,picked.scheme);
+  document.getElementById('thumbs').textContent = CARDS.map(c=>genCss('.th-'+c.id, '.th-'+c.id, f, s, c)).join('\n');
+}
+list.addEventListener('mouseover', e=>{ const b=e.target.closest('.opt'); if(!b) return; hover={[KEY[tab]]:b.dataset.id}; render(); });
+list.addEventListener('mouseleave', ()=>{ hover=null; render(); });
+list.addEventListener('click', e=>{ const b=e.target.closest('.opt'); if(!b) return; pick(b.dataset.id); });
+function pick(id){ picked[KEY[tab]] = id; hover=null; drawList(); render(); list.querySelector('.sel')?.focus({preventScroll:false}); }
+document.addEventListener('keydown', e=>{
+  if (e.key!=='ArrowDown' && e.key!=='ArrowUp') return;
+  const arr = {fonts:FONTS,schemes:SCHEMES,cards:CARDS}[tab], i = arr.findIndex(o=>o.id===picked[KEY[tab]]);
+  const j = Math.max(0, Math.min(arr.length-1, i + (e.key==='ArrowDown'?1:-1)));
+  if (j!==i){ e.preventDefault(); pick(arr[j].id); }
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  tab=b.dataset.tab; document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b)); hover=null; drawList(); render(); });
+
+// ---------- entrances (the build.py stepped timing: 12-frame move on steps(2), children stamped at 10/16/20/26 frames) ----------
+document.getElementById('play').onclick = ()=>{
+  const F = 1001/60;   // ms per frame at 59.94
+  document.querySelectorAll('.gfx .panel').forEach(p=>{
+    p.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'none'}],{duration:12*F,easing:'steps(2)',fill:'backwards'});
+    p.querySelectorAll('.st').forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
+      {duration:8*F,delay:[10,16,20,26][i]*F,easing:'steps(2)',fill:'backwards'}));
+    p.querySelectorAll('.cell.on').forEach((el,i)=>el.animate([{background:'color-mix(in srgb,var(--accent) 18%,transparent)',boxShadow:'none'},{}],
+      {duration:1,delay:(30+i*6)*F,fill:'backwards'}));
+  });
+};
+document.getElementById('crop').onclick = e=>{ full=!full; e.target.textContent = full ? 'Zoom to card' : 'Full frame'; grid.classList.toggle('full',full); layout(); };
+
+// ---------- save ----------
+document.getElementById('save').onclick = async ()=>{
+  const st = document.getElementById('status'), btn = document.getElementById('save');
+  const [f,s,c] = [byId(FONTS,picked.font), byId(SCHEMES,picked.scheme), byId(CARDS,picked.card)];
+  btn.disabled = true; st.dataset.busy = 1; st.textContent = 'saving (downloading fonts)…';
+  try {
+    const r = await fetch('api/save', {method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({font:f, scheme:s, card:c, css: genCss('', ':root', f, s, c)})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error||r.status);
+    saved = {saved:j.saved, font:f, scheme:s, card:c}; delete st.dataset.busy; st.textContent = `saved → ${j.json}`;
+    drawList(); setTimeout(render, 2500);
+  } catch(err){ delete st.dataset.busy; st.textContent = 'save failed: '+err.message; btn.disabled = false; }
+};
+
+// ---------- boot: start from the saved default if there is one ----------
+fetch('api/current').then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{
+  if (j && j.font && byId(FONTS,j.font.id) && byId(SCHEMES,j.scheme.id) && byId(CARDS,j.card.id)) {
+    saved = j; picked = {font:j.font.id, scheme:j.scheme.id, card:j.card.id};
+  }
+  const q = new URLSearchParams(location.search);            // ?font=&scheme=&card= opens on a combo (unsaved)
+  [["font",FONTS],["scheme",SCHEMES],["card",CARDS]].forEach(([k,arr])=>{ if (byId(arr,q.get(k))) picked[k]=q.get(k); });
+  if (byId(FONTS,q.get('font')) || q.get('tab')) tab = q.get('tab') || tab;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
+  drawList(); render(); layout();
+});
+</script>
+</body></html>
