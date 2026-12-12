@@ -137,6 +137,15 @@ def xf_into(i):
 max_shift = 0.0
 n = len(segs)
 SEEK = os.environ.get("SPLICE_SEEK", "1") != "0"
+# Per-segment seeking opens ONE decoder per segment. Great for a short reel (4 segments: 27 s → 15 s), fatal for a
+# long cut: a 213-segment long-form opened 213 simultaneous 4K HEVC decoders and the process was killed mid-write
+# (meta-ads-ai-customers-2027, 2026-12-12: no moov atom, no error). Above SEEK_MAX segments use the one-input-per-clip
+# path (identical frames; it just decodes more). SPLICE_SEEK_MAX overrides.
+SEEK_MAX = int(os.environ.get("SPLICE_SEEK_MAX", "24"))
+if SEEK and n > SEEK_MAX:
+    print(f"[splice] {n} segments > SPLICE_SEEK_MAX={SEEK_MAX}: one input per clip (per-segment seeking would open {n} decoders)",
+          file=sys.stderr)
+    SEEK = False
 SEEK_PAD = 1.5       # > the source keyframe interval; input -ss lands on the keyframe before it anyway
 seg_inputs = []
 # macOS: decode on the media engine (VideoToolbox). HEVC/H.264 decoding is bit-exact by spec —

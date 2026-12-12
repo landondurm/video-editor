@@ -1,6 +1,9 @@
 {
   "_README": "Brand terms: the exact spelling of each brand/product name. Applied to the canonical transcript (outputs/<job>.transcript.json) at splice time, BEFORE captions, graphics or titles are built (export-transcript.py), so every format inherits it. Unlike caption-corrections.json this matches across words: any run of 1-3 transcript words whose letters+digits join to the term (case-insensitive) or to one of its 'also' spellings is merged into ONE word with the term's spelling, keeping the first word's start and the last word's end (timing unchanged). Punctuation around the run and a trailing 's are kept. Add a term: \"Name\": {\"also\": [\"misheard spelling\", ...]} (the term's own letters always match, so 'first gen', 'first-gen' and 'firstgen' all hit FirstGen). Permanent rule: RULES.md.",
   "terms": {
-    "FirstGen": { "also": ["first jen", "1st gen"] }
+    "FirstGen": { "also": ["first jen", "1st gen"] },
+    "Entri": { "also": ["intree", "entry dns"] },
+    "Hormozi": { "also": ["hermosi", "hormosi", "hermozi"] },
+    "Claude": { "also": [] }
   }
 }

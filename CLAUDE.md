@@ -515,6 +515,15 @@ worked examples from that build.
   Refinement is NOT idempotent (it measures from the authored cut), so repair an EDL that was
   already refined or shipped with `refine-cuts.py --repair-only` (joint resolution only, zero
   re-measurement), never a second full pass.
+- **Long cuts (100+ segments) render in chunks.** `splice.sh` drops per-segment seeking above `SPLICE_SEEK_MAX=24`
+  (213 segments opened 213 4K decoders and the process was killed mid-write). For the base render itself use
+  `.claude/skills/rough-cut/scripts/render-chunks.py <job>`: chunks of 16 on the splice's video path, concat, mux the
+  voice, frame count checked against the EDL (`LUT=<cube>` grades from the raw in the same pass). Pause trimming on a
+  long take: `trim-pauses.py` (silence = the whole clip's room tone; never cut a gap holding a word's midpoint).
+  Don't use `| tail` without `pipefail` on a render, and don't use `-shortest` when muxing the voice (it dropped a frame).
+- **Look LUTs: read [`workflows/luts/README.md`](workflows/luts/README.md) first.** Never `format=gbrp` before
+  `haldclut` (channels scramble), decode with an explicit bt709 matrix, and prove the path with an identity LUT
+  (0 changed pixels) before showing anyone a grid.
 - **Premiere-path jobs never render the flat cut.** When the finish surface is Premiere, run
   `RENDER=0 splice.sh <job>` — refine + frame-snap + persist the EDL + corrected canonical transcript
   in seconds, no ffmpeg encode. `audio-qa.py` is render-dependent and skipped; level-check in Premiere
