@@ -17,7 +17,7 @@ ANIM_CSS = f"""
 .an .ttl{{position:absolute;left:110px;top:130px;right:110px;font:700 62px/1.08 SG;color:{TXT};letter-spacing:-.01em}}
 .an .rv{{opacity:0}}
 .an .list{{position:absolute;left:110px;top:300px;right:110px}}
-.an .it{{display:flex;align-items:center;gap:26px;margin:0 0 26px;padding:22px 30px;border-radius:16px;background:{CARD};
+.an .it{{box-sizing:border-box;display:flex;align-items:center;gap:26px;margin:0 0 26px;padding:22px 30px;border-radius:16px;background:{CARD};
   box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 12px 30px rgba(0,0,0,.25);font:400 34px/1.2 IN;color:{TXT}}}
 .an .it b{{font-weight:700}}
 .an .it .sub{{display:block;font-size:22px;color:{DIM};margin-top:6px}}
@@ -44,11 +44,11 @@ ANIM_CSS = f"""
 .an .eq .row{{display:flex;justify-content:center;gap:36px;font:700 54px/1.2 SG;color:{TXT}}}
 .an .eq .line{{height:6px;margin:26px 120px;background:{TXT};border-radius:3px;transform-origin:50% 50%;transform:scaleX(0)}}
 .an .eq .tag{{font:700 26px/1 IN;letter-spacing:.06em;margin-top:14px}}
-.an .node{{position:absolute;width:300px;margin-left:-150px;padding:20px 22px;border-radius:16px;background:{CARD};text-align:center;
+.an .node{{position:absolute;box-sizing:border-box;width:250px;margin-left:-125px;padding:20px 22px;border-radius:16px;background:{CARD};text-align:center;
   font:700 26px/1.25 IN;color:{TXT};box-shadow:0 12px 30px rgba(0,0,0,.3)}}
 .an .chip{{position:absolute;padding:20px 30px;border-radius:999px;background:{CARD};font:700 30px/1 IN;color:{TXT};
   box-shadow:0 12px 30px rgba(0,0,0,.3)}}
-.an .card2{{position:absolute;border-radius:20px;background:{CARD};padding:34px 38px;box-shadow:0 14px 36px rgba(0,0,0,.3)}}
+.an .card2{{position:absolute;box-sizing:border-box;border-radius:20px;background:{CARD};padding:34px 38px;box-shadow:0 14px 36px rgba(0,0,0,.3)}}
 """
 
 
@@ -144,9 +144,10 @@ def phone(sid, p, a, dur, L):
     """Phone + notifications: {x, time, notes:[{t, app, title, body}], side:{html, t}}"""
     h, js = _head(sid, p, a, L)
     x = p.get("x", 1060)
+    h = h.replace('class="ttl rv"', f'class="ttl rv" style="right:{1600 - x + 50}px"').replace('class="kick rv"', f'class="kick rv" style="right:{1600 - x + 50}px"')
     h += f'<div class="phone rv" id="{sid}ph" style="left:{x}px;top:70px"><div class="scr"></div><div class="tm">{H.escape(p.get("time", "9:41"))}</div>'
     for i, n in enumerate(p["notes"]):
-        h += f'<div class="nt rv" id="{sid}n{i}" style="top:{210 + i * 118}px"><b>{H.escape(n["app"])}</b><strong>{H.escape(n["title"])}</strong><br>{H.escape(n["body"])}</div>'
+        h += f'<div class="nt rv" id="{sid}n{i}" style="top:{200 + i * 134}px"><b>{H.escape(n["app"])}</b><strong>{H.escape(n["title"])}</strong><br>{H.escape(n["body"])}</div>'
         js += _rv(f"#{sid}n{i}", n["t"], L, -24, 0.4)
     h += '</div>'
     js += _rv(f"#{sid}ph", p.get("t_phone", 0) or 0, L, 40, 0.5) if p.get("t_phone") else f'tl.set("#{sid}ph",{{opacity:1}},{a:.4f});'
@@ -160,11 +161,11 @@ def loop(sid, p, a, dur, L):
     """Self-improving loop: nodes around a circle + a travelling dot. {nodes:[{t,label}], center, t_spin}"""
     h, js = _head(sid, p, a, L)
     import math
-    cx, cy, r = 800, 520, 250; n = len(p["nodes"])
+    cx, cy, r = 800, 565, 300; n = len(p["nodes"])
     h += (f'<svg style="position:absolute;left:0;top:0" width="1600" height="860"><circle cx="{cx}" cy="{cy}" r="{r}" fill="none" '
           f'stroke="rgba(236,234,228,.14)" stroke-width="4" stroke-dasharray="10 12"/>'
           f'<circle id="{sid}dot" cx="{cx}" cy="{cy - r}" r="11" fill="{ACC}" opacity="0"/></svg>')
-    h += f'<div class="big rv" id="{sid}c" style="left:{cx - 230}px;width:460px;right:auto;top:{cy - 40}px;text-align:center;font-size:44px">{p.get("center", "")}</div>'
+    h += f'<div class="big rv" id="{sid}c" style="left:{cx - 140}px;width:280px;right:auto;top:{cy - 26}px;text-align:center;font-size:40px">{p.get("center", "")}</div>'
     js += _rv(f"#{sid}c", p.get("t_center", p["nodes"][0]["t"]), L)
     for i, nd in enumerate(p["nodes"]):
         ang = -math.pi / 2 + 2 * math.pi * i / n
@@ -236,7 +237,7 @@ def steps(sid, p, a, dur, L):
         js += f'tl.fromTo("#{sid}c{i}",{{opacity:0,scale:.85}},{{opacity:1,scale:1,duration:.35,ease:"back.out(1.6)",immediateRender:false}},{L(it["t"]):.4f});'
         if i: js += f'tl.to("#{sid}pl",{{scaleX:{i / (n - 1):.3f},duration:.35,ease:"power2.out"}},{L(it["t"]) - 0.1:.4f});'
     if p.get("done"):
-        h += f'<div class="big rv" id="{sid}d" style="top:{y + 150}px;text-align:center;font-size:64px">{p["done"]}</div>'
+        h += f'<div class="big rv" id="{sid}d" style="top:{y + 190}px;text-align:center;font-size:64px">{p["done"]}</div>'
         js += _rv(f"#{sid}d", p["t_done"], L)
     return h, js
 
@@ -247,7 +248,7 @@ def compare(sid, p, a, dur, L):
     for k, side in (("l", "left"), ("r", "right")):
         c = p[side]; x = 110 if k == "l" else 830
         mk = {"ok": f'<span style="color:{OK}">✓</span> ', "x": f'<span style="color:{BAD}">✕</span> '}.get(c.get("mark"), "")
-        h += (f'<div class="card2 rv" id="{sid}{k}" style="left:{x}px;top:{p.get("top", 300)}px;width:660px">'
+        h += (f'<div class="card2 rv" id="{sid}{k}" style="left:{x}px;top:{p.get("top", 300)}px;width:680px">'
               f'<div style="font:700 40px/1.15 SG;color:{TXT}">{mk}{c["head"]}</div>'
               f'<div style="margin-top:16px;font:400 28px/1.35 IN;color:{DIM}">{c.get("body", "")}</div></div>')
         js += _rv(f"#{sid}{k}", c["t"], L)
@@ -256,3 +257,221 @@ def compare(sid, p, a, dur, L):
 
 ANIMS = {"title_list": title_list, "big": big, "bars": bars, "equation": equation, "phone": phone, "loop": loop,
          "feed": feed, "images": images, "steps": steps, "compare": compare}
+
+
+# ======================================================================================================================
+# Lance's rule 5 (2026-12-16): every animation keeps moving the whole time it's on screen — builds, highlights,
+# counters, cursor moves. Nothing pops in and sits. Every scene is wrapped: a slow push-in on the content, a soft light
+# sweep drifting across the background, and the newest built element "breathes" (accent glow) until the next one lands.
+# ======================================================================================================================
+ANIM_CSS += f"""
+.an .mv{{position:absolute;inset:0;transform-origin:50% 45%}}
+.an .sweep{{position:absolute;top:-200px;width:900px;height:1300px;left:-900px;
+  background:radial-gradient(closest-side,rgba(45,123,255,.10),rgba(45,123,255,0));pointer-events:none}}
+.an .glow{{box-shadow:0 0 0 2px rgba(45,123,255,.55),0 12px 30px rgba(0,0,0,.3)}}
+.an .num{{font:700 120px/1 SG;color:{TXT};font-variant-numeric:tabular-nums}}
+.an .lbl{{font:700 26px/1.2 IN;color:{DIM};letter-spacing:.02em}}
+.an .tile{{position:absolute;width:150px;height:150px;border-radius:18px;background:{CARD};display:flex;align-items:center;
+  justify-content:center;font:700 34px/1 SG;color:{DIM};box-shadow:0 10px 24px rgba(0,0,0,.3)}}
+.an .bub{{position:absolute;padding:24px 30px;border-radius:26px;background:{CARD};font:700 40px/1.2 SG;color:{TXT};
+  box-shadow:0 14px 34px rgba(0,0,0,.35)}}
+.an .fig{{position:absolute;width:90px;height:150px}}
+.an .msg{{position:absolute;max-width:900px;padding:22px 28px;border-radius:20px;font:400 28px/1.4 IN;color:{TXT}}}
+"""
+
+def _moving(fn):
+    def wrapped(sid, p, a, dur, L):
+        h, js = fn(sid, p, a, dur, L)
+        h = f'<div class="sweep" id="{sid}sw"></div><div class="mv" id="{sid}mv">{h}</div>'
+        js += (f'tl.fromTo("#{sid}mv",{{scale:1}},{{scale:1.04,duration:{max(0.5, dur):.3f},ease:"none",immediateRender:false}},{a:.4f});'
+               f'tl.fromTo("#{sid}sw",{{x:0}},{{x:3400,duration:{max(4.0, dur):.3f},ease:"none",immediateRender:false}},{a:.4f});')
+        # the newest built element breathes until the next one lands (and the last one until the scene ends)
+        builds = sorted(p.get("_builds", []), key=lambda x: x[1])
+        for n, (sel, t) in enumerate(builds):
+            t0 = L(t) + 0.5; t1 = (L(builds[n + 1][1]) if n + 1 < len(builds) else a + dur) - 0.05
+            if t1 - t0 < 0.6: continue
+            reps = max(1, int((t1 - t0) / 1.2) - 1)
+            js += (f'tl.to("{sel}",{{boxShadow:"0 0 0 3px rgba(45,123,255,.65),0 14px 34px rgba(0,0,0,.35)",duration:.6,'
+                   f'ease:"sine.inOut",yoyo:true,repeat:{reps}}},{t0:.4f});tl.set("{sel}",{{boxShadow:""}},{t1:.4f});')
+        return h, js
+    return wrapped
+
+def _with_builds(fn, picker):
+    def f(sid, p, a, dur, L):
+        p = dict(p); p["_builds"] = picker(sid, p); return fn(sid, p, a, dur, L)
+    return f
+
+def counter(sid, p, a, dur, L):
+    """Rolling numbers: {items:[{t, from, to, prefix, suffix, dec, label, x, y, size, dur}], arrows:[{t, x, y, w}]}"""
+    h, js = _head(sid, p, a, L)
+    for i, it in enumerate(p["items"]):
+        x, y = it.get("x", 110), it.get("y", 330)
+        h += (f'<div class="rv" id="{sid}c{i}" style="position:absolute;left:{x}px;top:{y}px">'
+              f'<div class="num" id="{sid}n{i}" style="font-size:{it.get("size", 120)}px">{it.get("prefix", "")}{it.get("from", 0)}{it.get("suffix", "")}</div>'
+              f'<div class="lbl" style="margin-top:14px">{H.escape(it.get("label", ""))}</div></div>')
+        js += _rv(f"#{sid}c{i}", it["t"], L)
+        d = it.get("dur", 1.2); fr = 30; steps = max(2, int(d * fr)); dec = it.get("dec", 0)
+        vals = []
+        for k in range(steps + 1):
+            u = k / steps; u = 1 - (1 - u) ** 3
+            v = it.get("from", 0) + (it["to"] - it.get("from", 0)) * u
+            vals.append(f"{v:,.{dec}f}")
+        js += (f'[{",".join(json_q(v) for v in vals)}].forEach((v,k)=>tl.set("#{sid}n{i}",{{textContent:"{it.get("prefix", "")}"+v+"{it.get("suffix", "")}"}},'
+               f'{L(it["t"]) + 0.15:.4f}+k*{d / steps:.4f}));')
+    for i, ar in enumerate(p.get("arrows", [])):
+        h += (f'<div class="arw" id="{sid}a{i}" style="position:absolute;left:{ar["x"]}px;top:{ar["y"]}px;width:{ar.get("w", 120)}px;height:6px;'
+              f'border-radius:3px;background:{ACC};transform-origin:0 50%;transform:scaleX(0)"></div>')
+        js += f'tl.to("#{sid}a{i}",{{scaleX:1,duration:.4,ease:"power2.out"}},{L(ar["t"]):.4f});'
+    return h, js
+
+def json_q(v): return '"' + str(v) + '"'
+
+def tiles(sid, p, a, dur, L):
+    """n tiles light up; all but `keep` dim + strike at t_cut; kept ones glow. {n, keep, t_all, t_cut, t_win, label_all, label_keep}"""
+    h, js = _head(sid, p, a, L)
+    n = p.get("n", 15); cols = p.get("cols", 8); x0, y0 = 140, 290
+    for i in range(n):
+        x = x0 + (i % cols) * 180; y = y0 + (i // cols) * 185
+        h += f'<div class="tile" id="{sid}t{i}" style="left:{x}px;top:{y}px;opacity:0">AD {i + 1}</div>'
+        js += f'tl.fromTo("#{sid}t{i}",{{opacity:0,scale:.8}},{{opacity:1,scale:1,duration:.25,ease:"back.out(1.6)",immediateRender:false}},{L(p["t_all"]) + i * 0.08:.4f});'
+        if i in p.get("keep", []):
+            js += (f'tl.to("#{sid}t{i}",{{background:"{ACC}",color:"{TXT}",duration:.3}},{L(p["t_win"]):.4f});'
+                   f'tl.to("#{sid}t{i}",{{scale:1.08,duration:.6,ease:"sine.inOut",yoyo:true,repeat:{max(1, int(dur))}}},{L(p["t_win"]) + 0.4:.4f});')
+        else:
+            js += f'tl.to("#{sid}t{i}",{{opacity:.25,duration:.35}},{L(p["t_cut"]) + (i % 5) * 0.06:.4f});'
+    if p.get("caption"):
+        h += f'<div class="big rv" id="{sid}cap" style="top:{y0 + ((n - 1) // cols + 1) * 185 + 30}px;font-size:52px">{p["caption"]}</div>'
+        js += _rv(f"#{sid}cap", p["t_win"], L)
+    return h, js
+
+def funnel(sid, p, a, dur, L):
+    """Funnel steps (widths shrink); a leak glows red at t_leak; fixed (green) at t_fix. {steps:[label], leak, t, t_leak, t_fix}"""
+    h, js = _head(sid, p, a, L)
+    st = p["steps"]; top = 280
+    for i, s in enumerate(st):
+        w = 1100 - i * 170; x = 800 - w / 2; y = top + i * 112
+        h += (f'<div class="it rv" id="{sid}f{i}" style="position:absolute;left:{x:.0f}px;top:{y}px;width:{w}px;height:88px;margin:0;'
+              f'justify-content:center;font-weight:700">{H.escape(s)}</div>')
+        js += _rv(f"#{sid}f{i}", p["t"] + i * 0.35, L)
+    k = p["leak"]
+    js += (f'tl.to("#{sid}f{k}",{{background:"rgba(255,107,94,.22)",boxShadow:"0 0 0 3px {BAD}",duration:.3}},{L(p["t_leak"]):.4f});'
+           f'tl.to("#{sid}f{k}",{{x:-8,duration:.08,yoyo:true,repeat:7}},{L(p["t_leak"]) + 0.3:.4f});')
+    if p.get("t_fix"):
+        js += f'tl.to("#{sid}f{k}",{{background:"rgba(52,199,123,.18)",boxShadow:"0 0 0 3px {OK}",x:0,duration:.35}},{L(p["t_fix"]):.4f});'
+    return h, js
+
+def chat(sid, p, a, dur, L):
+    """Chat with Claude (illustration): messages type out. {msgs:[{t, who:'you'|'claude', text, dur}]}"""
+    h, js = _head(sid, p, a, L)
+    y = p.get("top", 260)
+    for i, m in enumerate(p["msgs"]):
+        you = m["who"] == "you"
+        bg = "rgba(45,123,255,.18)" if you else CARD
+        side = "right:140px" if you else "left:140px"
+        h += f'<div class="msg rv" id="{sid}m{i}" style="{side};top:{y}px;background:{bg}"><span id="{sid}mt{i}"></span></div>'
+        js += _rv(f"#{sid}m{i}", m["t"], L, 14, 0.3)
+        txt = m["text"]; d = m.get("dur", min(2.5, 0.03 * len(txt))); n = max(1, int(d * 30))
+        parts = [txt[:max(1, round(len(txt) * (k + 1) / n))] for k in range(n)]
+        js += (f'{json.dumps(parts)}.forEach((s,k)=>tl.set("#{sid}mt{i}",{{textContent:s}},{L(m["t"]) + 0.1:.4f}+k*{d / n:.4f}));')
+        y += 40 + 40 * (len(txt) // 52 + 1) + 30
+    h += '<div class="src">Illustration</div>'
+    return h, js
+
+def checkout(sid, p, a, dur, L):
+    """A generic checkout card (illustration); wallet buttons slide in at t_pay. {t, t_pay}"""
+    h, js = _head(sid, p, a, L)
+    h += (f'<div class="card2 rv" id="{sid}co" style="left:470px;top:250px;width:660px">'
+          f'<div style="font:700 34px/1.2 SG;color:{TXT}">Start your free 30 days</div>'
+          f'<div style="margin-top:22px;height:56px;border-radius:12px;background:rgba(255,255,255,.06)"></div>'
+          f'<div style="margin-top:14px;height:56px;border-radius:12px;background:rgba(255,255,255,.06)"></div>'
+          f'<div id="{sid}ap" style="margin-top:26px;height:60px;border-radius:12px;background:#ECEAE4;color:#111;font:700 24px/60px IN;text-align:center;opacity:0">  Pay</div>'
+          f'<div id="{sid}gp" style="margin-top:14px;height:60px;border-radius:12px;background:#ECEAE4;color:#111;font:700 24px/60px IN;text-align:center;opacity:0">G Pay</div></div>')
+    js += _rv(f"#{sid}co", p["t"], L)
+    js += (f'tl.fromTo("#{sid}ap",{{opacity:0,x:-30}},{{opacity:1,x:0,duration:.35,ease:"power3.out",immediateRender:false}},{L(p["t_pay"]):.4f});'
+           f'tl.fromTo("#{sid}gp",{{opacity:0,x:-30}},{{opacity:1,x:0,duration:.35,ease:"power3.out",immediateRender:false}},{L(p["t_pay"]) + 0.35:.4f});')
+    h += '<div class="src">Illustration (Apple Pay and Google Pay added at checkout)</div>'
+    return h, js
+
+def bubbles(sid, p, a, dur, L):
+    """Champagne-glass call-out: a vague bubble gets no response; a specific one builds and one figure lights up.
+    {t_vague, t_specific, parts:[{t, text}], t_turn}"""
+    h, js = _head(sid, p, a, L)
+    for i in range(6):                                     # a crowd of simple figures
+        x = 880 + i * 115
+        h += (f'<svg class="fig" id="{sid}g{i}" style="left:{x}px;top:{p.get("ytop", 470)}px" viewBox="0 0 90 150"><circle cx="45" cy="28" r="22" fill="#3a404b"/>'
+              f'<rect x="18" y="58" width="54" height="86" rx="20" fill="#3a404b"/></svg>')
+    h += f'<div class="bub rv" id="{sid}v" style="left:110px;top:300px">“Hey, you.”</div>'
+    js += _rv(f"#{sid}v", p["t_vague"], L)
+    js += f'tl.to("#{sid}v",{{opacity:.35,duration:.4}},{L(p["t_specific"]) - 0.1:.4f});'
+    h += f'<div class="bub rv" id="{sid}s" style="left:110px;top:430px;max-width:640px;font-size:34px"><span id="{sid}st"></span></div>'
+    js += _rv(f"#{sid}s", p["t_specific"], L)
+    acc = ""
+    for pt in p["parts"]:
+        acc = (acc + " " + pt["text"]).strip()
+        js += f'tl.set("#{sid}st",{{textContent:{json.dumps("“" + acc + "”")}}},{L(pt["t"]):.4f});'
+    js += (f'tl.to("#{sid}g3 circle, #{sid}g3 rect",{{attr:{{fill:"{ACC}"}},duration:.3}},{L(p["t_turn"]):.4f});'
+           f'tl.to("#{sid}g3",{{y:-18,duration:.35,ease:"power2.out",yoyo:true,repeat:{max(1, int(dur / 0.7))}}},{L(p["t_turn"]) + 0.3:.4f});')
+    return h, js
+
+def curve(sid, p, a, dur, L):
+    """Spend vs return: the line draws, a dot rides it, the plateau gets marked. {t, t_dot, t_flat, labels}"""
+    h, js = _head(sid, p, a, L)
+    pts = [(160 + 1200 * u, 780 - 430 * (1 - (1 - u) ** 2.4)) for u in [i / 60 for i in range(61)]]
+    path = "M" + " L".join(f"{x:.0f},{y:.0f}" for x, y in pts)
+    h += (f'<svg style="position:absolute;left:0;top:0" width="1600" height="900">'
+          f'<line x1="160" y1="780" x2="1400" y2="780" stroke="rgba(236,234,228,.25)" stroke-width="3"/>'
+          f'<line x1="160" y1="780" x2="160" y2="300" stroke="rgba(236,234,228,.25)" stroke-width="3"/>'
+          f'<path id="{sid}pa" d="{path}" fill="none" stroke="{ACC}" stroke-width="7" stroke-linecap="round" stroke-dasharray="2000" stroke-dashoffset="2000"/>'
+          f'<circle id="{sid}dot" r="13" fill="{TXT}" cx="160" cy="780" opacity="0"/></svg>'
+          f'<div class="lbl" style="position:absolute;left:1240px;top:800px">Spend →</div>'
+          f'<div class="lbl" style="position:absolute;left:40px;top:540px;transform:rotate(-90deg);transform-origin:0 0">Return</div>')
+    js += f'tl.to("#{sid}pa",{{attr:{{"stroke-dashoffset":0}},duration:1.4,ease:"power2.inOut"}},{L(p["t"]):.4f});'
+    t0 = L(p["t_dot"]); n = 60; d = max(2.0, L(p.get("t_flat", p["t_dot"] + 4)) - t0)
+    js += f'tl.set("#{sid}dot",{{attr:{{opacity:1}}}},{t0:.4f});'
+    js += f'{json.dumps([[round(x), round(y)] for x, y in pts])}.forEach((q,k)=>tl.set("#{sid}dot",{{attr:{{cx:q[0],cy:q[1]}}}},{t0:.4f}+k*{d / n:.4f}));'
+    if p.get("t_flat"):
+        h += f'<div class="big rv" id="{sid}fl" style="left:980px;right:auto;width:520px;top:600px;font-size:44px">{p.get("flat_text", "…until it flattens")}</div>'
+        js += _rv(f"#{sid}fl", p["t_flat"], L)
+    for i, lb in enumerate(p.get("labels", [])):
+        h += f'<div class="big rv" id="{sid}lb{i}" style="left:{lb.get("x", 220)}px;right:auto;width:620px;top:{lb.get("y", 330)}px;font-size:{lb.get("size", 48)}px">{lb["html"]}</div>'
+        js += _rv(f"#{sid}lb{i}", lb["t"], L)
+    return h, js
+
+def chain(sid, p, a, dur, L):
+    """Numbers chain: each node is a FIXED-WIDTH box (number + label centred), arrows live in the 72 px gaps between
+    boxes, so nothing can overlap or touch (rule 7); the number size shrinks to fit its box."""
+    n = len(p["nodes"]); gap = 1360 / n; bw = gap - 72
+    txt = lambda nd: f'{nd.get("prefix", "")}{nd["to"]:,}{nd.get("suffix", "")}'
+    size = min(p.get("size", 84), int(bw / (0.66 * max(len(txt(nd)) for nd in p["nodes"]))))
+    h, js = _head(sid, p, a, L); y = p.get("y", 400)
+    for i, nd in enumerate(p["nodes"]):
+        x = 120 + i * gap
+        h += (f'<div class="rv" id="{sid}c{i}" style="position:absolute;left:{x:.0f}px;top:{y}px;width:{bw:.0f}px;text-align:center">'
+              f'<div class="num" id="{sid}n{i}" style="font-size:{size}px">{nd.get("prefix", "")}{nd.get("from", 0)}{nd.get("suffix", "")}</div>'
+              f'<div class="lbl" style="margin-top:14px">{H.escape(nd.get("label", ""))}</div></div>')
+        js += _rv(f"#{sid}c{i}", nd["t"], L)
+        d = nd.get("dur", 0.9); steps = max(2, int(d * 30)); dec = nd.get("dec", 0)
+        vals = [f"{nd.get('from', 0) + (nd['to'] - nd.get('from', 0)) * (1 - (1 - k / steps) ** 3):,.{dec}f}" for k in range(steps + 1)]
+        js += (f'{json.dumps(vals)}.forEach((v,k)=>tl.set("#{sid}n{i}",{{textContent:"{nd.get("prefix", "")}"+v+"{nd.get("suffix", "")}"}},'
+               f'{L(nd["t"]) + 0.15:.4f}+k*{d / steps:.4f}));')
+        if i:
+            ax = x - 72 + 14
+            h += (f'<div class="arw" id="{sid}a{i}" style="position:absolute;left:{ax:.0f}px;top:{y + size * 0.5:.0f}px;width:44px;height:6px;'
+                  f'border-radius:3px;background:{ACC};transform-origin:0 50%;transform:scaleX(0)"></div>')
+            js += f'tl.to("#{sid}a{i}",{{scaleX:1,duration:.35,ease:"power2.out"}},{L(nd["t"]) - 0.15:.4f});'
+    return h, js
+
+import json
+_pick_items = lambda key, pref: (lambda sid, p: [(f"#{sid}{pref}{i}", it["t"]) for i, it in enumerate(p.get(key, []))])
+ANIMS.update({
+ "title_list": _moving(_with_builds(title_list, _pick_items("items", "i"))),
+ "big": _moving(_with_builds(big, _pick_items("lines", "l"))),
+ "bars": _moving(_with_builds(bars, _pick_items("bars", "r"))),
+ "equation": _moving(equation), "phone": _moving(phone), "loop": _moving(loop), "feed": _moving(feed),
+ "images": _moving(_with_builds(images, _pick_items("items", "c"))),
+ "steps": _moving(_with_builds(steps, _pick_items("items", "c"))),
+ "compare": _moving(_with_builds(compare, lambda sid, p: [(f"#{sid}l", p["left"]["t"]), (f"#{sid}r", p["right"]["t"])])),
+ "counter": _moving(_with_builds(counter, _pick_items("items", "c"))), "tiles": _moving(tiles), "funnel": _moving(funnel),
+ "chat": _moving(chat), "checkout": _moving(checkout), "bubbles": _moving(bubbles), "curve": _moving(curve),
+ "chain": _moving(chain),
+})

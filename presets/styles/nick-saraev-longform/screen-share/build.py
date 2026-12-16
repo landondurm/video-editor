@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""build.py <job>/hf-graphics [ids…] — the LOOK-DOWN window parts, nick-saraev-longform LAYOUT A (see ../STYLE.md).
-First built on meta-ads-ai-customers-2027-v2.
+"""build.py <job>/hf-graphics [ids…] — Layout A window parts (nick-saraev-longform; see ../STYLE.md). First built on
+meta-ads-ai-customers-2027-v2.
 
 Every time Lance looks down at his script the edit CUTS to Layout A: the screen recording / animation in the big
 rounded window on the left (this part), his face in the small box on the right (assemble.py crops it from the base),
@@ -28,11 +28,12 @@ from anims import ANIMS, ANIM_CSS
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 60000 / 1001; F = 1 / FPS
 GSAP = "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"
-WX, WY, WWIN = 32, 34, 1620                   # Layout A window (preset)
+WX, WY, WWIN, WHGT = 32, 34, 1568, 916      # Layout A window (Lance's spacing rule 2026-12-16: x 32–1600, y 34–950,
+                                              # a clear 33 px gap to the face box at x 1633, captions in the band below)
 K = WWIN / 1600                               # design space (1600 wide) → window
 WW = 1600
 BAR, ADDR = 40, 44
-CH = round((1080 - WY + 40) / K) - BAR - ADDR # content height in design px (the window bleeds 40 px off the bottom)
+CH = round((WHGT - BAR) / K) - ADDR           # content height in design px
 OPEN, CLOSE = 0.0, 0.0                        # hard cut in and out (preset: cut, don't animate, between layouts)
 ACCENT = "#2D7BFF"
 
@@ -97,7 +98,7 @@ body{{margin:0;background:transparent}}
   box-shadow:0 6px 18px rgba(0,0,0,.35)}}
 #share i{{display:inline-block;width:9px;height:9px;border-radius:50%;background:#f4f2ee;margin-right:9px;vertical-align:1px}}
 #share b{{font-weight:400;opacity:.85;margin-left:12px;padding-left:12px;border-left:1px solid rgba(255,255,255,.35)}}
-#wrap{{position:absolute;left:{WX}px;top:{WY}px;width:{WWIN}px;height:{1080 - WY + 40}px}}
+#wrap{{position:absolute;left:{WX}px;top:{WY}px;width:{WWIN}px;height:{WHGT}px}}
 #win{{position:absolute;inset:0;border-radius:18px;overflow:hidden;
   background:#121419;box-shadow:0 34px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);transform-origin:50% 45%}}
 #bar{{position:absolute;left:0;top:0;right:0;height:{BAR}px;background:#24272d;border-bottom:1px solid #15171a;z-index:3}}
@@ -114,7 +115,7 @@ body{{margin:0;background:transparent}}
 #addr .url span{{position:absolute;left:36px;top:0;opacity:0}}
 #addr .nav{{position:absolute;left:18px;top:12px;color:#8b9099;font:700 16px/20px IN;letter-spacing:14px}}
 #content{{position:absolute;left:0;top:{BAR}px;width:{WW}px;height:{ADDR + CH}px;overflow:hidden;background:#121419;transform:scale({K:.5f});transform-origin:0 0}}
-.scene{{position:absolute;left:0;width:{WW}px;opacity:0;overflow:hidden}}
+.scene{{position:absolute;left:0;width:{WW}px;opacity:0;overflow:hidden;transform-origin:50% 40%}}
 .scene.pg{{top:{ADDR}px;height:{CH}px;background:#fff}}
 .scene.an{{top:0;height:{ADDR + CH}px;background:#121419}}
 .page{{position:absolute;left:0;top:0;width:{WW}px}}
@@ -138,7 +139,9 @@ def comp(w):
         if s["kind"] == "page":
             urls.append(f'<span id="u{k}">{H.escape(s.get("url", ""))}</span>')
             rings = []
-            for j, (r0, r1, x, y, ww, hh) in enumerate(s.get("rings", [])):
+            rl = sorted(s.get("rings", []), key=lambda r: r[0])
+            rl = [[r[0], min(r[1], rl[n + 1][0] - 0.05) if n + 1 < len(rl) else r[1], *r[2:]] for n, r in enumerate(rl)]
+            for j, (r0, r1, x, y, ww, hh) in enumerate(rl):
                 rings.append(f'<div class="ring" id="{sid}r{j}" style="left:{x - 8}px;top:{y - 8}px;width:{ww + 16}px;height:{hh + 16}px"></div>')
                 js.append(f'tl.fromTo("#{sid}r{j}",{{opacity:0,scale:1.06}},{{opacity:1,scale:1,duration:.25,ease:"power2.out",immediateRender:false}},{L(r0):.4f});')
                 js.append(f'tl.to("#{sid}r{j}",{{opacity:0,duration:.2}},{L(r1):.4f});')
@@ -151,6 +154,7 @@ def comp(w):
                 d = max(0.3, min(1.0, abs(yb - prev) / 1400 + 0.35))     # trackpad flick: quick, eased stop
                 js.append(f'tl.to("#{sid}p",{{y:{-yb},duration:{d:.3f},ease:"power3.out"}},{L(tb):.4f});')
                 prev = yb
+            js.append(f'tl.fromTo("#{sid}",{{scale:1}},{{scale:1.025,duration:{max(0.5, b - a):.3f},ease:"none",immediateRender:false}},{a:.4f});')
             js.append(f'tl.set(["#u{k}","#addr"],{{opacity:1}},{a:.4f});')
             if k + 1 < len(sc): js.append(f'tl.set("#u{k}",{{opacity:0}},{b - 0.0005:.4f});')
         else:
@@ -200,7 +204,7 @@ def comp(w):
 window.__timelines = window.__timelines || {{}};
 const tl = gsap.timeline({{ paused: true }});
 const DUR = {dur:.4f};
-tl.fromTo("#win",{{y:10}},{{y:0,duration:.25,ease:"power2.out"}},0);   // hard cut in, a small settle
+{'' if w.get("continues") else 'tl.fromTo("#win",{y:10},{y:0,duration:.25,ease:"power2.out"},0);   // hard cut in, a small settle'}
 {share_in}
 {chr(10).join(js)}
 {cur_js}

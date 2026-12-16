@@ -38,7 +38,50 @@ stock, small motion (panels slide/scale on the cut), music bed constant and ligh
 Captions: long-form has none by house default; when a job asks for them, they live in the window's lower band or
 under the face box, never over the face (decided per job, see the job's NOTES.md).
 
-## Option: look-down → Layout A (built on meta-ads-ai-customers-2027-v2; reworked 2026-12-16 per Lance)
+## Lance's edit rules — every job in this preset (2026-12-16)
+These come from Lance's review of meta-ads-ai-customers-2027-v2 and apply across the WHOLE video, not just the spots he
+names. Tools: `screen-share/` (paths below). A rule here beats a preset default; his words in a request beat a rule here.
+
+1. **Repeated starts → keep only the last start that flows into the full sentence** ("so let me, so let me start…" →
+   "so let me start…"; "like even just a few years ago, like even just a few years ago you had…" → once).
+2. **Stutters → the word once** ("for for for example" → "for example"; "what what what" → "what").
+3. **Jumbled parts → cut from the last clean word to where clean speech resumes** (…"makes that happen. [And for you guys,
+   I'm just gonna, and just like I know] for you guys, I'm only gonna…" → cut after "happen", resume at "for you guys").
+   How rules 1–3 run: transcribe every kept piece VERBATIM (`verbatim_mlx.py`: large-v3 on the GPU with a disfluent
+   prompt — normal Whisper cleans stutters away) → `disfluency.py` auto-cuts stutters and restarts whose first try is a
+   cut-off copy of the next (≥ 80 % word match, no finished sentence) and lists every other repeat as a candidate; review the
+   candidates by hand (`cut/disfl-decisions.json`: cut / keep / exact-phrase manual cuts). **Parallel structure is not a
+   restart** — "one for cleaning, one for painting", "creating the ad and creating the offer", "you have to fail ×3",
+   "what it is is" stay. Then re-transcribe the new cut and repeat until no repeat is left (3 passes on v2). A repeat
+   only one transcriber hears gets cross-checked on a second model before cutting (MLX invented one on v2).
+   Every cut sits in a word gap at its quietest 10 ms; the earlier cut rules still hold: cut only between words with
+   padding, utterance edges from Silero-VAD groups (`cut_vad.py`), 0 kept speech regions partly removed.
+4. **Something on screen almost the whole video** (Nick's way): Layout A (screen/animation window + face box) is the
+   DEFAULT, looking at the camera or not. **Full face only 2–3 times** for the biggest moments: the opener, a key story,
+   the close. (v2: 0:00–0:17, the Audience Network story, the outro → 94 % Layout A.)
+5. **Animations grab attention: every one keeps moving the whole time it's on screen** — builds timed to the words,
+   counters, highlights, cursor moves; nothing pops in and sits. Engine-enforced (`anims.py` `_moving`): a slow push-in,
+   a drifting light sweep, the newest element breathes until the next lands; page scenes drift and the cursor wanders
+   like a reader between waypoints.
+6. **No music** unless a job asks for it.
+7. **Spacing: graphics and highlight boxes never overlap or touch** — a clear gap (≥ 12 px) between every box, card, ring,
+   chip, label, arrow; rings on a list show ONE at a time (never stacked); the window (x 32–1600) keeps a 33 px gap to the
+   face box (x 1633) and captions sit in the band under the window. Check every comp before rendering:
+   `uv run screen-share/layout_check.py <job>/hf-graphics` (seeks every 0.5 s, fails on any pair closer than 12 px).
+8. **Auphonic on the whole final audio** (the raw-gain, one-channel voice of the final cut; no music to mix), synced back
+   with `workflows/auphonic-sync.py` (drift must read 0). Check the account has credits for the full length first
+   (1 h of credit ≈ 3 twenty-minute videos); if it runs short, hand Lance the file to upload rather than patching.
+
+Privacy on every page in the window: blur customer names, emails and phone numbers — `screen-share/pii_blur.py` OCRs every
+page (Apple Vision) and blurs every phone/email line; names get blurred by hand (OCR can't tell a person from a brand).
+
+## Layout A everywhere + full face 2–3 times (built on meta-ads-ai-customers-2027-v2; reworked twice 2026-12-16 per Lance)
+**Current behaviour (rule 4 above):** Layout A is the default for the whole video; full face only for the opener, one key
+story and the close. The look-down trigger below is kept as a tool (it tells you where he's reading — useful for picking
+screen beats) but no longer decides the layout. The storyboard template is
+`projects/meta-ads-ai-customers-2027-v2/hf-graphics/plan_full.py` (24 butt-joined parts, frame-exact, 2-frame overlaps).
+
+### (earlier) Look-down → Layout A
 For talent who **reads a script below the lens** (Lance does). Every look-down **cuts to Layout A**: the screen recording
 (or a Claude-made animation) in the big rounded window on the left, his face in the small box on the right, so he stays
 on screen; when he looks back up it **cuts back to full face**. **Never pop a window over his face** (Lance, 2026-12-16:
@@ -57,11 +100,12 @@ the first version did, and was rejected). Off unless a job asks for it or the ta
 - **Hard cuts both ways** (Layout A rule above: cut, don't animate); the window only settles 10 px over 0.25 s.
 
 **Layout A, as built (1920×1080).**
-- Window x 32–1652 (1620 wide), y 34, bleeding ~40 px off the bottom, radius 18, deep shadow: macOS title bar (traffic
-  lights, page title, "● LIVE"), a Chrome address row for real pages; the 1600-px design space scaled ×1.0125 inside.
-- Face box 241×434 at x 1633, y 365, radius 12, soft drop shadow, overlapping the window's right edge by 19 px; the crop
-  is close (head + shoulders, head top ≈ 6 % down), centred on the face (YuNet survey at 2 fps, median per stretch). He's
-  looking down in it, which is the point: he's visibly working on screen.
+- Window x 32–1600 (1568 wide), y 34–950, radius 18, deep shadow: macOS title bar (traffic lights, page title, "● LIVE"),
+  a Chrome address row for real pages; the 1600-px design space scaled ×0.98 inside. (It used to bleed off the bottom and
+  overlap the face box; rule 7 moved it.)
+- Face box 241×434 at x 1633, y 365, radius 12, soft drop shadow, a clear 33 px from the window; crop 900 px tall per
+  clip (head top ≈ 6 % down: the clip's upright brow line minus half a face — a per-window estimate crops to the eyes
+  while he reads), centred on the face (YuNet survey at 2 fps, median per part).
 - Backdrop: the same footage, heavily blurred, dimmed and desaturated (soft and out of focus, varies by itself).
 - Inside the window: **real Chrome pages** (captures scaled to the window, scrolled like a trackpad flick: power3.out,
   0.3–1 s; accent rings #2D7BFF on what he names, timed to the word) or, when the beat isn't a screen, a **Claude-made
