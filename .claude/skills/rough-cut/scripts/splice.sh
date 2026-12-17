@@ -134,6 +134,15 @@ EDGE = 0.005        # tiny fade from/to silence at the very start and end of the
 # ramp (e.g. 0.06) rebuilds a natural attack without moving the timeline.
 def xf_into(i):
     return float(segs[i].get("xfade", XF)) if 0 < i < len(segs) else 0.0
+# Per-joint SPLIT EDIT (cut on action, vlog jobs only, workflows/cut-on-action.py): a segment may carry
+# "vshift": <seconds> — the PICTURE cut into that segment moves by that much (+ later / − earlier) while the audio cut
+# stays put. The outgoing piece's video runs to end+vshift, the incoming piece's video starts at start+vshift: every
+# frame still comes from its own source at its own time, so lip sync holds and the timeline length is unchanged.
+# Snapped to the incoming clip's frame grid. Absent/0 = the plain cut, byte-identical to before.
+def vshift_into(i):
+    if not (0 < i < len(segs)) or not segs[i].get("vshift"): return 0.0
+    fn, fd = video_fps(inputs[input_index(segs[i]["clip"])])
+    return round(float(segs[i]["vshift"]) * fn / fd) * fd / fn
 max_shift = 0.0
 n = len(segs)
 SEEK = os.environ.get("SPLICE_SEEK", "1") != "0"
@@ -165,6 +174,9 @@ for i, seg in enumerate(segs):
     max_shift = max(max_shift, abs(sa - a), abs(sb - b))
     seg["start"], seg["end"] = a, b = sa, sb
     ext = xf_into(i + 1) if i < n - 1 else 0.0   # tail extension feeds the next joint's crossfade
+    va, vb = a + vshift_into(i), b + (vshift_into(i + 1) if i < n - 1 else 0.0)   # picture bounds (split edits)
+    if vb - va < 2 * fd / fn or va < 0:
+        raise SystemExit(f"segment {i}: vshift leaves {vb - va:.3f}s of picture (or starts before 0) — shorten the shift")
     if SEEK:
         # SEGMENT SEEK — the speed fix. A plain trim decodes the WHOLE source from 0 up to the cut
         # (a 15 s reel out of minute 2 of a 4K HEVC take = ~6,600 frames decoded to keep ~900).
@@ -172,14 +184,14 @@ for i, seg in enumerate(segs):
         # bounded with -t; -copyts keeps the ORIGINAL timestamps, so the trim/atrim times below are
         # the exact same numbers and select the exact same frames and samples (verified frame-md5
         # and PCM-identical against the decode-everything path). SPLICE_SEEK=0 restores it.
-        s0 = max(0.0, a - SEEK_PAD)
-        seg_inputs.append([*HWDEC, "-ss", f"{s0:.6f}", "-t", f"{(b + ext + SEEK_PAD) - s0:.6f}", "-i", inputs[k]])
+        s0 = max(0.0, min(a, va) - SEEK_PAD)
+        seg_inputs.append([*HWDEC, "-ss", f"{s0:.6f}", "-t", f"{(max(b + ext, vb) + SEEK_PAD) - s0:.6f}", "-i", inputs[k]])
         k = i
     # hardware-decoded frames arrive in the media engine's layout (p010/nv12); repack them to the
     # source's own pixel format FIRST (lossless) so every later conversion runs the same path as a
     # software decode — without it the 10→8-bit encode conversion differs (measured).
     fmt = f"format={src_pix_fmt(inputs[input_index(seg['clip'])])}," if (SEEK and HWDEC) else ""
-    parts.append(f"[{k}:v]{fmt}trim={a}:{b},setpts=PTS-STARTPTS[v{i}]")
+    parts.append(f"[{k}:v]{fmt}trim={va}:{vb},setpts=PTS-STARTPTS[v{i}]")
     edge = ""
     if i == 0:
         edge += f",afade=t=in:st=0:d={EDGE}"

@@ -352,6 +352,10 @@ background/filler only (platform UI + device chrome sit there).
   pinned in `skills-lock.json`: anti-generic art direction for HTML-built graphics (HyperFrames compositions, cards,
   takeovers). Both are written for web pages: take their taste rules, never their page structure, and the house rules
   (`presets/motion-craft.md`, RULES.md, a job's brand kit) win where they disagree.
+- **Manim + Shotcraft overlays, beat-timed by librosa (optional)** — [`tools/overlay.py`](tools/README.md): `beats`
+  (librosa → `beats.json`) and `render manim BeatFlow | shotcraft BeatPump` → a transparent ProRes 4444 overlay part at
+  the base's fps, with the beats inside its window. A graphics-plan beat opts in with `"engine"`. Each tool keeps its own
+  env in `tools/` (react-three-rapier is installed there too, unwired). Off unless a beat asks for it.
 - **Three.js beats (optional)** — [`workflows/three-beats/`](workflows/three-beats/README.md): real motion / 3D for a
   beat that needs it, built directly in a HyperFrames composition (no `three` skill exists in the registry). Every scene
   renders from HyperFrames time only (paused GSAP timeline + `hf-seek` + the runtime's three adapter; never
@@ -462,6 +466,12 @@ The project root **is** the editing workspace — job folders live directly in `
   A delivered file that's only missing tags is fixed LOSSLESSLY: stream-copy remux with `-bsf:v h264_metadata=colour_primaries=1:
   transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0` + the container `-color_*` flags, then prove
   it with decoded `framemd5` hashes (founder-video upload, 2026-10-22: 15,741 frames identical).
+- **Vlog-style content: hide every jump cut** that removes a real chunk from one continuous shot: ~1 s of B-roll over
+  the cut, else a graphic, else an alternating 110–120 % punch-in, with a few-frame voice crossfade under it. Full rule
+  in [`RULES.md`](RULES.md); vlog-style jobs only.
+- **Vlog projects: cut on action.** Between two different shots, the picture cut moves ~⅓ into nearby movement
+  (`workflows/cut-on-action.py`, a split edit: audio untouched). Both vlog rules run only after
+  `workflows/project-type.py <job> --require vlog` passes; never on talking-head, FirstGen or faceless Remotion jobs.
 - **Captions run the whole video by default** — never suppress them under a hook or graphic unless told.
 
 ## Lab Notes — how the locked presets work

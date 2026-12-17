@@ -28,3 +28,39 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   them up or nudge the speaker down). Check every cut-out shot frame by frame (count matte pixels clipped in the head
   area / at the top edge) before review.  
   _(from the hey-cleaners-most-website style comparison, nick-saraev box shots, 2026-12-10)_
+- **Vlog projects only (project type check below): never leave a jump cut visible.** Applies when a cut removes a real chunk (about 1 s or
+  more of source: a retake, an aside, a dead stretch) from one continuous shot, same camera and same framing, so the two
+  sides would visibly jump. **Doesn't count:** small trims inside a sentence (pause/filler tightening), cuts between
+  different cameras or framings, cuts already hidden by a layout change or a full-frame screen. **Scope:** vlog-style
+  jobs only (casual on-camera talk, day-in-the-life, behind-the-scenes: the user calls it a vlog or the footage reads as
+  one). Explainers, long-form teaching, TikTok/raw, script-takes and screen-plus-cam keep their own rules unless asked.
+  Cover each such cut, first option that works:
+  1. **B-roll** from the job's footage folder (`projects/<job>/broll/`, or B-roll clips in `raw/`), about 1 s centred on
+     the cut point (~0.5 s each side), picked for what's being said.
+  2. **No usable B-roll → a graphic** covering the same ~1 s, in the job's graphic style, about what's said there.
+  3. **A graphic doesn't fit → punch-in 110–120 %** on the incoming piece, alternating on every other cut
+     (100 → 115 → 100 …), framed on the face, never cropping the head.
+  **Audio under the cover:** the two voice clips crossfade over a few frames (2–4 frames, ~70–130 ms; `"xfade"` on the
+  joint in `cuts.json`), over continuing room tone: no gap, no clipped word. Check every covered cut with `audio-qa.py`
+  and by ear.  
+  _(user request, 2026-12-16; before/after demo: `projects/meta-ads-ai-customers-2027-v2/jumpcut-demo/`)_
+- **Vlog projects only: cut on action.** At every cut between two DIFFERENT shots, motion around the cut is measured and
+  the picture cut moves to about a third into the movement, so the motion carries across the cut instead of the cut
+  landing after the action has finished. No movement within ~0.5 s of the cut → the cut is left alone. The audio cut
+  never moves: it's a split edit (`"vshift"` on the incoming segment, applied by `splice.sh`), so sync holds, the
+  timeline length is unchanged, and a speaker's lips are never shown moving under the other shot's audio. Same-shot cuts
+  belong to the jump-cut rule above. **Never** on talking-head, FirstGen or the faceless Remotion videos.
+  Run: `uv run workflows/cut-on-action.py <job>` (dry run: report + before/after strips in `projects/<job>/cut-on-action/`),
+  then `--apply` and `REFINE=0 splice.sh <job>`. Flat-render path only: the Premiere/CapCut/Resolve replays and
+  `render-chunks.py` don't apply vshifts (render-chunks refuses them).
+  _(user request, 2026-12-17)_
+- **"vlog" is a project type, checked before either vlog rule runs.** `python3 workflows/project-type.py <job>
+  --require vlog` must pass: the type is recorded in `projects/<job>/job.json` (`--set vlog`) and unset means NOT a vlog.
+  Set it only when the user calls the job a vlog or the footage plainly reads as one, and say so in the report. A
+  FirstGen job (job.json `"brand": "firstgen"` or NOTES.md naming `brand/firstgen`), a talking-head job and a
+  faceless-remotion job always fail the check, whatever else they say.
+  _(user request, 2026-12-17)_
+- **Lemo Opuscar is for hand-made videos only.** Use it (from `~/lemo-opuscar`, pinned) only on a video an editor makes
+  by hand in this repo. Never wire it into the FirstGen platform's automated pages or any automated/render-worker path:
+  its style docs are CC BY-NC, and using them inside a service run for commercial advantage needs a paid licence.  
+  _(user decision, 2026-12-17)_

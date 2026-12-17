@@ -19,6 +19,8 @@ if len(sys.argv) < 2: sys.exit(__doc__)
 J = os.path.abspath(sys.argv[1]); JOB = os.path.basename(J)
 CHUNK, PAD = 16, 1.5
 segs = json.load(open(os.path.join(J, "transcript", "cuts.json")))["segments"]
+if any(s.get("vshift") for s in segs):                     # split edits (cut on action) only render through splice.sh
+    sys.exit("✗ cuts.json has vshift split edits: render this job with splice.sh (render-chunks doesn't apply them)")
 voice = os.environ.get("VOICE") or os.path.join(J, "v2", "audio", f"{JOB}_auphonic-synced.wav")
 if not os.path.exists(voice): sys.exit(f"no voice track at {voice} (set VOICE=<wav the cut's exact length>)")
 LUT = os.environ.get("LUT"); LUT = os.path.abspath(LUT) if LUT else None; VBR = os.environ.get("VBITRATE", "8M")
