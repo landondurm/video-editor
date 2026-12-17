@@ -18,6 +18,7 @@ import { Site, CursorOver, Bubble, Checklist, Gauge, Icons, Clock, About, Path, 
 import { ZHook, ZText, ZClock, ZIcons, ZThought, ZAbout, ZPath, ZSearch, ZQuote, ZPhone } from "./Short";
 import { CxFix, CxPrice, CxWatch, CxBetter, CxEdit, CxStart } from "../fgclean/Clean";      // brent-cleaning-ads (2026-12-07)
 import { CxFlip, CxPages, CxReviews, CxLead, CxSteps, CxTrial, CxWait, CxBuild, CxReady, CxApprove, CxFind, CxDomain, CxChat } from "../fgclean/Clean2";
+import * as HX from "../fghvac/Trade";                                                       // brent-hvac-ads (2026-12-11)
 import { ZFunnel, ZSuggest, ZChat, ZEditor, ZBubble, ZTrack, ZGauge, ZChecklist, ZCode, ZMatch, ZSitemap, ZMeter, ZBuy, ZCounters, ZShield, ZSms, ZToggles, ZBadge, ZInvite, ZGoogle } from "./ShortB";
 
 // Several overlays in one render: layers [{comp, from, dur, props}] (seconds on this render's timeline).
@@ -35,7 +36,8 @@ const COMPS: Record<string, React.FC<any>> = { FgScreen: Screen, FgText: Text, F
   ZHook, ZText, ZClock, ZIcons, ZThought, ZAbout, ZPath, ZSearch, ZQuote, ZPhone,
   ZFunnel, ZSuggest, ZChat, ZEditor, ZBubble, ZTrack, ZGauge, ZChecklist, ZCode, ZMatch, ZSitemap, ZMeter, ZBuy, ZCounters, ZShield, ZSms, ZToggles, ZBadge, ZInvite, ZGoogle,
   CxFix, CxPrice, CxWatch, CxBetter, CxEdit, CxStart,
-  CxFlip, CxPages, CxReviews, CxLead, CxSteps, CxTrial, CxWait, CxBuild, CxReady, CxApprove, CxFind, CxDomain, CxChat };
+  CxFlip, CxPages, CxReviews, CxLead, CxSteps, CxTrial, CxWait, CxBuild, CxReady, CxApprove, CxFind, CxDomain, CxChat,
+  ...Object.fromEntries(Object.entries(HX).filter(([k]) => k.startsWith("Hx")).map(([k, C]) => [k, HX.withNiche(C as React.FC<any>)])) };
 export type Layer = { comp: string; from: number; dur: number; props: Record<string, unknown>; noIn?: boolean; noOut?: boolean; slideIn?: boolean; slideOut?: boolean };
 
 export const Stack: React.FC<{ layers: Layer[] }> = ({ layers }) => {
