@@ -5,7 +5,7 @@
   python3 workflows/project-type.py <job> --set vlog         record it in projects/<job>/job.json
   python3 workflows/project-type.py <job> --require vlog     exit 0 only if the job IS that type and nothing excludes it
 
-Types: vlog · talking-head · explainer · tiktok-raw · long-form · faceless-remotion · event · screen-plus-cam ·
+Types: vlog · documentary · talking-head · explainer · tiktok-raw · long-form · faceless-remotion · event · screen-plus-cam ·
 script-takes · clipper. Unset means "not a vlog": vlog-only rules never run on a job whose type wasn't recorded.
 Set "vlog" only when the user calls the job a vlog or the footage plainly reads as one (casual on-camera talk across
 shots and places, day-in-the-life, behind-the-scenes), and say so in the report so the user can override it.
@@ -14,7 +14,7 @@ shots and places, day-in-the-life, behind-the-scenes), and say so in the report 
 faceless Remotion job, whatever its type says: those never get the vlog rules (user, 2026-12-17)."""
 import json, os, re, sys
 
-TYPES = {"vlog", "talking-head", "explainer", "tiktok-raw", "long-form", "faceless-remotion", "event", "screen-plus-cam",
+TYPES = {"vlog", "documentary", "talking-head", "explainer", "tiktok-raw", "long-form", "faceless-remotion", "event", "screen-plus-cam",
          "script-takes", "clipper"}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -40,6 +40,13 @@ def require(j, t):
     if have != t: return False, f"project type is {have!r}, not {t!r} (set it with: python3 workflows/project-type.py {os.path.basename(job_dir(j))} --set {t})"
     why = excluded(j) if t == "vlog" else None
     return (False, why) if why else (True, f"project type {t}")
+
+def require_any(j, types):
+    """(ok, reason) for rules scoped to several types (e.g. the vlog/documentary transitions)"""
+    for t in types:
+        ok, why = require(j, t)
+        if ok: return ok, why
+    return False, f"project type is {read(j).get('type', 'unset')!r}, needs one of {', '.join(types)}"
 
 if __name__ == "__main__":
     a = sys.argv[1:]
