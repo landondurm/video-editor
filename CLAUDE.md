@@ -142,6 +142,11 @@ those two steps.
 | 6 | **Background music** | `background-music` | **Optional, format-agnostic.** Lays a music bed under the voice — a **flat constant bed** by default (no ducking, no fade-in, −18 dB, short tail fade-out only). Ducking (sidechain + re-normalize to −14 LUFS) and fade-in are **opt-in**. Pure audio pass (video copied, no re-encode). Most useful on short-form explainers; skip unless asked. Track lives in `projects/<job>/audio/`. |
 | 7 | **Export** | _(render → `finalize.sh`)_ | Render the final, then **finalize** so the folder is unambiguous: `./finalize.sh <job>` (dry-run; `--apply` to act) promotes the latest render to the **one** canonical deliverable **`projects/<job>/outputs/<job>.final.mp4`**, retires dead drafts, and **drops an export copy in `~/Downloads/`** (ready to grab/upload — `VE_EXPORT_DIR` overrides the target), while **keeping** the base cut (`<job>.mp4`), transcript, and `hf-graphics/` source so the job can be reopened. That's the finish line. Then `./prune.sh --apply` reclaims the regenerable cache. |
 
+**Review every render (step 7 and every draft):** after each render, run `python3 workflows/review/review.py ship <job> <render>
+--label "vN: …"`. This opens the local review page (player, frame-accurate timeline, comments pinned to frames) instead
+of only pointing to `~/Downloads`. On the user's next message, `review.py open <job>` is the change list: apply it,
+render, `ship` the new version, then `resolve <ids> --in vN`. See [`workflows/review/`](workflows/review/README.md).
+
 **Run order — overlap, don't queue (same steps, same output, ~half the wall time).** The table is the
 logical order; on the clock, run independent work side by side (measured on a full reel:
 [`workflows/bench/`](workflows/bench/README.md)):
@@ -352,6 +357,13 @@ background/filler only (platform UI + device chrome sit there).
   pinned in `skills-lock.json`: anti-generic art direction for HTML-built graphics (HyperFrames compositions, cards,
   takeovers). Both are written for web pages: take their taste rules, never their page structure, and the house rules
   (`presets/motion-craft.md`, RULES.md, a job's brand kit) win where they disagree.
+- **Named songs from `music/`** — [`workflows/music/song.py`](workflows/music/song.py): a comment asking for a song →
+  `find` it in `music/` (or name the file to add), `place` it under the section starting on a downbeat (librosa), optional
+  `--snap-cuts`; reels can export `--no-music` + a song/start-time note for adding it in-app.
+- **Transitions (vlog + documentary jobs only)** — [`workflows/transitions/transition.py`](workflows/transitions/transition.py):
+  `starfield` (card on a starfield, between scenes/chapters), `invert` (≤ 6-frame negative background, person kept,
+  ≤ 2 per video, peak beats only), `burn` (film-burn clip from `assets/overlays/burns/`, Screen blend). Never the same
+  one twice in a row; rules in `RULES.md`.
 - **Manim + Shotcraft overlays, beat-timed by librosa (optional)** — [`tools/overlay.py`](tools/README.md): `beats`
   (librosa → `beats.json`) and `render manim BeatFlow | shotcraft BeatPump` → a transparent ProRes 4444 overlay part at
   the base's fps, with the beats inside its window. A graphics-plan beat opts in with `"engine"`. Each tool keeps its own

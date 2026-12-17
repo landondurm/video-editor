@@ -64,3 +64,40 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   by hand in this repo. Never wire it into the FirstGen platform's automated pages or any automated/render-worker path:
   its style docs are CC BY-NC, and using them inside a service run for commercial advantage needs a paid licence.  
   _(user decision, 2026-12-17)_
+- **Every finished render goes to the review page, and open comments are the change list.** After each render, run
+  `python3 workflows/review/review.py ship <job> <render> --label "vN: what changed"`. It opens the local review page
+  on that version, where the user comments at exact frames. `finalize.sh` still makes the Downloads copy. On the user's
+  next message, run `review.py open <job>` first. Its open comments (by version, then timecode and frame) are the change list: apply them,
+  render, and `ship` the new version. Then run `review.py resolve <job> <ids> --in vN --note "what changed"` for each
+  comment the new version fixes. Don't resolve a comment that wasn't actually fixed. Tool: `workflows/review/`.
+  _(user request, 2026-12-17)_
+- **Vlog and documentary jobs only: three transitions, never the same one twice in a row.** Tool:
+  `uv run workflows/transitions/transition.py <job> <kind> <in.mp4> --at <s> --out <out.mp4>` (refuses unless
+  `project-type.py` says vlog or documentary; picture-only, audio stream-copied, the timeline never moves; a ledger in
+  `projects/<job>/transitions.json` blocks a repeat of the neighbouring transition).
+  1. **Starfield card** (`starfield`), between scenes/chapters: the outgoing shot shrinks into a soft-edged card on a dark
+     starfield, the next scene slides in beside it as a card, then fills the frame (~1.0 s: 0.4 s before the cut → 0.6 s after).
+  2. **Inverted flicker** (`invert --peak "<why>"`), PEAK beats only: up to 6 frames where the background flips to
+     negative while the person stays normal (cut out locally with rembg via `workflows/cutout.py`). **Max 2 per video.**
+     It reads on contrasty or colourful backgrounds; on a flat mid-grey wall the negative barely shows, so pick shots
+     where it will.
+  3. **Film burn** (`burn`), over a cut: a clip from `assets/overlays/burns/` with a Screen blend, its brightest frame on
+     the cut; the tool rotates through the folder (`--burn` to choose).  
+  _(user request, 2026-12-17)_
+- **A song named in a comment comes from `music/` and is cut to its beat.** Run `python3 workflows/music/song.py place
+  <job> <video> "<artist - title>" --from/--to …`: it finds the track in `music/` and starts it on a downbeat (librosa)
+  under the asked-for section. If it isn't in `music/`, say exactly which file to add (`song.py find` prints it) and
+  don't substitute another song. For reels, offer `--no-music`: export without the song plus a note of the song and its
+  start time so it can be added in-app.  
+  _(user request, 2026-12-17)_
+- **Documentary jobs: hard cuts are the default.** The starfield card, the inverted flicker and the film burn go only on
+  section breaks and peaks, **never more than 3 per video** (the tool refuses a 4th and needs `--reason` for starfield /
+  burn on a documentary job). Whip pans between places and fades through black at section breaks are the other non-cut
+  moves (presets/styles/documentary/STYLE.md).  
+  _(user request, 2026-12-17)_
+- **Documentary music: it cuts out on the punchline and new music starts on the story-moving line.** The bed runs under
+  the whole film (about 11 dB under the voice, up in the gaps). On a punchline, joke, shocked reaction or reveal, drop it
+  to nothing right under the line and bring it back on the next one. On a line that moves the story on ("so while…",
+  "let's go meet…", a new chapter), start a new cue on that line. Low-pass (muffle) it under narrator voice-over.
+  Documentary jobs only; every other job keeps the flat-bed default.  
+  _(user request, 2026-12-17, from the documentary reference)_
