@@ -27,5 +27,6 @@ written into the locked presets (`presets/*.md`, `presets/captions/`, `presets/t
   and fails the render if a head is cropped on any cut-out frame. Never reuse a previous job's graphics.
 - Add references: put links in `references/<name>/links.txt` → `references/rebuild.sh <name>` → ask Claude to rebuild the
   preset. New creator: make the folder + links.txt the same way.
-Presets (2026-12-09): `hormozi`, `nick-saraev`, `graphic-heavy`, `minolee`. Side-by-sides (reference | Ad C's opening in
+Presets (2026-12-09): `hormozi`, `nick-saraev`, `graphic-heavy`, `minolee`. 2026-12-16: `paid-social` (own engine:
+`presets/styles/paid-social/build.py stills|render <plan.json>`, see its STYLE.md). Side-by-sides (reference | Ad C's opening in
 the style): `~/Downloads/style-references/<name>-vs-my-clip.mp4`.

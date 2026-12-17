@@ -125,6 +125,7 @@ projects/**/*.cube
 references/*/*.mp4
 references/*/analysis/
 references/*/analysis.log
+references/*/frames/
 references/_demo/*.mp4
 references/_demo/*.wav
 references/_demo/*.json
