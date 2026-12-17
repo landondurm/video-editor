@@ -1,0 +1,17 @@
+# Optional animation tools: environments, renders and caches are regenerable.
+**/.venv
+**/node_modules
+**/renders/
+**/out/
+**/media/
+**/frames/
+**/__pycache__/
+**/.cache/
+**/.uv-cache/
+**/.npm-cache/
+**/dist/
+**/records/
+*.pyc
+.DS_Store
+**/tests/*.mp4
+**/tests/*.mov

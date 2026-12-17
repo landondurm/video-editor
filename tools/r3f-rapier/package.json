@@ -1,0 +1,20 @@
+{
+  "name": "ve-tool-r3f-rapier",
+  "private": true,
+  "type": "module",
+  "description": "Optional react-three-fiber + Rapier physics scenes, rendered frame by frame in headless Chrome (isolated node project).",
+  "scripts": {
+    "render-test": "node render.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@react-three/rapier": "2.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "puppeteer-core": "26.2.0"
+  }
+}

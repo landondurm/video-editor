@@ -1,0 +1,7 @@
+prefix=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr
+includedir=${prefix}/include
+Name: expat
+Description: macOS system expat (stub for building pycairo)
+Version: 2.5.0
+Libs: -lexpat
+Cflags:

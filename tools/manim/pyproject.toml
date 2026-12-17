@@ -1,0 +1,14 @@
+[project]
+name = "ve-tool-manim"
+version = "0.1.0"
+description = "Optional Manim graphics tool for the video-editor pipeline (isolated env)."
+requires-python = "==3.12.*"
+dependencies = ["manim==0.22.1"]
+
+[tool.uv]
+package = false
+
+# pycairo ships no macOS wheel: its sdist (meson) needs pkg-config to find Homebrew cairo.
+# The PyPI `pkgconf` wheel supplies one inside the isolated build env (nothing global).
+[tool.uv.extra-build-dependencies]
+pycairo = ["pkgconf"]

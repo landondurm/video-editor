@@ -1,0 +1,19 @@
+{
+  "name": "ve-tool-shotcraft",
+  "private": true,
+  "description": "Optional video-shotcraft (Remotion) shot recipes for the video-editor pipeline. Vendored recipes in src/ (upstream Vincentwei1021/video-shotcraft @ 16e66b021d9d33096c06a45afcfe5615e581dc72).",
+  "scripts": {
+    "studio": "remotion studio comp/index.ts",
+    "render-test": "remotion render comp/index.ts FlyingWords916 renders/flying-words.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

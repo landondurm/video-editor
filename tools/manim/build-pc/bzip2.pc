@@ -1,0 +1,7 @@
+prefix=/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr
+includedir=${prefix}/include
+Name: bzip2
+Description: macOS system bzip2 (stub for building pycairo)
+Version: 1.0.8
+Libs: -lbz2
+Cflags:

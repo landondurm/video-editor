@@ -1,0 +1,9 @@
+[project]
+name = "ve-tool-librosa"
+version = "0.1.0"
+description = "Optional librosa audio-analysis tool for the video-editor pipeline (isolated env)."
+requires-python = "==3.14.*"
+dependencies = ["librosa==1.1.0", "pillow==13.0.0"]
+
+[tool.uv]
+package = false
