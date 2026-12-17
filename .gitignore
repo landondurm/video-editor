@@ -143,3 +143,6 @@ presets/templates/.work/
 
 # Pipeline benchmark renders (regenerable)
 workflows/bench/results/*.mp4
+
+# bench run outputs (per-run JSON/logs/renders): local only
+workflows/bench/results/
