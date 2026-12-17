@@ -126,6 +126,8 @@ references/*/*.mp4
 references/*/analysis/
 references/*/analysis.log
 references/*/frames/
+# private style reference (user, 2026-12-17): nothing of it leaves this machine, links.txt included
+references/documentary/
 references/_demo/*.mp4
 references/_demo/*.wav
 references/_demo/*.json
