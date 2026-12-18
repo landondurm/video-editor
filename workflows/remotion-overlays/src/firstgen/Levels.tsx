@@ -48,11 +48,11 @@ const Rule: React.FC<{ u: number; w?: number; p?: number; center?: boolean }> = 
 // ── the 4-step ladder (used by the level title and the recap) ───────────────────────────────────────────────────────
 const Ladder: React.FC<{ u: number; t: number; titles: string[]; lit: number; litAt?: number; appear?: number[]; w: number; showTitles?: boolean; all?: number }> = (
   { u, t, titles, lit, litAt = 0, appear = [0, 0.07, 0.14, 0.21], w, showTitles = true, all }) => {
-  const stepW = w / 4, gap = 14 * u;
+  const stepW = w / titles.length, gap = 14 * u;                 // 4 levels (Brent v1), 4 steps, 3 questions…
   return (
     <div style={{ position: "relative", width: w, height: 330 * u }}>
       {titles.map((title, i) => {
-        const h = (110 + i * 60) * u;
+        const h = (110 + i * (titles.length > 1 ? 180 / (titles.length - 1) : 0)) * u;   // 4 steps: 110 → 290 (as before); 3 or 6 fit too
         const a = p01(t, appear[i] ?? 0, 0.32);
         const on = all !== undefined ? t >= all + i * 0.18 : i + 1 === lit && t >= litAt;
         const past = all === undefined && i + 1 < lit;
@@ -71,19 +71,19 @@ const Ladder: React.FC<{ u: number; t: number; titles: string[]; lit: number; li
 };
 
 // ── LEVEL n OF 4 — title card ────────────────────────────────────────────────────────────────────────────────────────
-export const GLevel: React.FC<{ n: number; title: string; sub?: string; titles: string[] }> = ({ n, title, sub, titles }) => {
+export const GLevel: React.FC<{ n: number; title: string; sub?: string; titles: string[]; eyebrow?: string }> = ({ n, title, sub, titles, eyebrow }) => {
   const { t, u, width } = useClock();
   const a = p01(t, 0.05, 0.3), b = p01(t, 0.22, 0.35), c = p01(t, 0.5, 0.35);
   return (
     <GridBg>
       <AbsoluteFill style={{ padding: `${150 * u}px ${190 * u}px`, flexDirection: "row", alignItems: "center", gap: 120 * u }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ ...caps(32 * u), opacity: a, marginBottom: 26 * u }}>Level {n} of 4</div>
-          <div style={{ ...font((title.length > 10 ? 120 : 150) * u, 700), whiteSpace: "nowrap", opacity: b, transform: `translateY(${(1 - b) * 30 * u}px)`, letterSpacing: "-0.04em" }}>{title}</div>
+        <div style={{ flex: 1, minWidth: 0 }}>{/* review c2: a long title pushed the ladder off the frame ("6" cut off) */}
+          <div style={{ ...caps(32 * u), opacity: a, marginBottom: 26 * u }}>{eyebrow ?? `Level ${n} of 4`}</div>
+          <div style={{ ...font((title.length > 18 ? 88 : title.length > 10 ? 120 : 150) * u, 700), whiteSpace: title.length > 18 ? "normal" : "nowrap", lineHeight: 1.05, opacity: b, transform: `translateY(${(1 - b) * 30 * u}px)`, letterSpacing: "-0.04em" }}>{title}</div>
           <div style={{ marginTop: 34 * u }}><Rule u={u} w={110} p={c} /></div>
           {sub && <div style={{ ...font(42 * u, 400, G.sub), marginTop: 30 * u, opacity: c, maxWidth: 760 * u, lineHeight: 1.3 }}>{sub}</div>}
         </div>
-        <Ladder u={u} t={t} titles={titles} lit={n} litAt={0.45} w={width * 0.34} showTitles={false} />
+        <div style={{ flex: "none" }}><Ladder u={u} t={t} titles={titles} lit={n} litAt={0.45} w={width * 0.34} showTitles={false} /></div>
       </AbsoluteFill>
     </GridBg>
   );
@@ -262,18 +262,19 @@ export const GQuiz: React.FC<{ title: string; titleAt?: number; items: { q: stri
 export const GFacts: React.FC<{ facts: { big: string; small: string; icon: string; at: number }[]; dimAt?: number; tag?: { t: string; at: number } }> = ({ facts, dimAt, tag }) => {
   const { t, u, width, height } = useClock();
   const d = dimAt !== undefined ? p01(t, dimAt, 0.5) : 0;
-  const xs = [0.2, 0.5, 0.8], ys = [0.3, 0.52, 0.34];
+  const xs = [0.2, 0.5, 0.8], ys = [0.24, 0.44, 0.28];   // raised + tag at 0.76: two-line titles ran into the tag
   return (
     <GridBg>
       {facts.map((f, i) => (
         <div key={i} style={{ position: "absolute", left: xs[i] * width - 220 * u, top: ys[i] * height - 110 * u, width: 440 * u, borderRadius: 16 * u, background: G.panel,
           border: `${1.5 * u}px solid ${G.edge}`, padding: `${30 * u}px ${34 * u}px`, boxSizing: "border-box", ...pop(t, f.at, u), opacity: p01(t, f.at, 0.26) * (1 - 0.65 * d) }}>
           <Ico n={f.icon} s={40 * u} c={G.sub} />
-          <div style={{ ...font(64 * u, 700), marginTop: 18 * u }}>{f.big}</div>
+          {/* review c1 (2026-12-17): a long word ("Smartphones") overflowed the card: size to the longest word */}
+          <div style={{ ...font(Math.min(64, 372 / (Math.max(...f.big.split(" ").map((w) => w.length)) * 0.62)) * u, 700), marginTop: 18 * u, overflowWrap: "break-word" }}>{f.big}</div>
           <div style={{ ...font(31 * u, 500, G.sub), marginTop: 8 * u }}>{f.small}</div>
         </div>
       ))}
-      {tag && <div style={{ position: "absolute", top: height * 0.7, width: "100%", textAlign: "center", ...font(58 * u, 700), ...pop(t, tag.at, u) }}>{tag.t}</div>}
+      {tag && <div style={{ position: "absolute", top: height * 0.76, width: "100%", textAlign: "center", ...font(58 * u, 700), ...pop(t, tag.at, u) }}>{tag.t}</div>}
     </GridBg>
   );
 };

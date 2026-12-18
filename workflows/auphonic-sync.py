@@ -138,4 +138,7 @@ def _write(aup, out, rows, starts, n_cut, off, conf):
 
 
 if __name__ == "__main__":
-    main()
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "status")); import status   # the job dashboard
+    job = next((status.job_of(a) for a in sys.argv[1:] if os.sep in a and status.job_of(a)), None)
+    with status.step(job, "auphonic", "auphonic-sync", label="Syncing the cleaned Auphonic file"):
+        main()

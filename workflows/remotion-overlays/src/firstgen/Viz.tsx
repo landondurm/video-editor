@@ -8,13 +8,13 @@ import { useClock, useInOut } from "./ui";
 // grid panel in the right-hand zone (his face sits at 40 % across). The panel and its first element arrive TOGETHER
 // (never an empty box); later elements land on their words. Times = seconds from the layer's start.
 
-const cl = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
-const snap = Easing.bezier(0.16, 1, 0.3, 1);
-const p01 = (t: number, a: number, d = 0.28) => interpolate(t, [a, a + d], [0, 1], { ...cl, easing: snap });
-const G = { panel: "rgba(8,8,9,0.93)", grid: "rgba(255,255,255,0.07)", card: "#141416", edge: "#2A2A2E", dim: "#52525B", sub: "#A1A1AA", ink: "#F4F4F5" };
-const font = (s: number, w = 600, c: string = G.ink): React.CSSProperties => ({ fontFamily: SORA, fontWeight: w, fontSize: s, color: c, lineHeight: 1.12, letterSpacing: "-0.02em" });
-const caps = (s: number, c: string = G.sub): React.CSSProperties => ({ fontFamily: SORA, fontWeight: 600, fontSize: s, color: c, letterSpacing: "0.14em", textTransform: "uppercase" });
-const pop = (t: number, at: number, u: number, d = 0.26): React.CSSProperties => {
+export const cl = { extrapolateLeft: "clamp" as const, extrapolateRight: "clamp" as const };
+export const snap = Easing.bezier(0.16, 1, 0.3, 1);
+export const p01 = (t: number, a: number, d = 0.28) => interpolate(t, [a, a + d], [0, 1], { ...cl, easing: snap });
+export const G = { panel: "rgba(8,8,9,0.93)", grid: "rgba(255,255,255,0.07)", card: "#141416", edge: "#2A2A2E", dim: "#52525B", sub: "#A1A1AA", ink: "#F4F4F5" };
+export const font = (s: number, w = 600, c: string = G.ink): React.CSSProperties => ({ fontFamily: SORA, fontWeight: w, fontSize: s, color: c, lineHeight: 1.12, letterSpacing: "-0.02em" });
+export const caps = (s: number, c: string = G.sub): React.CSSProperties => ({ fontFamily: SORA, fontWeight: 600, fontSize: s, color: c, letterSpacing: "0.14em", textTransform: "uppercase" });
+export const pop = (t: number, at: number, u: number, d = 0.26): React.CSSProperties => {
   const p = p01(t, at, d); return { opacity: p, transform: `translateY(${(1 - p) * 16 * u}px) scale(${1 + (1 - p) * 0.08})` };
 };
 type Box = { x: number; y: number; w: number; h: number };
@@ -23,8 +23,8 @@ const ZONE: Box = { x: 0.555, y: 0.115, w: 0.39, h: 0.64 };
 // the panel: dark, fine grid, purple hairline on the left; enters with its content (scale .96 → 1 + fade).
 // Round 3: sized to its content (`size` = design px at 1080p), placed by `pos`, or `bare` (no box: the visual floats,
 // with a soft shadow for legibility — used on the right, where the dark doorway sits behind it).
-type PP = { pos?: "tr" | "r" | "br" | "l" | "tl"; bare?: boolean; size?: [number, number] };
-const Panel: React.FC<PP & { eyebrow?: string; children: (W: number, H: number, u: number, t: number) => React.ReactNode }> = ({ pos = "tr", bare, size = [640, 480], eyebrow, children }) => {
+export type PP = { pos?: "tr" | "r" | "br" | "l" | "tl"; bare?: boolean; size?: [number, number] };
+export const Panel: React.FC<PP & { eyebrow?: string; children: (W: number, H: number, u: number, t: number) => React.ReactNode }> = ({ pos = "tr", bare, size = [640, 480], eyebrow, children }) => {
   const { t, u, width, height } = useClock();
   const io = useInOut(0, true); const p = p01(t, 0, 0.3);
   const sc = pos === "l" || pos === "tl" ? 0.8 : 1;                      // the left gap beside his face is narrower
@@ -46,7 +46,7 @@ const Panel: React.FC<PP & { eyebrow?: string; children: (W: number, H: number, 
   );
 };
 
-const IC: Record<string, string> = {
+export const IC: Record<string, string> = {
   phone: "M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2",
   ad: "M3 5h18v14H3zM7 15l2.5-6 2.5 6M8 13h3M15 9v6h1.5a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z",
   sheet: "M4 3h16v18H4zM4 9h16M4 15h16M10 3v18", ledger: "M5 3h14v18H5zM9 7h6M9 11h6M9 15h3",
@@ -58,14 +58,14 @@ const IC: Record<string, string> = {
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5", report: "M6 2h12v20H6zM9 7h6M9 11h6M9 15h4", alert: "M12 3l10 18H2zM12 10v5M12 18h.01",
   gut: "M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z",
 };
-const Ico: React.FC<{ n: string; s: number; c?: string; sw?: number }> = ({ n, s, c = G.ink, sw = 1.6 }) => (
+export const Ico: React.FC<{ n: string; s: number; c?: string; sw?: number }> = ({ n, s, c = G.ink, sw = 1.6 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round"><path d={IC[n]} /></svg>
 );
-const Tile: React.FC<{ icon: string; u: number; size?: number; on?: boolean; style?: React.CSSProperties }> = ({ icon, u, size = 96, on, style }) => (
+export const Tile: React.FC<{ icon: string; u: number; size?: number; on?: boolean; style?: React.CSSProperties }> = ({ icon, u, size = 96, on, style }) => (
   <div style={{ width: size * u, height: size * u, borderRadius: 16 * u, background: on ? C.white : G.card, border: `${1.5 * u}px solid ${on ? C.white : G.edge}`,
     display: "flex", alignItems: "center", justifyContent: "center", ...style }}><Ico n={icon} s={size * 0.48 * u} c={on ? C.black : G.ink} /></div>
 );
-const Strike: React.FC<{ p: number; u: number }> = ({ p, u }) => (
+export const Strike: React.FC<{ p: number; u: number }> = ({ p, u }) => (
   <div style={{ position: "absolute", left: "-4%", top: "50%", width: `${108 * p}%`, height: 5 * u, background: G.ink, transform: "rotate(-8deg)", transformOrigin: "left" }} />
 );
 const Label: React.FC<{ u: number; children: React.ReactNode; c?: string; s?: number }> = ({ u, children, c = G.sub, s = 26 }) => <div style={{ ...font(s * u, 600, c), marginTop: 12 * u, textAlign: "center" }}>{children}</div>;

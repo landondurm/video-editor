@@ -4,6 +4,7 @@
   python3 presets/styles/paid-social/build.py build  <plan.json>            → <job>/styles/paid-social/ (index.html, assets, sfx.json)
   python3 presets/styles/paid-social/build.py stills <plan.json> [t,t,…]    → …/stills/*.png + stills/sheet.jpg (no video render)
   python3 presets/styles/paid-social/build.py render <plan.json>            → <job>/outputs/<job>.paid-social.mp4 (voice + SFX mixed)
+  python3 presets/styles/paid-social/build.py mix    <plan.json>            → redo only the audio mix over the existing renders/silent.mp4
 
 plan.json (paths relative to the job folder):
   {"base": "outputs/<job>.mp4", "words": "outputs/<job>.transcript.json",
@@ -11,6 +12,8 @@ plan.json (paths relative to the job folder):
    "fps": "30000/1001",
    "accent": ["weeks", "hour"],                       optional: the one accent word per caption phrase (else: a number, else the longest)
    "beats": [{"t0": 0, "t1": 2.05, "move": "punch", "why": "…", …move params}, …]}
+  cards: each card is a capture ("img") or, when there's none, a text face ("text" + optional "icon" glyph)
+  "layout": {…} overrides params.json layout for this plan (e.g. a tight close-up: punch_scale 1.12, split_face_y 560)
 
 Moves (params in STYLE.md "Moves"): punch · count · phone · cards · steps · stack, plus a "stamp" on any split beat.
 Layout follows the move: punch = full-frame face punch-in, stack = layer-stack outro, everything else = SPLIT (dark glow panel
@@ -65,7 +68,7 @@ def phrases():
 F = {"cx": 540, "cy": 760, "h": 300, **P.get("face", {})}
 def cam_tf(layout):
     """(box_top, box_h, scale, tx, ty) — the video is laid out 1080×1920 at (tx,ty) scaled by `scale` inside the cam box"""
-    L = S["layout"]
+    L = {**S["layout"], **P.get("layout", {})}            # a plan may re-tune framing for tighter footage (punch_scale, *_face_y)
     if layout == "split":
         top, h = SEAM, HH - SEAM; sc = L["split_scale"]; fy = L["split_face_y"]
     else:
@@ -91,8 +94,10 @@ def m_punch(i, b):
     t0, t1 = b["t0"], b["t1"]; h, js = [], []
     if b.get("pill"):
         n, ttl = b["pill"]
-        h.append(f'<div class="pill" id="b{i}-pill"><span class="n">{esc(n)}</span><span class="t">{esc(ttl)}</span></div>')
+        h.append(f'<div class="pill" id="b{i}-pill"><span class="n">{esc(n)}</span><span class="t">{esc(ttl)}</span><i class="ul"></i><i class="sheen"></i></div>')
         js.append(pop(f"#b{i}-pill", t0 + 0.12, 0.5, 0.4))
+        js.append(f'tl.fromTo("#b{i}-pill .ul",{{scaleX:0}},{{scaleX:1,duration:.5,ease:"power3.out"}},{t0 + .45:.3f});')
+        js.append(f'tl.fromTo("#b{i}-pill .sheen",{{xPercent:-160}},{{xPercent:260,duration:.9,ease:"power2.inOut",repeat:{max(0, int((t1 - t0 - .6) / 2) - 1)},repeatDelay:1.1}},{t0 + .55:.3f});')
         js.append(f'tl.to("#b{i}-pill",{{y:-10,duration:{t1 - t0 - 0.6:.2f},ease:"sine.inOut"}},{t0 + 0.55:.3f});')
     if b.get("rec"):
         h.append(f'<div class="rec" id="b{i}-rec"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>'
@@ -105,17 +110,26 @@ def m_punch(i, b):
 
 def m_count(i, b):
     t0, t1 = b["t0"], b["t1"]; at = b.get("at", t0 + 0.2); d = b.get("dur", 0.9)
-    big = f'<div class="big" id="b{i}-n">{esc(b.get("prefix", ""))}<span id="b{i}-v">{b.get("from", 0)}</span>{esc(b.get("suffix", ""))}</div>'
+    longest = len(f'{b.get("prefix", "")}{int(b["to"]):,}{b.get("suffix", "")}')    # fit the final value inside the ring
+    fs = min(170, int(170 * 6 / max(6, longest)))
+    big = f'<div class="big" id="b{i}-n" style="font-size:{fs}px">{esc(b.get("prefix", ""))}<span id="b{i}-v">{b.get("from", 0)}</span>{esc(b.get("suffix", ""))}</div>'
     lab = f'<div class="lab" id="b{i}-l">{esc(b.get("label", ""))}</div>'
     chips = "".join(f'<div class="tile" id="b{i}-c{k}"><span class="ic">{esc(c.get("icon", ""))}</span><span>{esc(c["text"])}</span></div>'
                     for k, c in enumerate(b.get("chips", [])))
-    h = [f'<div class="stat">{big}{lab}</div>' + (f'<div class="tiles">{chips}</div>' if chips else "")]
+    dots = "".join(f'<i class="pt" id="b{i}-d{q}"></i>' for q in range(10))
+    h = [f'<svg class="cring" viewBox="0 0 600 600"><circle cx="300" cy="300" r="270" class="tr"/><circle cx="300" cy="300" r="270" class="fg" id="b{i}-cr"/></svg>'
+         f'<div class="burst" id="b{i}-bu">{dots}</div><div class="stat">{big}{lab}</div>' + (f'<div class="tiles">{chips}</div>' if chips else "")]
     js = [pop(f"#b{i}-n", at - 0.1, 0.7, 0.3, "whoosh"),
           f'(()=>{{const o={{v:{b.get("from", 0)}}};tl.to(o,{{v:{b["to"]},duration:{d},ease:"power2.out",onUpdate:()=>{{'
           f'document.getElementById("b{i}-v").textContent=Math.round(o.v).toLocaleString("en-US")}}}},{at:.3f})}})();']
     steps = max(1, min(12, int(abs(b["to"] - b.get("from", 0)))))
     for k in range(steps): sfx(at + d * (1 - (1 - (k + 1) / steps) ** 0.5) - 0.02, "tick")
     js.append(f'tl.fromTo("#b{i}-l",{{y:24,autoAlpha:0}},{{y:0,autoAlpha:1,duration:.35,ease:"power3.out"}},{b.get("label_at", at + .25):.3f});')
+    js.append(f'tl.fromTo("#b{i}-cr",{{strokeDashoffset:1697}},{{strokeDashoffset:0,duration:{d + .1:.2f},ease:"power2.out"}},{at:.3f});')
+    js.append(f'tl.to(".cring",{{rotation:90,duration:{max(.5, t1 - t0):.2f},ease:"none"}},{t0:.3f});')
+    for q in range(10):
+        ang = q / 10 * 6.2832
+        js.append(f'tl.fromTo("#b{i}-d{q}",{{x:0,y:0,autoAlpha:1,scale:1}},{{x:{math.cos(ang) * 330:.0f},y:{math.sin(ang) * 330:.0f},autoAlpha:0,scale:.3,duration:.7,ease:"power3.out",immediateRender:false}},{at + d:.3f});')
     for k, c in enumerate(b.get("chips", [])): js.append(pop(f"#b{i}-c{k}", c["at"]))
     js.append(f'tl.to("#b{i}-n",{{scale:1.04,duration:{max(.3, t1 - at - d):.2f},ease:"sine.inOut"}},{at + d:.3f});')
     return h, js
@@ -135,26 +149,47 @@ def m_phone(i, b):
 def m_cards(i, b):
     t0, t1 = b["t0"], b["t1"]; cards = b["cards"]; n = len(cards); h, js = [], []
     for k, c in enumerate(cards):
-        src = asset(c["img"]); off = (k - (n - 1) / 2) * min(460, 900 / max(1, n - 1)) / 330
-        h.append(f'<div class="card3d" id="b{i}-k{k}"><img src="{src}"><div class="cl">{esc(c.get("label", ""))}</div></div>')
+        off = (k - (n - 1) / 2) * min(460, 900 / max(1, n - 1)) / 330
+        words = "".join(f'<i class="w">{esc(w)}</i> ' for w in str(c.get("text", "")).split())
+        face = (f'<img src="{asset(c["img"])}">' if c.get("img") else            # no capture: a text face (icon + word)
+                f'<div class="face"><span class="ic">{esc(c.get("icon", ""))}</span><b>{words}</b></div>')
+        h.append(f'<div class="card3d" id="b{i}-k{k}">{face}<i class="sheen"></i>' + (f'<div class="cl">{esc(c["label"])}</div>' if c.get("label") else "") + '</div>'
+                 f'<div class="ring" id="b{i}-r{k}" style="left:{540 + off * 330:.0f}px;top:530px"></div>')
         js.append(f'tl.fromTo("#b{i}-k{k}",{{x:{off * 330 + (600 if off >= 0 else -600):.0f},rotationY:{-60 if off >= 0 else 60},autoAlpha:0}},'
                   f'{{x:{off * 330:.0f},rotationY:{-22 * off if n > 1 else -14:.0f},autoAlpha:1,duration:.35,ease:"power3.out"}},{c["at"]:.3f});')
         sfx(c["at"], "swipe")
-        js.append(f'tl.to("#b{i}-k{k}",{{y:-14,duration:{max(.3, t1 - c["at"] - .36):.2f},ease:"sine.inOut"}},{c["at"] + .36:.3f});')
+        live = max(.3, t1 - c["at"] - .36); a0 = c["at"] + .36
+        js += [f'tl.fromTo("#b{i}-r{k}",{{scale:.4,autoAlpha:.9}},{{scale:1.7,autoAlpha:0,duration:.6,ease:"power2.out",immediateRender:false}},{c["at"] + .2:.3f});',
+               f'tl.fromTo("#b{i}-k{k} .w",{{y:34,autoAlpha:0}},{{y:0,autoAlpha:1,duration:.28,stagger:.07,ease:"back.out(2)"}},{c["at"] + .15:.3f});',
+               f'tl.fromTo("#b{i}-k{k} .cl",{{scale:.5,autoAlpha:0}},{{scale:1,autoAlpha:1,duration:.3,ease:"back.out(2.4)"}},{c["at"] + .45:.3f});',
+               f'tl.to("#b{i}-k{k}",{{y:-18,rotationY:"+=9",rotationX:5,duration:{live / max(1, round(live / 1.4)):.2f},ease:"sine.inOut",yoyo:true,repeat:{max(1, round(live / 1.4)) - 1}}},{a0:.3f});',
+               f'tl.fromTo("#b{i}-k{k} .ic",{{scale:1}},{{scale:1.16,duration:.45,ease:"sine.inOut",yoyo:true,repeat:{max(1, int(live / .45)) - 1}}},{a0:.3f});',
+               f'tl.fromTo("#b{i}-k{k} .sheen",{{xPercent:-160}},{{xPercent:260,duration:.8,ease:"power2.inOut",repeat:{max(0, int(live / 1.6) - 1)},repeatDelay:.8}},{a0:.3f});']
+        if c.get("label"): sfx(c["at"] + .45, "pop")
     if b.get("focus") is not None:
         k = b["focus"]; at = b.get("focus_at", t1 - .6)
         js.append(f'tl.to("#b{i}-k{k}",{{scale:1.18,rotationY:0,x:0,zIndex:9,duration:.4,ease:"power3.out"}},{at:.3f});')
+        js.append(f'tl.fromTo("#b{i}-r{k}",{{x:{-(k - (n - 1) / 2) * min(460, 900 / max(1, n - 1)):.0f},scale:.5,autoAlpha:1}},{{scale:2.1,autoAlpha:0,duration:.7,ease:"power2.out",immediateRender:false}},{at + .1:.3f});')
         for o in range(n):
             if o != k: js.append(f'tl.to("#b{i}-k{o}",{{autoAlpha:.22,scale:.9,duration:.4}},{at:.3f});')
         sfx(at, "pop")
     return h, js
 
 def m_steps(i, b):
-    t0 = b["t0"]; h = ['<div class="grid">']; js = []
-    for k, s in enumerate(b["steps"]):
+    """tiles in a centred, wrapping row (4 → 2 + 2 under the middle; 5 → 3 + 2), text centred under the numeral; the tile
+    being said lights up while the earlier ones settle, every tile bobs, and a progress bar fills as the list builds"""
+    t0, t1 = b["t0"], b["t1"]; st = b["steps"]; n = len(st); cols = 2 if n == 4 else min(3, n)
+    h = [f'<div class="grid" style="width:{cols * 280 + (cols - 1) * 26}px">']; js = []
+    for k, s in enumerate(st):
         h.append(f'<div class="step" id="b{i}-s{k}"><b>{k + 1}</b><span>{esc(s["text"])}</span></div>')
         js.append(pop(f"#b{i}-s{k}", s["at"], 0.5))
-    h.append("</div>"); return h, js
+        js.append(f'tl.to("#b{i}-s{k}",{{y:-10,duration:.9,ease:"sine.inOut",yoyo:true,repeat:{max(1, int((t1 - s["at"]) / .9)) - 1}}},{s["at"] + .3 + k * .15:.3f});')
+        js.append(f'tl.to("#b{i}-s{k}",{{borderColor:"rgba(180,109,255,1)",boxShadow:"0 0 60px rgba(137,19,235,.75)",duration:.2}},{s["at"]:.3f});')
+        if k: js.append(f'tl.to("#b{i}-s{k - 1}",{{borderColor:"rgba(255,255,255,.12)",boxShadow:"0 0 34px rgba(137,19,235,.18)",opacity:.62,duration:.3}},{s["at"]:.3f});')
+    h.append(f'</div><div class="prog"><i id="b{i}-pb"></i></div>')
+    for k, s in enumerate(st):
+        js.append(f'tl.to("#b{i}-pb",{{width:"{(k + 1) / n * 100:.1f}%",duration:.35,ease:"power2.out"}},{s["at"]:.3f});')
+    return h, js
 
 def m_stack(i, b):
     t0, t1 = b["t0"], b["t1"]; h, js = [], []
@@ -184,7 +219,9 @@ def m_stamp(i, b):
     s = b["stamp"]; sfx(s["at"], "thud")
     return ([f'<div class="stamp" id="b{i}-st" style="top:{s.get("y", 560)}px">{esc(s["text"])}</div>'],
             [f'tl.fromTo("#b{i}-st",{{scale:1.9,autoAlpha:0,rotation:-14}},{{scale:1,autoAlpha:1,rotation:-6,duration:.22,ease:"power4.in"}},{s["at"]:.3f});',
-             f'tl.to("#b{i}-st",{{scale:1.05,duration:.8,ease:"sine.inOut",yoyo:true,repeat:1}},{s["at"] + .25:.3f});'])
+             f'tl.to("#b{i}-st",{{scale:1.05,duration:.8,ease:"sine.inOut",yoyo:true,repeat:1}},{s["at"] + .25:.3f});',
+             f'tl.fromTo("#gfx",{{x:-10}},{{x:0,duration:.25,ease:"elastic.out(1.2,0.3)",immediateRender:false}},{s["at"] + .22:.3f});',
+             f'tl.fromTo("#panel",{{filter:"brightness(1.9)"}},{{filter:"brightness(1)",duration:.35,ease:"power2.out",immediateRender:false}},{s["at"] + .22:.3f});'])
 
 MOVES = {"punch": m_punch, "count": m_count, "phone": m_phone, "cards": m_cards, "steps": m_steps, "stack": m_stack}
 
@@ -208,6 +245,13 @@ def build():
         if b.get("stamp"): h2, j2 = m_stamp(i, b); h += h2; j += j2
         if b["move"] == "stack":
             stack_html = "".join(h); j += stack_js(i, b); h = []
+        if lay == "split":                                       # constant motion: the panel pushes in, particles drift up
+            pts = "".join(f'<i class="pz" id="b{i}-z{q}" style="left:{(q * 137 + i * 53) % 1000 + 40}px;top:{(q * 211 + i * 97) % 520 + 300}px;'
+                          f'width:{4 + q % 4 * 2}px;height:{4 + q % 4 * 2}px"></i>' for q in range(14))
+            h = [f'<div class="field">{pts}</div>'] + h
+            for q in range(14):
+                js.append(f'tl.fromTo("#b{i}-z{q}",{{y:0,autoAlpha:0}},{{y:-{120 + q % 5 * 40},autoAlpha:{.25 + q % 3 * .15},duration:{t1 - t0:.2f},ease:"none"}},{t0:.3f});')
+            js.append(f'tl.fromTo("#b{i}",{{scale:1}},{{scale:1.035,duration:{t1 - t0:.2f},ease:"none",transformOrigin:"540px 520px"}},{t0:.3f});')
         gfx.append(f'<section class="beat {lay}" id="b{i}">{"".join(h)}</section>')
         js.append(f'tl.set("#b{i}",{{autoAlpha:1}},{t0:.3f});tl.set("#b{i}",{{autoAlpha:0}},{t1:.3f});')
         js += j
@@ -276,8 +320,27 @@ def stills(ts):
     print("stills →", sd, len(snaps))
 
 def render():
-    dur = build(); silent = os.path.join(OUT, "renders", "silent.mp4"); os.makedirs(os.path.dirname(silent), exist_ok=True)
-    subprocess.run(["npx", "hyperframes@0.7.92", "render", ".", "-o", silent, "--fps", FPS, "-q", "high"], cwd=OUT, check=True)
+    sys.path.insert(0, os.path.join(REPO, "workflows", "status")); import status   # the job dashboard
+    with status.step(JOB, "checks", "anim-qa", label="Animation + layout QA"):
+        if subprocess.run(["python3", os.path.join(REPO, "workflows", "diskguard.py"), "--quiet"]).returncode: sys.exit("✗ not enough disk space (diskguard)")   # ≥ 30 GB free before rendering
+        # animation + layout QA on the built composition BEFORE the render (workflows/qc/anim_qa.mjs): text out of its box,
+        # counts off-centre / too wide for the ring, items visible before their moment, beats where nothing moves
+        build()
+        qa = subprocess.run(["node", os.path.join(REPO, "workflows", "qc", "anim_qa.mjs"), OUT, PLAN])
+        if qa.returncode == 1 and os.environ.get("ANIM_QA_ACCEPT") != "1":
+            try: n = len(json.load(open(os.path.join(OUT, "anim-qa.json"))))
+            except Exception: n = "some"
+            status.block(JOB, "check", f"animation QA found {n} issue(s): styles/paid-social/anim-qa.json (ANIM_QA_ACCEPT=1 renders anyway)")
+            sys.exit("✗ animation QA found issues (above; workflows/qc/anim_qa.mjs). Fix them, or render anyway with ANIM_QA_ACCEPT=1.")
+    with status.step(JOB, "render", "paid-social-render", label="Rendering the paid-social short"):
+        dur = build(); silent = os.path.join(OUT, "renders", "silent.mp4"); os.makedirs(os.path.dirname(silent), exist_ok=True)
+        subprocess.run(["npx", "hyperframes@0.7.92", "render", ".", "-o", silent, "--fps", FPS, "-q", "high"], cwd=OUT, check=True)
+        mix(dur)
+
+def mix(dur=None):
+    """voice + every SFX event under the rendered picture (renders/silent.mp4); `mix` alone redoes only this step"""
+    silent = os.path.join(OUT, "renders", "silent.mp4")
+    if dur is None: dur = build()
     ev = json.load(open(os.path.join(OUT, "sfx.json")))["events"]
     ins = ["-i", silent, "-i", J(P["base"])]; flt = []
     for k, e in enumerate(ev):
@@ -285,7 +348,8 @@ def render():
         flt.append(f"[{k + 2}:a]aresample=48000,volume={e['gain']}dB,adelay={int(e['t'] * 1000)}:all=1[s{k}]")
     mix = "".join(f"[s{k}]" for k in range(len(ev)))
     flt.append(f"[1:a]aresample=48000[v];[v]{mix}amix=inputs={len(ev) + 1}:normalize=0:duration=first,"
-               f"alimiter=limit=0.89:latency=1[a]")
+               f"aresample=192000,alimiter=limit=0.7943:level=disabled:attack=5:release=50:asc=1:latency=1,aresample=48000[a]")
+    # ×4 oversampled, −2 dBFS (−1.5 still left an SFX transient at −0.5 dBTP): a 48 kHz sample-peak limit at −1 dB came out at +0.1 dBFS after AAC (inter-sample peaks)
     out = os.path.join(JOB, "outputs", f"{NAME}.paid-social.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", ";".join(flt), "-map", "0:v", "-map", "[a]",
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-t", f"{dur:.3f}", out], check=True)
@@ -295,4 +359,5 @@ if CMD == "build": build()
 elif CMD == "stills": stills([float(x) for x in (sys.argv[3].split(",") if len(sys.argv) > 3 else [])] or
                              [round((b["t0"] + b["t1"]) / 2, 2) for b in sorted(P["beats"], key=lambda b: b["t0"])])
 elif CMD == "render": render()
+elif CMD == "mix": mix()
 else: sys.exit(__doc__)

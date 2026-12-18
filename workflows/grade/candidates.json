@@ -1,0 +1,10 @@
+{
+ "note": "Grade candidates shown by workflows/grade/pick.py in pass 1. Each is an RGB ffmpeg filter chain (or a .cube LUT). Edit freely; the user picks by letter.",
+ "candidates": [
+  {"key": "A", "name": "As shot", "vf": "null"},
+  {"key": "B", "name": "Subtle (approved for Brent's shorts)", "vf": "curves=master='0/0 0.25/0.235 0.5/0.48 0.75/0.735 1/1',eq=saturation=1.02"},
+  {"key": "C", "name": "Subtle, a touch darker", "vf": "curves=master='0/0 0.25/0.225 0.5/0.46 0.75/0.72 1/1',eq=saturation=1.03"},
+  {"key": "D", "name": "Subtle, warmer", "vf": "curves=master='0/0 0.25/0.235 0.5/0.48 0.75/0.735 1/1',colorbalance=rm=0.02:bm=-0.02,eq=saturation=1.03"},
+  {"key": "E", "name": "Faded Kodak 40% (Lance's face-cam pick)", "lut": "workflows/luts/faded-kodak-40.cube"}
+ ]
+}

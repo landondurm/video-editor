@@ -5,6 +5,7 @@
 # writes: projects/<job-name>/outputs/<job-name>.mp4
 
 set -euo pipefail
+export VE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"   # for the diskguard check before rendering
 
 # Python launcher, probed by RUNNING it: macOS/Linux have `python3`; Windows installs it
 # as `python` (and ships a fake `python3` Store stub that only opens the Microsoft Store,
@@ -18,6 +19,11 @@ export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 JOB_DIR="${1:?usage: splice.sh <job_dir>}"
 JOB_DIR="$(cd "$JOB_DIR" && pwd)"
 JOB_NAME="$(basename "$JOB_DIR")"
+# the job dashboard (workflows/status): this step's status, ended by the EXIT trap whatever happens
+ST_PY="$(command -v python3 || command -v python)"; ST="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/workflows/status/status.py"
+export VE_JOB="$JOB_DIR"
+"$ST_PY" "$ST" begin "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo cutting || echo render)" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --label "$([ "${RENDER:-1}" = 0 ] && echo "Cutting (EDL + transcript)" || echo "Splice render")" --pid $$ >/dev/null 2>&1 || true
+trap 'rc=$?; if [ $rc -eq 0 ]; then "$ST_PY" "$ST" end "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --pid $$; else "$ST_PY" "$ST" end "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --fail "exit $rc" --pid $$; fi >/dev/null 2>&1 || true' EXIT
 WORK="/tmp/video-editor/$JOB_NAME"
 MEDIA_DIR="$JOB_DIR"
 [ -d "$JOB_DIR/raw" ] && MEDIA_DIR="$JOB_DIR/raw"
@@ -264,6 +270,8 @@ if os.environ.get("RENDER", "1") == "0":
     print("[splice] RENDER=0 — EDL-only: skipping the flat render", file=sys.stderr)
     sys.exit(0)
 
+if subprocess.run(["python3", os.path.join(os.environ["VE_REPO"], "workflows", "diskguard.py"), "--quiet"]).returncode:   # ≥ 30 GB before rendering
+    sys.exit("✗ not enough disk space (diskguard)")
 cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
 if SEEK:
     cmd += ["-copyts"]

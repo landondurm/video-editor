@@ -13,6 +13,7 @@ import { Code } from "./Code";
 import { Word } from "./Word";
 import { PCard, PStack, PCounter, PBars, PHistory, PCaps } from "./Portrait";
 import { VChoice, VTen, VYears, VDecision, VGauge, VGut, VNoLook, VLadder, VExperience, VWrite, VBroken, VPlan, VCatch, VFork, VCompare, VByHand, VAhead, VSlow, VMachine, VNotMore, VBrowser } from "./Viz";
+import { AChat, ACounter, AVersus, AFlow, ATrend, ACeiling, APeople, ACheck, AGauge, ACards } from "./Viz2";
 import { GLevel, GLadder, GWords, GNodes, GQuiz, GFacts, GBars, GHistory, GSheet, GFlow, GSplit, GCounter, GComment, GStamp } from "./Levels";
 import { Site, CursorOver, Bubble, Checklist, Gauge, Icons, Clock, About, Path, Search, Quote, Thought, Counters, Shield } from "./Anim";
 import { ZHook, ZText, ZClock, ZIcons, ZThought, ZAbout, ZPath, ZSearch, ZQuote, ZPhone } from "./Short";
@@ -32,6 +33,7 @@ const COMPS: Record<string, React.FC<any>> = { FgScreen: Screen, FgText: Text, F
   FgPath: Path, FgSearch: Search, FgQuote2: Quote, FgThought: Thought, FgCounters: Counters, FgShield: Shield,
   PCard, PStack, PCounter, PBars, PHistory, PCaps,
   VChoice, VTen, VYears, VDecision, VGauge, VGut, VNoLook, VLadder, VExperience, VWrite, VBroken, VPlan, VCatch, VFork, VCompare, VByHand, VAhead, VSlow, VMachine, VNotMore, VBrowser,
+  AChat, ACounter, AVersus, AFlow, ATrend, ACeiling, APeople, ACheck, AGauge, ACards,
   GLevel, GLadder, GWords, GNodes, GQuiz, GFacts, GBars, GHistory, GSheet, GFlow, GSplit, GCounter, GComment, GStamp,
   ZHook, ZText, ZClock, ZIcons, ZThought, ZAbout, ZPath, ZSearch, ZQuote, ZPhone,
   ZFunnel, ZSuggest, ZChat, ZEditor, ZBubble, ZTrack, ZGauge, ZChecklist, ZCode, ZMatch, ZSitemap, ZMeter, ZBuy, ZCounters, ZShield, ZSms, ZToggles, ZBadge, ZInvite, ZGoogle,

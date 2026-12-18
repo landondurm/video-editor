@@ -4,7 +4,8 @@ at exact frames in a local page, and open comments are the change list for the n
 
   review.py add     <job> <render.mp4> [--label "v3: new hook"] [--force]
   review.py serve   <job> [--port 8790] [--no-open]
-  review.py ship    <job> <render.mp4> [--label ...] [--port 8790] [--no-open]   add + make sure a server runs + open it
+  review.py ship    <job> <render.mp4> [--label ...] [--port 8790] [--no-open] [--accept-checks]   pre-ship checks
+                    (workflows/qc/preship.py; HIGH blocks), add, make sure a server runs, open it, then prune other jobs' caches
   review.py open    <job> [--json]          the OPEN comments across versions (exit 1 if any are open, 0 if none)
   review.py resolve <job> <comment-id...> --in vN --note "what changed"
   review.py stop    <job>                   stop the background server `ship` started
@@ -18,6 +19,7 @@ import socket, subprocess, sys, tempfile, time, urllib.request
 from fractions import Fraction
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "status")); import status   # the job dashboard
 DEFAULT_PORT = 8790
 THUMB_W = 160
 MAX_THUMBS = 1800
@@ -133,7 +135,7 @@ def place(src, dst):
 
 
 # ── commands ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-def cmd_add(job, render, label=None, force=False):
+def cmd_add(job, render, label=None, force=False, shorts=None, pass_n=None):
     jd = job_dir(job); src = os.path.realpath(render)
     if not os.path.isfile(src): sys.exit(f"review: no file {render}")
     meta = probe(src); digest = sha256(src)
@@ -154,7 +156,8 @@ def cmd_add(job, render, label=None, force=False):
              "created": now(), "sha256": digest, "size": os.path.getsize(dst), **meta,
              "sprite": {"image": f"versions/v{n}.sprite.jpg", "index": f"versions/v{n}.sprite.json",
                         "interval": idx["interval"], "count": idx["count"]},
-             "comments": []}
+             "comments": [], "pass": pass_n or (status._read(status.job_of(jd)) or {}).get("pass", 1),
+             "shorts": [{**c, "id": c.get("id") or f"s{k + 1}", "decision": None} for k, c in enumerate(shorts or [])], "approved": None}
         R["versions"].append(v); save(jd, R)
     print(f"review: v{n} \"{v['label']}\" ← {src} ({how}) · {meta['fps']} fps · {meta['frames']} frames · "
           f"{meta['duration']:.3f}s · sha256 {digest[:12]}")
@@ -168,9 +171,22 @@ def cmd_open(job, as_json=False):
                 out.append({**c, "timecode": timecode(c["frame"], v["fps_num"], v["fps_den"]), "fps": v["fps"],
                             "version_label": v["label"], "version_file": os.path.join(rdir(jd), v["file"])})
     latest = max([v["version"] for v in R["versions"]], default=0)
+    L = next((v for v in R["versions"] if v["version"] == latest), {})
+    appr = {"version": latest, "pass": L.get("pass", 1), "approved": L.get("approved"),
+            "shorts": [{k: c.get(k) for k in ("id", "title", "from", "to", "decision")} for c in L.get("shorts", [])]}
+    if out and (status._read(status.job_of(jd)) or {}).get("stage") in ("review", "shipped"):   # comments read → pass 2 starts
+        status.stage(jd, "pass2", note=f"{len(out)} comment(s) to build")
     if as_json:
-        print(json.dumps({"job": R["job"], "latest_version": latest, "open": out}, indent=1))
-    elif not out:
+        print(json.dumps({"job": R["job"], "latest_version": latest, "open": out, "latest": appr}, indent=1))
+        return 1 if out else 0
+    if appr["shorts"]:
+        print(f"review {R['job']}: v{latest} candidate shorts:")
+        for c in appr["shorts"]: print(f"  {c['id']:<4} {c['decision'] or 'undecided':<9} {c['from']:8.2f}–{c['to']:8.2f}s  {c['title']}")
+    if appr["approved"]:
+        print(f"review {R['job']}: v{latest} APPROVED by {appr['approved']['by']} at {appr['approved']['at']} · " +
+              ("pass 1 → ASK THE USER: \"Render now or tonight?\" (tonight = workflows/queue/queue.py add … --at 23:00)" if appr["pass"] < 2
+               else "final → list the copied footage to delete: python3 workflows/cards/cleanup.py " + R["job"] + "  (dry run; ask before --apply)"))
+    if not out:
         print(f"review {R['job']}: no open comments (latest v{latest})")
     else:
         print(f"review {R['job']}: {len(out)} open comment(s), latest v{latest}. Change list:")
@@ -313,6 +329,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
                          "resolution_note": None, "resolved_at": None}
                     R["next_comment"] += 1; v["comments"].append(c); save(self.jd, R)
                 return self._json(200, {"comment": c, "review": {**R, "me": self.me}})
+            m = re.fullmatch(r"/api/shorts/(s\d+)", path)                 # a candidate short: yes / no / undecided
+            if m:
+                with locked(self.jd):
+                    R = load(self.jd); v = next((x for x in R["versions"] if x["version"] == int(b["version"])), None)
+                    c = next((x for x in (v or {}).get("shorts", []) if x["id"] == m.group(1)), None)
+                    if not c: return self._json(404, {"error": "no such short"})
+                    if v.get("approved"): return self._json(409, {"error": "this version is approved; un-approve to change the shorts"})
+                    c["decision"] = b.get("decision") if b.get("decision") in ("yes", "no") else None; save(self.jd, R)
+                return self._json(200, {"review": {**R, "me": self.me}})
+            if path == "/api/approve":                                    # approve (or un-approve) a whole version
+                with locked(self.jd):
+                    R = load(self.jd); v = next((x for x in R["versions"] if x["version"] == int(b["version"])), None)
+                    if not v: return self._json(404, {"error": "no such version"})
+                    if b.get("approve") and any(c.get("decision") is None for c in v.get("shorts", [])):
+                        return self._json(409, {"error": "say yes or no to every candidate short first"})
+                    v["approved"] = {"by": self.me, "at": now()} if b.get("approve") else None; save(self.jd, R)
+                on_approval(self.jd, v)
+                return self._json(200, {"review": {**R, "me": self.me}})
             m = re.fullmatch(r"/api/comments/(c\d+)(/delete)?", path)
             if m:
                 with locked(self.jd):
@@ -352,8 +386,41 @@ def cmd_serve(job, port=DEFAULT_PORT, no_open=False, version=None):
     try: srv.serve_forever()
     finally: bye()
 
-def cmd_ship(job, render, label=None, port=DEFAULT_PORT, no_open=False, force=False):
-    jd = job_dir(job); n = cmd_add(job, render, label, force)
+def preship(job, render, accept=False):
+    """workflows/qc/preship.py before every ship (clipped/dropped words at edits, left-in flubs, un-Auphonic'd voice,
+    long-form cut edges). HIGH findings stop the ship unless --accept-checks; the report stays in review/."""
+    if os.environ.get("REVIEW_SKIP_CHECKS") == "1": print("review: pre-ship checks SKIPPED (REVIEW_SKIP_CHECKS=1)"); return
+    J = job_dir(job); status.begin(J, "checks", "preship", label="Pre-ship checks (heard words, flubs, raw audio, edges)")
+    r = subprocess.run(["uv", "run", os.path.join(REPO, "workflows", "qc", "preship.py"), job, render], cwd=REPO)
+    status.end(J, "preship", ok=r.returncode != 1 or accept, msg="HIGH findings")
+    if r.returncode == 1 and not accept:
+        status.block(J, "check", f"pre-ship checks found HIGH issues: review/preship-{os.path.splitext(os.path.basename(render))[0]}.md")
+        sys.exit("review: ✗ not shipped: the pre-ship checks found HIGH issues (report above). Fix them, or ship anyway with --accept-checks.")
+    if r.returncode not in (0, 1): print(f"review: ⚠ pre-ship checks could not run (exit {r.returncode}); shipping without them")
+
+def on_approval(jd, v):
+    """the job dashboard follows an approval: pass 1 → waits for "render now or tonight"; a pass-2 version → final approved"""
+    if not v.get("approved"):
+        status.stage(jd, "review" if v.get("pass", 1) < 2 else "shipped", note=f"v{v['version']} approval withdrawn"); return
+    if v.get("pass", 1) < 2:
+        yes = sum(c.get("decision") == "yes" for c in v.get("shorts", []))
+        status.stage(jd, "review", note=f"Pass 1 approved ({yes} short(s) approved): Claude asks render now or tonight")
+    else:
+        status.stage(jd, "shipped", note="Final approved: Claude lists the copied footage to delete, for your OK")
+
+def postship_prune(job):
+    """after a ship: reclaim regenerable caches everywhere EXCEPT the job just shipped (its next tweak stays incremental)"""
+    out = subprocess.run([os.path.join(REPO, "prune.sh"), "--apply"], env=dict(os.environ, PRUNE_KEEP=job.split("/clips/")[0]),
+                         capture_output=True, text=True, cwd=REPO).stdout.strip().splitlines()
+    if out: print(f"review: post-ship prune → {out[-1]}")
+
+def cmd_ship(job, render, label=None, port=DEFAULT_PORT, no_open=False, force=False, accept_checks=False, shorts=None):
+    preship(job, render, accept_checks)
+    cands = json.load(open(shorts))["candidates"] if shorts else None    # pass 1: candidate shorts, approved in the same review
+    jd = job_dir(job); n = cmd_add(job, render, label, force, cands)
+    S = status._read(status.job_of(jd)) or {}                            # the job dashboard: pass 1 → waiting on review
+    if S.get("pass", 1) >= 2: status.stage(jd, "shipped", note=f"v{n} shipped for Lance's review")
+    else: status.stage(jd, "review", note=f"v{n} (pass 1) in the review player: leave frame comments")
     live = running(jd)
     if live: pid, p = live; how = "reused"
     else:
@@ -370,6 +437,7 @@ def cmd_ship(job, render, label=None, port=DEFAULT_PORT, no_open=False, force=Fa
     url = f"http://127.0.0.1:{p}/#v{n}"
     print(f"review: server {how} (pid {pid}) → {url}")
     if not no_open: browse(url)
+    postship_prune(job)
     return 0
 
 def cmd_stop(job):
@@ -434,6 +502,15 @@ textarea { width: 100%; min-height: 70px; resize: vertical; background: var(--bg
 .empty { color: var(--mute); padding: 6px 4px; } .sub { font-size: 12px; color: var(--mute); padding: 2px 4px; text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; }
 kbd { font: 11px ui-monospace, Menlo, monospace; background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
 .keys { color: var(--mute); font-size: 12px; } #err { color: var(--bad); font-size: 12px; }
+#decide { padding: 12px 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.ap { display: flex; gap: 8px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.ap.done { border-color: var(--ok); color: var(--ok); } .ap .sp { flex: 1; } .ap .why { color: var(--mute); font-size: 12px; }
+.sh { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; font-size: 13px; }
+.sh.yes { border-color: var(--ok); } .sh.no { opacity: .55; }
+.sh .h { display: flex; gap: 8px; align-items: baseline; } .sh .tt { font-weight: 600; flex: 1; }
+.sh .tm { color: var(--mute); font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; text-decoration: underline dotted; }
+.sh .hk { color: var(--mute); font-size: 12px; margin-top: 3px; } .sh .yn { display: flex; gap: 6px; margin-top: 6px; }
+.sh .yn button.on.y { background: var(--ok); color: #000; } .sh .yn button.on.n { background: var(--bad); color: #000; }
 @media (max-width: 900px) { body { display: block; overflow: auto; } .wrap { grid-template-columns: 1fr; } .side { border-left: 0; border-top: 1px solid var(--line); }
   .player { flex: none; height: 60vh; } }
 </style></head><body>
@@ -454,6 +531,7 @@ kbd { font: 11px ui-monospace, Menlo, monospace; background: var(--panel2); bord
     <div class="keys"><kbd>←</kbd><kbd>→</kbd> or <kbd>,</kbd><kbd>.</kbd> one frame · <kbd>⇧</kbd> ten frames · <kbd>space</kbd> play · <kbd>c</kbd> comment · drag the timeline to scrub</div>
   </section>
   <aside class="side">
+    <div id="decide"></div>
     <h2><span id="ctitle">Comments</span><label><input type="checkbox" id="showres" checked> resolved</label></h2>
     <div id="composer"><div class="at" id="at"></div><textarea id="ctext" placeholder="What should change at this frame?"></textarea>
       <div class="row"><span class="keys">⌘↵ save · esc cancel</span><button id="ccancel">Cancel</button><button id="csave" class="primary">Save comment</button></div></div>
@@ -583,8 +661,32 @@ function renderComments() {
   if (fixed.length && showRes) h += `<div class="sub">Fixed in v${V.version}</div>` + fixed.map(([c, v]) => card(c, v, {foreign: true})).join("");
   const elsewhere = R.versions.filter(v => v.version !== V.version).flatMap(v => v.comments.filter(c => c.status === "open").map(c => [c, v]));
   if (elsewhere.length) h += `<div class="sub">Still open on other versions</div>` + elsewhere.map(([c, v]) => card(c, v, {foreign: true})).join("");
-  $("#list").innerHTML = h; renderMarks(); fillVersions();
+  $("#list").innerHTML = h; renderMarks(); fillVersions(); renderDecide();
 }
+// ── approval + candidate shorts (pass 1: the cut and the shorts list are approved together) ──
+const mmss = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+function renderDecide() {
+  if (!V) return; const S = V.shorts || [], open = S.filter(c => !c.decision).length, A = V.approved;
+  const what = (V.pass || 1) < 2 ? (S.length ? "Approve cut + shorts" : "Approve cut") : "Approve final";
+  let h = A ? `<div class="ap done">✓ v${V.version} approved by ${esc(A.by)} · ${esc(A.at.replace("T", " "))}<span class="sp"></span><button data-ap="0">Undo</button></div>`
+            : `<div class="ap"><span>${S.length ? `${S.length - open} of ${S.length} shorts decided` : `Pass ${V.pass || 1}`}</span><span class="sp"></span>
+               ${open ? `<span class="why">decide every short first</span>` : ""}<button class="primary" data-ap="1" ${open ? "disabled" : ""}>${what}</button></div>`;
+  if (S.length) h += `<div class="sub">Candidate shorts · ${S.filter(c => c.decision === "yes").length} yes</div>` + S.map(c => `
+    <div class="sh ${c.decision || ""}" data-sid="${c.id}"><div class="h"><span class="tt">${esc(c.title || c.id)}</span>
+      <span class="tm" data-seek="${c.from}">${mmss(c.from)}–${mmss(c.to)} · ${Math.round(c.to - c.from)}s</span></div>
+      ${c.hook ? `<div class="hk">“${esc(c.hook)}”</div>` : ""}${c.why ? `<div class="hk">${esc(c.why)}</div>` : ""}
+      <div class="yn"><button class="y ${c.decision === "yes" ? "on" : ""}" data-d="yes" ${A ? "disabled" : ""}>Yes</button>
+      <button class="n ${c.decision === "no" ? "on" : ""}" data-d="no" ${A ? "disabled" : ""}>No</button></div></div>`).join("");
+  $("#decide").innerHTML = h;
+}
+$("#decide").addEventListener("click", async e => {
+  const t = e.target; try {
+    if (t.dataset.seek != null) { if (!video.paused) video.pause(); seekFrame(frameOf(+t.dataset.seek)); return; }
+    if (t.dataset.ap != null) { const r = await api("api/approve", {version: V.version, approve: t.dataset.ap === "1"}); setR(r.review); renderComments(); err(""); return; }
+    const sh = t.closest(".sh"); if (sh && t.dataset.d) { const c = V.shorts.find(x => x.id === sh.dataset.sid);
+      const r = await api(`api/shorts/${sh.dataset.sid}`, {version: V.version, decision: c.decision === t.dataset.d ? null : t.dataset.d}); setR(r.review); renderComments(); err(""); }
+  } catch (x) { err(String(x.message || x)); }
+});
 $("#list").addEventListener("click", async e => {
   const el = e.target.closest(".c"); if (!el) return; const id = el.dataset.id, act = e.target.dataset && e.target.dataset.act;
   try {
@@ -648,6 +750,8 @@ def main():
     a = sub.add_parser("add"); a.add_argument("job"); a.add_argument("render"); a.add_argument("--label"); a.add_argument("--force", action="store_true")
     s = sub.add_parser("serve"); s.add_argument("job"); s.add_argument("--port", type=int, default=DEFAULT_PORT); s.add_argument("--no-open", action="store_true")
     sh = sub.add_parser("ship"); sh.add_argument("job"); sh.add_argument("render"); sh.add_argument("--label")
+    sh.add_argument("--accept-checks", action="store_true", help="ship even if the pre-ship checks found HIGH issues")
+    sh.add_argument("--shorts", help="candidate shorts (review/shorts-candidates.json from candidates.py) to approve with this cut")
     sh.add_argument("--port", type=int, default=DEFAULT_PORT); sh.add_argument("--no-open", action="store_true"); sh.add_argument("--force", action="store_true")
     o = sub.add_parser("open"); o.add_argument("job"); o.add_argument("--json", action="store_true")
     r = sub.add_parser("resolve"); r.add_argument("job"); r.add_argument("ids", nargs="+"); r.add_argument("--in", dest="in_v", required=True)
@@ -656,7 +760,7 @@ def main():
     x = ap.parse_args()
     if x.cmd == "add": cmd_add(x.job, x.render, x.label, x.force); return 0
     if x.cmd == "serve": return cmd_serve(x.job, x.port, x.no_open)
-    if x.cmd == "ship": return cmd_ship(x.job, x.render, x.label, x.port, x.no_open, x.force)
+    if x.cmd == "ship": return cmd_ship(x.job, x.render, x.label, x.port, x.no_open, x.force, x.accept_checks, x.shorts)
     if x.cmd == "open": return cmd_open(x.job, x.json)
     if x.cmd == "resolve": return cmd_resolve(x.job, x.ids, x.in_v, x.note)
     if x.cmd == "stop": return cmd_stop(x.job)

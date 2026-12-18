@@ -127,6 +127,63 @@ look is locked in [`presets/signature-style.md`](presets/signature-style.md). Ap
 
 ## The Pipeline — one linear flow, every time
 
+> **⭐ Default workflow: two passes with a review between them (user, 2026-12-18; long-form AND shorts).** The seven steps
+> below are the toolbox; this is the order every job is delivered in. Full rule in [`RULES.md`](RULES.md).
+> - **Intake = one command:** `python3 workflows/intake.py <job> <files or card folder>` copies (SHA-256-verified), probes,
+>   conforms phone footage, writes intake.json, and starts transcription; the job is on the dashboard from the first byte.
+>   A card cardwatch already copied is hardlinked from its Mac copy (instant); too little disk → read-only links to the card.
+> - **Pass 1 — assembly cut.** Arrange the clips in the most entertaining order, cut bad takes and dead air, add
+>   transitions, use the Auphonic audio. **No animations, graphics, SFX or captions.** Render at **720p** and `ship` it to
+>   the review player. **Long-form pass 1 also lists candidate shorts** (user, 2026-12-18): pick self-contained hook →
+>   payoff moments from the pass-1 transcript (clipper-style) into a picks file of exact first/last words, resolve them with
+>   `uv run workflows/review/candidates.py <job> <picks.json>`, and ship with `--shorts projects/<job>/review/shorts-candidates.json`.
+>   The player lists them (click a time to jump there, Yes/No each), and one **Approve cut + shorts** button approves both. Then stop.
+> - **Review.** The user leaves frame comments in the review player: they ARE the animation instructions for pass 2, plus
+>   any notes on cuts, order or transitions. `review.py open <job>` shows the comments, each short's decision and the approval.
+> - **Pass 1 approved → ask exactly: "Render now or tonight?"** (after the pass-2 list-back is confirmed). *Now* = render as
+>   usual. *Tonight* = finish all of pass 2's authoring now, then queue only the render commands, in order:
+>   `python3 workflows/queue/queue.py add <job> --label "pass 2" -- "<command>"` (once per command). They start at 11 pm,
+>   one job after another (launchd agent `com.video-editor.night-queue`; the Mac must be awake or it runs on wake). The
+>   dashboard shows each queued job's place in line; a failing command stops only that job. `queue.py list | remove | run`.
+> - **Pass 2 — full edit.** Read every open comment with its timestamp (`review.py open <job>`). **Before rendering, list
+>   back what you'll build at each spot and wait for confirmation.** Then build each animation exactly where it was
+>   commented, apply the cut/order/transition notes, add SFX (`workflows/sfx/`), and add captions on **shorts only** (long-form: no burned-in captions, YouTube's
+>   captions handle it). **No animations that weren't commented.** Render at full quality, `ship` it, and resolve the comments `--in vN` for Lance's review.
+> - **Final approved** (the Approve final button on a pass-2 version) → run `python3 workflows/cards/cleanup.py <job>` (dry
+>   run), show the user exactly what it lists, and only after they confirm run it with `--apply`. It deletes the job's
+>   copied footage (raw/ copies + their card copies no other job uses), never anything on a card, never conformed masters
+>   or the cut/graphics/outputs, and refuses while any of the job's shorts lacks an approved final.
+> - **Camera cards copy themselves** (user, 2026-12-18): the launchd agent `com.video-editor.cardwatch` runs
+>   `workflows/cards/cardwatch.py scan` whenever a disk mounts. A camera card's new clips are copied to
+>   `projects/_cards/<card>-<id>/` (SHA-256-verified, the card only ever read), and every job linked into that card is
+>   relinked to the copy, so it no longer needs the card. Under 30 GB would be left → nothing copied, jobs keep editing from
+>   the card. prune.sh never touches `_cards/`. Log: `workflows/cards/cardwatch.log`.
+>
+> **Automatic checks (user, 2026-12-18), so the review catches taste, not mistakes:**
+> - **Grade, picked once in pass 1.** Render pass 1 **ungraded**, then `uv run workflows/grade/pick.py grid <job> <pass-1 render>`
+>   (the same frames under every look in `workflows/grade/candidates.json`), ship it alongside, and the user answers one
+>   letter → `pick.py choose <job> <letter>` writes `grade.json`, which `shorts.py` and `engine.py final` apply in pass 2.
+> - **Preship on every ship.** `review.py ship` first runs `workflows/qc/preship.py` (the render transcribed and diffed against the
+>   planned words; clipped/dropped words at edit points, restart cues and repeated phrases, raw un-Auphonic'd voice,
+>   edge scan). HIGH findings block the ship: fix them, or `--accept-checks` after listening. Report in `review/preship-*.md`.
+> - **Animation QA before render.** Paid-social renders run `workflows/qc/anim_qa.mjs` on the composition first (text
+>   overflow, counts off-centre in rings, items visible before their moment, beats where nothing moves); `ANIM_QA_ACCEPT=1`
+>   overrides. Long-form Remotion graphics: `uv run workflows/qc/motion_check.py <job> <render>` (a 4-frame strip per
+>   graphic + STILL on full-screen graphics).
+> - **Disk.** Every render entry point calls `workflows/diskguard.py` first: under 30 GB free (`DISK_FLOOR_GB`) it runs
+>   `prune.sh --apply` and refuses to render if that isn't enough. Every `ship` prunes regenerable caches afterwards
+>   (`PRUNE_KEEP=<job>` keeps the job just shipped).
+>
+> **Job dashboard (user, 2026-12-18): http://127.0.0.1:8840** ([`workflows/status/`](workflows/status/status.py)). One card per
+> job: stage (intake · cutting · Auphonic · pass 1 render · waiting on review · pass 2 · checks · shipped), progress, an ETA
+> from how long that step took on past jobs (`history.jsonl`; `backfill.py` re-seeds it from old sessions), and blockers in
+> red (card not mounted, disk refused, check failed, step failed/stopped). Every stage writes `projects/<job>/.status.json`;
+> the dashboard only reads those files, never a render. Already wired: transcribe, splice, render-chunks, prerender
+> (render + Auphonic export), auphonic-sync, voice_hybrid, shorts.py, engine final, templates render, paid-social (anim QA +
+> render), sfx, diskguard, and review.py (ship → "waiting on review" after pass 1, "shipped" after pass 2; `open` with
+> comments → pass 2). It starts and opens itself on the first status of a job. Intake, card copies and the night queue write their own
+> status too; anything uninstrumented runs as `status.py run <job> <stage> <step> -- <command>`. A new pipeline script calls `status.step(...)` (see the docstring).
+
 Every job runs the **same seven steps, in order**, raw → done. Format (short vs long, explainer vs
 TikTok/raw) does **not** change the flow — it only changes how **Graphics (step 3)** and
 **Captions (step 5)** behave. So don't "pick a workflow" up front. Run the line; branch only inside
@@ -134,7 +191,7 @@ those two steps.
 
 | # | Step | Skill | What happens |
 |---|------|-------|--------------|
-| 1 | **Intake** | _(copy)_ | Point to a raw file (often in `~/Downloads`). **Copy** it into `projects/<job>/raw/` — never move, never touch the original, so the source clip is safe if a render goes sideways. Name `<job>` after the content (see Job naming). Verify the copy (size + SHA-256). **Then probe before anything else:** **orientation** (incl. the rotation/display-matrix flag; phones store landscape as −180° or portrait as ±90°), **HDR** (HLG/PQ/Dolby Vision → tone-map to SDR Rec.709 for ALL work and delivery), **VFR** (frame-interval jitter → conform to the nearest standard CFR, checking dup/drop = 0). Phone footage gets one conformed working master via `uv run workflows/hdr-conform.py conform projects/<job>/raw/<clip>` → `projects/<job>/conformed/` (ProRes HQ, SDR, CFR, rotation applied); everything downstream reads that, never the HDR original. |
+| 1 | **Intake** | `workflows/intake.py` | Point to a raw file (often in `~/Downloads`). **Copy** it into `projects/<job>/raw/` — never move, never touch the original, so the source clip is safe if a render goes sideways. Name `<job>` after the content (see Job naming). Verify the copy (size + SHA-256). **Then probe before anything else:** **orientation** (incl. the rotation/display-matrix flag; phones store landscape as −180° or portrait as ±90°), **HDR** (HLG/PQ/Dolby Vision → tone-map to SDR Rec.709 for ALL work and delivery), **VFR** (frame-interval jitter → conform to the nearest standard CFR, checking dup/drop = 0). Phone footage gets one conformed working master via `uv run workflows/hdr-conform.py conform projects/<job>/raw/<clip>` → `projects/<job>/conformed/` (ProRes HQ, SDR, CFR, rotation applied); everything downstream reads that, never the HDR original. |
 | 2 | **Rough cut** | `rough-cut` | Always, every format. WhisperX large-v3 transcribe + word-align → kill filler/dead air → stitch (**frame-snapped cuts + J-cut audio crossfades** — see the splice quality note below) → **normalize audio with a STATIC chain (+10 dB amplify → −6 dBFS hard limiter — NOT dynamic loudnorm, which pumps)** → **`audio-qa.py` self-check** (read its ⚠ lines). Produces the cut **and the finished script** (the kept-words transcript) — the source of truth for everything downstream. |
 | 3 | **Graphics** | `graphics-plan` → HyperFrames | **Default = the BASIC tier: [`presets/default-overlay-style.md`](presets/default-overlay-style.md)** — clean UI cards **over** the footage, 4–7 of them, the speaker's face never covered, ~30 min. Anything bigger (full-frame takeovers, bespoke art, another look) is opt-in **by name** — a request for "a graphics pass" never means the big version. Two sub-steps. **(a) Plan** (`graphics-plan`) — reads the rough-cut transcript and decides, beat by beat: graphic or not? what kind? where exactly? Writes `graphics-plan.{json,md}`. **(b) Create** — build the planned graphics in HyperFrames. For the split-frame explainer preset, **measure the face crop first** — `uv run workflows/face-frame.py projects/<job>/outputs/<job>.mp4` prints the exact `#head` `object-position` (locked standard: median hair top 50 px below the y960 seam — measured, never guessed). The *content* diverges by format (below); the step doesn't. |
 | 4 | **Second pass** | _(manual)_ | The first graphics pass is a draft. Review and call adjustments — cut this graphic, swap that one, move it, redo. **Iterate incrementally:** render/lock graphics part-by-part and recomposite with ffmpeg (~5s) instead of re-rendering the whole video each tweak — see [`workflows/incremental-graphics.md`](workflows/incremental-graphics.md). |
@@ -360,6 +417,9 @@ background/filler only (platform UI + device chrome sit there).
 - **Named songs from `music/`** — [`workflows/music/song.py`](workflows/music/song.py): a comment asking for a song →
   `find` it in `music/` (or name the file to add), `place` it under the section starting on a downbeat (librosa), optional
   `--snap-cuts`; reels can export `--no-music` + a song/start-time note for adding it in-app.
+- **Sound effects (optional)** — [`workflows/sfx/`](workflows/sfx/README.md): `uv run workflows/sfx/sfx.py short <clip folder>`
+  swaps a build's cue list (`sfx.json`) for REAL recordings (Openverse, CC0/Public Domain only: paid-ad safe, via the vendored
+  Real SFX skill) and code-generated sounds (earshot, each peak on its exact frame), level-matched, remixed onto the silent render.
 - **Transitions (vlog + documentary jobs only)** — [`workflows/transitions/transition.py`](workflows/transitions/transition.py):
   `starfield` (card on a starfield, between scenes/chapters), `invert` (≤ 6-frame negative background, person kept,
   ≤ 2 per video, peak beats only), `burn` (film-burn clip from `assets/overlays/burns/`, Screen blend). Never the same

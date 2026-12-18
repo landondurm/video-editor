@@ -18,6 +18,7 @@
 # Default is a DRY RUN — it only reports. Add --apply to actually delete.
 #   ./prune.sh            # show what would be freed
 #   ./prune.sh --apply    # delete it
+#   PRUNE_KEEP=jobA ./prune.sh --apply   # …except under projects/jobA (a job in review)
 
 set -euo pipefail
 
@@ -30,8 +31,15 @@ APPLY=0
 freed_kb=0
 human() { du -sk "$1" 2>/dev/null | cut -f1; }
 
+# PRUNE_KEEP="jobA,jobA/clips/x": skip anything under those projects/ paths (the job just shipped for review keeps its
+# render cache, so the next tweak stays incremental). Used by review.py ship's post-ship prune.
+IFS=',' read -r -a KEEP_JOBS <<< "${PRUNE_KEEP:-}"
 act() { # $1 = path to remove, $2 = reason
-  local path="$1" reason="$2" kb
+  local path="$1" reason="$2" kb k
+  [[ "${path#"$ROOT"/}" == _cards/* ]] && return 0   # camera-card copies: only workflows/cards/cleanup.py deletes them, after approval
+  for k in "${KEEP_JOBS[@]:-}"; do
+    [[ -n "$k" && "${path#"$ROOT"/}" == "$k"/* ]] && { printf '  %-7s %s\n' "keep" "${path#"$ROOT"/}  (in review: PRUNE_KEEP)"; return 0; }
+  done
   kb=$(human "$path"); kb=${kb:-0}
   freed_kb=$(( freed_kb + kb ))
   printf '  %-7s %s\n' "$(echo "$kb" | awk '{printf "%.0fM", $1/1024}')" "${path#"$ROOT"/}  ($reason)"

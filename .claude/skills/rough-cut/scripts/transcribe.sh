@@ -38,6 +38,11 @@ fi
 JOB_DIR="${1:?usage: transcribe.sh <job_dir> [--diarize]}"
 JOB_DIR="$(cd "$JOB_DIR" && pwd)"
 JOB_NAME="$(basename "$JOB_DIR")"
+# the job dashboard (workflows/status): this step's status, ended by the EXIT trap whatever happens
+ST_PY="$(command -v python3 || command -v python)"; ST="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/workflows/status/status.py"
+export VE_JOB="$JOB_DIR"
+"$ST_PY" "$ST" begin "$JOB_DIR" cutting transcribe --label "Transcribing (WhisperX)" --pid $$ >/dev/null 2>&1 || true
+trap 'rc=$?; if [ $rc -eq 0 ]; then "$ST_PY" "$ST" end "$JOB_DIR" transcribe --pid $$; else "$ST_PY" "$ST" end "$JOB_DIR" transcribe --fail "exit $rc" --pid $$; fi >/dev/null 2>&1 || true' EXIT
 MEDIA_DIR="$JOB_DIR"
 [ -d "$JOB_DIR/raw" ] && MEDIA_DIR="$JOB_DIR/raw"
 WORK="/tmp/video-editor/$JOB_NAME"

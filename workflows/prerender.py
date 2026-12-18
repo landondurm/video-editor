@@ -416,8 +416,31 @@ def rgb_balance(Y, U, V, gains):
     return Y + dY, U2.astype(np.float32), V2.astype(np.float32)
 
 
+def lift_planes(Y, U, V, stops, white=4.0, chroma=0.6):
+    """Exposure in LINEAR light (a per-piece "grade": {"exposure": stops}, e.g. a ramp that follows fading daylight):
+    Y' → linear (BT.709 OETF inverse) × 2^stops → soft highlight shoulder (extended Reinhard, white point `white` × the
+    old peak) → Y'; chroma scales with the luma change so colours keep their saturation. 0 = untouched."""
+    lo, hi = 64.0, 940.0
+    y = np.clip((Y - lo) / (hi - lo), 0, 1)
+    L = np.where(y < 0.081, y / 4.5, ((y + 0.099) / 1.099) ** (1 / 0.45)) * (2.0 ** stops)
+    L = L * (1 + L / (white * white)) / (1 + L)                                   # rolls the blown range off smoothly
+    y2 = np.where(L < 0.018, 4.5 * L, 1.099 * np.power(np.maximum(L, 0.018), 0.45) - 0.099)
+    Y2 = lo + np.clip(y2, 0, 1) * (hi - lo)
+    g = cv2.resize(((np.maximum(Y2 - lo, 0) + 1) / (np.maximum(Y - lo, 0) + 1)).astype(np.float32), (U.shape[1], U.shape[0]), interpolation=cv2.INTER_AREA)
+    g = np.clip(g, 0, 8) ** chroma                                                # chroma follows luma only partly: a big lift
+                                                                                  # at full chroma turned warm skin red (measured)
+    return Y2, 512.0 + (U - 512.0) * g, 512.0 + (V - 512.0) * g
+
+def denoise_vf(stops, scale=1.0):
+    """ffmpeg filter prefix for a lifted piece: none below +1 stop; hqdn3d growing with the lift above it."""
+    k = max(0.0, stops - 1.0) * scale
+    if k <= 0: return ""
+    return f"hqdn3d=luma_spatial={0.9 * k:.2f}:chroma_spatial={1.1 * k:.2f}:luma_tmp={1.8 * k:.2f}:chroma_tmp={2.2 * k:.2f},"
+
 def grade_planes(Y, U, V, cfg):
     """10-bit limited-range planes (float32) → graded, clipped."""
+    if cfg.get("exposure"):                                # per-piece linear-light lift (see lift_planes)
+        Y, U, V = lift_planes(Y, U, V, float(cfg["exposure"]), cfg.get("exposure_white", 4.0), cfg.get("exposure_chroma", 0.6))
     if cfg.get("rgb_gain"):                                # white balance first, on the conform
         Y, U, V = rgb_balance(Y, U, V, cfg["rgb_gain"])
     lo, hi = 64.0, 940.0
@@ -648,6 +671,8 @@ def cmd_stills(pieces_path, ids):
 
 
 def cmd_render(pieces_path, ids):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "status")); import status
+    if subprocess.run(["python3", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "workflows", "diskguard.py"), "--quiet"]).returncode: sys.exit("✗ not enough disk space (diskguard)")   # ≥ 30 GB free before rendering
     spec, cfg, job = load(pieces_path)
     outdir = vdir(job, cfg, "processed"); os.makedirs(outdir, exist_ok=True)
     fps = Fraction(cfg["fps"])
@@ -657,6 +682,7 @@ def cmd_render(pieces_path, ids):
         src = src_path(job, cfg, p["clip"])
         xs, ys, info, pl = F[p["id"]]
         x0, y0, cw, z = crops(xs, ys, info, cfg, p, pl["z0"], pl["z1"])
+        pcfg = {**cfg, **p.get("grade", {})}                # per-piece grade overrides (e.g. an exposure ramp)
         nf = len(xs); dur = nf / float(fps); ns = round(nf * 48000 / fps)
         I, tp = loudness(src, p["in"], p["out"])
         gain = cfg["lufs"] - I
@@ -664,13 +690,20 @@ def cmd_render(pieces_path, ids):
         src_frames = round(p["in"] * float(info["fps"]))
         tc = tc_add(info["tc"], src_frames, info["fps"]) if info["tc"] else "00:00:00:00"
         out = os.path.join(outdir, f"{k:02d}-{p['id']}.mov")
+        status.tick(pieces_path, "prerender", len(log), note=p["id"])
         enc = subprocess.Popen([
             "ffmpeg", "-v", "error", "-y",
             "-f", "rawvideo", "-pix_fmt", "yuv420p10le", "-s", f"{cfg['out_w']}x{cfg['out_h']}", "-r", str(fps), "-i", "-",
             "-ss", f"{p['in']:.4f}", "-t", f"{dur + 0.2:.4f}", "-i", src,
             "-map", "0:v", "-map", "1:a:0",
-            "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
-            "-c:v", "prores_ks", "-profile:v", str(cfg["prores_profile"]), "-pix_fmt", "yuv422p10le", "-vendor", "apl0",
+            # a lifted piece (grade.exposure) also lifts the sensor noise: hqdn3d scaled to the lift (measured: wall σ_Y 0.14
+            # sunlit vs 1.97 at +4.4 stops), spatial light, temporal stronger (a locked-off talking head barely moves)
+            "-vf", (denoise_vf(float(pcfg.get("exposure", 0)), pcfg.get("exposure_denoise", 1.0)) +
+                    "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"),
+            # "piece_codec": "hevc" (opt-in, for tight disks): 10-bit HEVC on the media engine at a high bitrate, ~1/4 of ProRes
+            *(["-c:v", "hevc_videotoolbox", "-profile:v", "main10", "-pix_fmt", "p010le", "-b:v", f"{cfg.get('piece_mbps', 60)}M", "-tag:v", "hvc1"]
+              if cfg.get("piece_codec") == "hevc" else
+              ["-c:v", "prores_ks", "-profile:v", str(cfg["prores_profile"]), "-pix_fmt", "yuv422p10le", "-vendor", "apl0"]),
             "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
             # audio is trimmed/padded to exactly the video's length (never -shortest: it cut the last
             # video frame on some pieces and left audio up to 19 ms short on others)
@@ -680,7 +713,7 @@ def cmd_render(pieces_path, ids):
             out], stdin=subprocess.PIPE)
         n = 0
         for i, buf in enumerate(decode_frames(src, p["in"], nf, info, cfg)):
-            enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], cfg, seed=k * 100000 + i)); n += 1
+            enc.stdin.write(render_frame(buf, info, x0[i], y0[i], cw[i], pcfg, seed=k * 100000 + i)); n += 1
         enc.stdin.close(); enc.wait()
         if enc.returncode:
             sys.exit(f"encode failed for {p['id']}")
@@ -1335,6 +1368,16 @@ def main():
         ap.add_argument("--tail", type=float, default=0.0, help="seconds of black after the cut (end-card slot)")
         a = ap.parse_args(ids)
         return cmd_preview(path, a.audio, a.overlays, a.t0, a.t1, a.out, a.tail)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "status")); import status   # the job dashboard
+    if cmd == "render":
+        n = len(ids) or len(json.load(open(path))["pieces"])
+        with status.step(path, "render", "prerender", total=n, label=f"Rendering pieces ({os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(path))))})"):
+            return cmd_render(path, ids)
+    if cmd == "voice":
+        with status.step(path, "auphonic", "auphonic-export", label="Exporting the voice for Auphonic" if "--raw" in ids else "Building the voice track"):
+            cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids, channel=ids[ids.index("--channel") + 1] if "--channel" in ids else None)
+        if "--raw" in ids: status.stage(path, "auphonic", note="Waiting on Auphonic: upload the exported WAV, then hand back the cleaned file")
+        return
     {"stills": lambda: cmd_stills(path, ids), "render": lambda: cmd_render(path, ids),
      "measure": lambda: cmd_measure(path), "srt": lambda: cmd_srt(path), "voice": lambda: cmd_voice(path, raw="--raw" in ids, mono="--mono" in ids,
                                       channel=ids[ids.index("--channel") + 1] if "--channel" in ids else None), "overlays": lambda: cmd_overlays(path, ids)}[cmd]()

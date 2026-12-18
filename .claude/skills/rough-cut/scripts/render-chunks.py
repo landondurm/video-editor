@@ -14,6 +14,12 @@ OUT (default outputs/<job>.graded.mp4); the ungraded base is never touched. VBIT
 VOICE overrides the audio (default v2/audio/<job>_auphonic-synced.wav). Re-runs resume: finished chunks carry a .ok marker.
 Found on meta-ads-ai-customers-2027 (2026-12-12): 213 segments, 13:34, 48,794 frames = EDL; graded pass ~27 min."""
 import json, os, subprocess, sys
+_REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+sys.path.insert(0, os.path.join(_REPO, "workflows", "status")); import status, atexit   # the job dashboard
+if len(sys.argv) > 1:
+    status.begin(sys.argv[1], "render", "base-render", label="Base render in chunks")
+    _ok = [False]; atexit.register(lambda: status.end(sys.argv[1], "base-render", ok=_ok[0], msg=None if _ok[0] else "stopped before the frame check passed"))
+if subprocess.run(["python3", os.path.join(_REPO, "workflows", "diskguard.py"), "--quiet"]).returncode: sys.exit("✗ not enough disk space (diskguard)")   # ≥ 30 GB before rendering
 from fractions import Fraction
 if len(sys.argv) < 2: sys.exit(__doc__)
 J = os.path.abspath(sys.argv[1]); JOB = os.path.basename(J)
@@ -37,6 +43,7 @@ expect = sum(round((Fraction(s["end"]).limit_denominator(10**7) - Fraction(s["st
 parts = []
 for c0 in range(0, len(segs), CHUNK):
     ch = segs[c0:c0 + CHUNK]; out = os.path.join(work, f"chunk{c0 // CHUNK:03d}.mp4"); parts.append(out)
+    status.tick(J, "base-render", c0 // CHUNK, total=-(-len(segs) // CHUNK), note=f"chunk {c0 // CHUNK + 1}")
     if os.path.exists(out + ".ok"): continue
     cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-copyts"]; fc = []
     for i, s in enumerate(ch):
@@ -58,4 +65,5 @@ subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", vid, "-i", voic
 n = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries", "stream=nb_read_packets",
                         "-of", "csv=p=0", out], capture_output=True, text=True).stdout.strip())
 print(f"→ {out}: {n} frames (EDL expects {expect}) {'✓' if n == expect else '✗ MISMATCH'}")
+_ok[0] = n == expect
 sys.exit(0 if n == expect else 1)

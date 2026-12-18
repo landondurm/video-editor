@@ -101,3 +101,20 @@ the current request beat a rule here. One-time fixes are not recorded here (they
   "let's go meet…", a new chapter), start a new cue on that line. Low-pass (muffle) it under narrator voice-over.
   Documentary jobs only; every other job keeps the flat-bed default.  
   _(user request, 2026-12-17, from the documentary reference)_
+- **Pop-ups beside the speaker's face are animations, never text cards.** On long-form (and any job with side panels),
+  every non-full-screen graphic shows the idea moving: a chat that types, a counter that rolls, a before → after swap, a
+  flow that draws, a trend line, a gauge, a checklist that ticks, people that pop in
+  (`workflows/remotion-overlays/src/firstgen/Viz2.tsx`, placed with `engine.V(...)`). Plain words appearing on a card
+  is not an animation. Full-screen beats may stay type-led. Check every text box at full resolution: nothing spills out
+  of its card and no number is clipped.  
+  _(user request, 2026-12-17, said twice: Brent videos 1 and 2)_
+- **Every job (long-form and shorts) is delivered in two passes.**
+  **Pass 1 (assembly cut):** most entertaining order, bad takes and dead air cut, transitions, the Auphonic audio, and
+  nothing else: no animations, graphics, SFX or captions. Render at 720p, open it in the review player, stop.
+  **Review:** the user's frame comments are the animation instructions for pass 2, plus notes on cuts, order or transitions.
+  **Pass 2 (full edit):** read every comment with its timestamp; before rendering, list back what will be built at each
+  spot and wait for the user to confirm; then build each animation exactly at its comment, apply the cut/order/transition
+  notes, add SFX, and add captions on shorts only (long-form gets no burned-in captions: YouTube's captions handle it). No animation that wasn't commented. Render at full
+  quality, open it in the review player for Lance's review, and resolve the comments in that version.  
+  _(user request, 2026-12-18: "save this as the standard flow")_
+

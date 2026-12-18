@@ -260,6 +260,12 @@ def cmd_check(a):
     print(f"\n{len(ids) - bad}/{len(ids)} pass"); sys.exit(1 if bad else 0)
 
 def cmd_render(a):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflows", "status")); import status
+    with status.step(os.path.abspath(a.hf_dir), "render", "hf-render", label="Rendering graphics parts"):   # the job dashboard
+        return _cmd_render(a)
+
+def _cmd_render(a):
+    if subprocess.run(["python3", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflows", "diskguard.py"), "--quiet"]).returncode: sys.exit("✗ not enough disk space (diskguard)")   # ≥ 30 GB free before rendering
     """Render a job's part comps to alpha ProRes, ALL AT ONCE. Each part is an independent HyperFrames
     render whose output doesn't depend on what else is running (frame-md5 verified against one-at-a-time
     renders), so the parts run concurrently instead of back to back.

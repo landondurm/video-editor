@@ -146,3 +146,10 @@ workflows/bench/results/*.mp4
 
 # bench run outputs (per-run JSON/logs/renders): local only
 workflows/bench/results/
+
+# job dashboard (workflows/status): local timing history + server log
+workflows/status/history.jsonl
+workflows/status/server.log
+workflows/queue/queue.json
+workflows/queue/run.log
+workflows/cards/cardwatch.log

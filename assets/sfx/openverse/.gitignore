@@ -1,0 +1,3 @@
+# downloaded Openverse sounds stay local (re-fetch: uv run workflows/sfx/sfx.py fetch); credits.json is tracked
+*/
+!credits.json
