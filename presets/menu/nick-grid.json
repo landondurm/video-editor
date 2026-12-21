@@ -1,0 +1,29 @@
+{
+ "id": "nick-grid",
+ "name": "Nick Saraev · grid",
+ "tabs": [
+  "short"
+ ],
+ "line": "Same split layout on a blueprint grid, white captions with blue keyword chips. For technical and AI-build topics.",
+ "preset": "presets/styles/nick-saraev",
+ "preview": {
+  "src": "projects/quote-to-dashboard/outputs/styles/nick-grid.mp4",
+  "t": 1.0,
+  "dur": 6,
+  "job": "quote-to-dashboard"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "fast, 23–41 cuts/min",
+   "pause_cut_s": 0.3
+  },
+  "transitions": [
+   "panel slide/scale on the cut",
+   "punch-in at cuts"
+  ]
+ },
+ "pass2": {
+  "animations": "move engine look B (nick_grid.py): blueprint panels, highlight boxes, keyword chips; light music bed",
+  "engine": "presets/styles/moves/render.py"
+ }
+}

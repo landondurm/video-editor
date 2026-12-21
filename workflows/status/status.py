@@ -19,6 +19,7 @@ From a shell / by hand:
   python3 workflows/status/status.py begin <job> <stage> <step> [--total N] [--media S] --pid $$  /  tick … <done> --pid $$  /  end <job> <step> [--fail msg] --pid $$
   python3 workflows/status/status.py run <job> <stage> <step> -- <command …>        times any command as a step
   python3 workflows/status/status.py block <job> <kind> <message>   /   unblock <job>
+  python3 workflows/status/status.py gate <job>       exit 1 with a message while the job's style isn't picked
 The first status of a job starts the dashboard (workflows/status/serve.py, http://127.0.0.1:8840) and opens it unless a
 dashboard tab is already open. VE_STATUS=0 turns all of this off; VE_STATUS_OPEN=0 never opens a browser."""
 import contextlib, fcntl, json, os, re, socket, subprocess, sys, time, urllib.request
@@ -28,7 +29,7 @@ PROJECTS = os.path.join(REPO, "projects")
 HERE = os.path.dirname(os.path.abspath(__file__))
 HISTORY = os.path.join(HERE, "history.jsonl")
 PORT = int(os.environ.get("VE_STATUS_PORT", 8840))
-STAGES = ["intake", "cutting", "auphonic", "pass1", "review", "pass2", "checks", "shipped"]
+STAGES = ["intake", "style", "cutting", "auphonic", "pass1", "review", "pass2", "checks", "shipped"]
 OFF = os.environ.get("VE_STATUS") == "0"
 
 def job_of(x):
@@ -73,8 +74,33 @@ def _safe(fn):
             except Exception: pass
     return w
 
+def style_missing(job):
+    """the style slots still unpicked for a job ([] = free to cut). Jobs from before the Style Menu have no style.json: not
+    gated. A short cut from a long-form (…/clips/<name>) uses its parent's "shorts" pick."""
+    job = job_of(job)
+    if not job or job.startswith("_cards/"): return []
+    def read(j):
+        try: return json.load(open(os.path.join(PROJECTS, *j.split("/"), "style.json"))).get("slots", {})
+        except Exception: return None
+    own = read(job)
+    if own is not None: return [k for k, v in own.items() if not v]
+    if "/clips/" in job:
+        par = read(job.split("/clips/")[0])
+        if par is not None and "shorts" in par and not par["shorts"]: return ["shorts"]
+    return []
+
+GATED = ("cutting", "render", "pass1", "pass2", "checks", "auphonic")
+def require_style(job, step_name=""):
+    """nothing cuts until the style is picked (user, 2026-12-20): exits the calling script, card stays on 'Pick a style'"""
+    if OFF or step_name == "transcribe": return
+    miss = style_missing(job)
+    if miss:
+        raise SystemExit(f"✗ {job_of(job)}: pick a style first ({' and '.join(miss)}) on the Style Menu: "
+                         f"http://127.0.0.1:{PORT}/styles?job={job_of(job)}  (nothing cuts until you pick)")
+
 def _set_stage(S, st, note=None):
     st = ("pass2" if S.get("pass", 1) >= 2 else "pass1") if st == "render" else st
+    if st in GATED and style_missing(S["job"]): st = "style"            # transcription may run while you choose; nothing else
     if st == "pass2": S["pass"] = 2
     if S.get("stage") != st:
         prev, since = S.get("stage"), S.get("stage_since") or time.time()
@@ -115,8 +141,12 @@ def stage(job, st, note=None):
         if st in ("review", "shipped"): S["blocker"] = None          # nothing is blocked while it waits on a person
     if st not in ("review", "shipped"): _dashboard(new)
 
-@_safe
 def begin(job, st, step_name, total=None, media_s=None, label=None):
+    if job and st in GATED: require_style(job, step_name)              # SystemExit: deliberately NOT swallowed
+    return _begin(job, st, step_name, total, media_s, label)
+
+@_safe
+def _begin(job, st, step_name, total=None, media_s=None, label=None):
     job = job_of(job); os.environ["VE_JOB"] = job
     prev = _read(job); new = prev is None or prev.get("stage") == "shipped"
     with _edit(job) as S:
@@ -240,6 +270,7 @@ if __name__ == "__main__":
     elif len(a) >= 3 and a[0] == "end": end(a[1], a[2], ok="--fail" not in a, msg=opt("--fail"))
     elif len(a) >= 4 and a[0] == "block": block(a[1], a[2], " ".join(a[3:]))
     elif len(a) >= 2 and a[0] == "unblock": unblock(a[1])
+    elif len(a) >= 2 and a[0] == "gate": require_style(a[1], a[2] if len(a) > 2 else "")
     elif len(a) >= 5 and a[0] == "run" and "--" in a:
         i = a.index("--"); job, st, nm = a[1], a[2], a[3]
         begin(job, st, nm)

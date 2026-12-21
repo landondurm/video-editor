@@ -419,7 +419,9 @@ def cmd_ship(job, render, label=None, port=DEFAULT_PORT, no_open=False, force=Fa
     cands = json.load(open(shorts))["candidates"] if shorts else None    # pass 1: candidate shorts, approved in the same review
     jd = job_dir(job); n = cmd_add(job, render, label, force, cands)
     S = status._read(status.job_of(jd)) or {}                            # the job dashboard: pass 1 → waiting on review
-    if S.get("pass", 1) >= 2: status.stage(jd, "shipped", note=f"v{n} shipped for Lance's review")
+    if S.get("pass", 1) >= 2:
+        status.stage(jd, "shipped", note=f"v{n} shipped for Lance's review")
+        subprocess.run([sys.executable, os.path.join(REPO, "workflows", "styles", "menu.py"), "autopreview", jd, render])   # Style Menu preview
     else: status.stage(jd, "review", note=f"v{n} (pass 1) in the review player: leave frame comments")
     live = running(jd)
     if live: pid, p = live; how = "reused"

@@ -1,0 +1,28 @@
+{
+ "id": "explainer",
+ "name": "Explainer split frame",
+ "tabs": [
+  "short"
+ ],
+ "line": "Graphics on top, you on the bottom half, white-on-black word-pop captions on the seam. For teaching and walkthrough reels.",
+ "preset": "presets/captions-style.md",
+ "preview": {
+  "src": "projects/hey-cleaners-most-website/styles/out/2-explainer.mp4",
+  "t": 1.5,
+  "dur": 6,
+  "job": "hey-cleaners-most-website"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "tight, sentence to sentence",
+   "pause_cut_s": 0.45
+  },
+  "transitions": [
+   "hard cut"
+  ]
+ },
+ "pass2": {
+  "animations": "full top-half graphic plan (graphics-plan → HyperFrames), locked centred captions (presets/captions/build.py)",
+  "engine": "HyperFrames"
+ }
+}

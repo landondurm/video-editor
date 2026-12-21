@@ -22,6 +22,7 @@ JOB_NAME="$(basename "$JOB_DIR")"
 # the job dashboard (workflows/status): this step's status, ended by the EXIT trap whatever happens
 ST_PY="$(command -v python3 || command -v python)"; ST="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/workflows/status/status.py"
 export VE_JOB="$JOB_DIR"
+"$ST_PY" "$ST" gate "$JOB_DIR" || exit 1          # nothing cuts until the job's style is picked (Style Menu)
 "$ST_PY" "$ST" begin "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo cutting || echo render)" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --label "$([ "${RENDER:-1}" = 0 ] && echo "Cutting (EDL + transcript)" || echo "Splice render")" --pid $$ >/dev/null 2>&1 || true
 trap 'rc=$?; if [ $rc -eq 0 ]; then "$ST_PY" "$ST" end "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --pid $$; else "$ST_PY" "$ST" end "$JOB_DIR" "$([ "${RENDER:-1}" = 0 ] && echo splice-edl || echo splice-render)" --fail "exit $rc" --pid $$; fi >/dev/null 2>&1 || true' EXIT
 WORK="/tmp/video-editor/$JOB_NAME"

@@ -1,0 +1,30 @@
+{
+ "id": "vox-collage",
+ "name": "Vox collage",
+ "tabs": [
+  "long"
+ ],
+ "line": "Editorial print collage: paper textures, cut-out type, sliding scenes, a constant film wiggle. For story-driven, essay-style long-form.",
+ "preset": "presets/vox-collage-style.md",
+ "preview": {
+  "src": "workflows/styles/preview-src/vox-collage.mp4",
+  "t": 0.0,
+  "dur": 7,
+  "job": "meta-ads-ai-customers-2027-v2",
+  "sample": true
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "story pace, scenes slide on real cuts",
+   "pause_cut_s": 0.6
+  },
+  "transitions": [
+   "scene slide (conveyor)",
+   "two-surface push"
+  ]
+ },
+ "pass2": {
+  "animations": "print-collage comps on the 23.976 grid, animated on twos (presets/vox-collage-style.md)",
+  "engine": "HyperFrames + Premiere"
+ }
+}

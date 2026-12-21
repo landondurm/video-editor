@@ -1,0 +1,31 @@
+{
+ "id": "documentary",
+ "name": "Documentary",
+ "tabs": [
+  "long"
+ ],
+ "line": "Mostly hard cuts over real b-roll of the world, whip-pans between scenes, fades to black at section breaks. For founder stories and brand films.",
+ "preset": "presets/styles/documentary",
+ "preview": {
+  "src": "workflows/styles/preview-src/documentary.mp4",
+  "t": 0.0,
+  "dur": 6.7,
+  "job": "darla-hall-event-recap",
+  "sample": true
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "~96 % hard cuts, b-roll carries the story",
+   "pause_cut_s": 0.6
+  },
+  "transitions": [
+   "hard cut",
+   "whip-pan",
+   "fade through black at sections (workflows/transitions)"
+  ]
+ },
+ "pass2": {
+  "animations": "phone clips centred on white with a bold caption or number; lowercase speaker captions in the cold open",
+  "engine": "HyperFrames"
+ }
+}

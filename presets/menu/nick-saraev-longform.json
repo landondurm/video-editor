@@ -1,0 +1,29 @@
+{
+ "id": "nick-saraev-longform",
+ "name": "Nick Saraev · long-form",
+ "tabs": [
+  "long"
+ ],
+ "line": "Something on screen almost the whole time: animated side panels and full-frame cards that keep moving. For YouTube explainers and stories.",
+ "preset": "presets/styles/nick-saraev-longform",
+ "preview": {
+  "src": "projects/two-18-year-old-partners/v2/final/two-18-year-old-partners_upload_1440p.reviewfix.mp4",
+  "t": 236.0,
+  "dur": 7,
+  "job": "two-18-year-old-partners"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "keep every line, trim pauses, no jumpy cuts",
+   "pause_cut_s": 0.6
+  },
+  "transitions": [
+   "hard cut",
+   "panels slide/scale on the cut"
+  ]
+ },
+ "pass2": {
+  "animations": "long-form engine (workflows/longform/engine.py, Remotion FgStack): side pop-ups and full-frame builds timed to the words; no music unless asked",
+  "engine": "workflows/longform/engine.py"
+ }
+}

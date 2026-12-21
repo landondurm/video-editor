@@ -1,0 +1,30 @@
+{
+ "id": "graphic-heavy",
+ "name": "Graphic heavy",
+ "tabs": [
+  "short"
+ ],
+ "line": "Very fast, one-word ALL-CAPS captions, orange labels and full-screen white takeovers. For high-energy explainers and lists.",
+ "preset": "presets/styles/graphic-heavy",
+ "preview": {
+  "src": "projects/quote-to-dashboard/outputs/styles/graphic-heavy.mp4",
+  "t": 1.0,
+  "dur": 6,
+  "job": "quote-to-dashboard"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "very fast, 31–67 cuts/min",
+   "pause_cut_s": 0.25
+  },
+  "transitions": [
+   "punch-in at cuts",
+   "slow push-in inside shots",
+   "white takeover"
+  ]
+ },
+ "pass2": {
+  "animations": "move engine (presets/styles/moves/graphic_heavy.py): takeovers, orange label blocks, one-word captions; music bed",
+  "engine": "presets/styles/moves/render.py"
+ }
+}

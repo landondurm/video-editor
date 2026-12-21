@@ -1,0 +1,29 @@
+{
+ "id": "nick-cream",
+ "name": "Nick Saraev · cream",
+ "tabs": [
+  "short"
+ ],
+ "line": "Real screens on top like a design file, you below, 1–2 word captions with a blue keyword chip. For product and tool walkthroughs.",
+ "preset": "presets/styles/nick-saraev",
+ "preview": {
+  "src": "projects/quote-to-dashboard/outputs/styles/nick-cream.mp4",
+  "t": 1.0,
+  "dur": 6,
+  "job": "quote-to-dashboard"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "fast, 23–41 cuts/min; every cut swaps the panel or reframes you",
+   "pause_cut_s": 0.3
+  },
+  "transitions": [
+   "panel slide/scale on the cut",
+   "punch-in at cuts"
+  ]
+ },
+ "pass2": {
+  "animations": "move engine look A (nick_cream.py): cream panels of real screens, highlight box snaps on with the word; light music bed",
+  "engine": "presets/styles/moves/render.py"
+ }
+}

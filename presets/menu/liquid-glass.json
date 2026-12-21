@@ -1,0 +1,30 @@
+{
+ "id": "liquid-glass",
+ "name": "Liquid glass",
+ "tabs": [
+  "long"
+ ],
+ "line": "Clean glass panels and visuals that pop up beside you, with takeovers and zooms on the big moments. For polished YouTube long-form.",
+ "preset": "presets/liquid-glass-style.md",
+ "preview": {
+  "src": "workflows/styles/preview-src/liquid-glass.mp4",
+  "t": 0.0,
+  "dur": 7,
+  "job": "meta-ads-ai-customers-2027-v2",
+  "sample": true
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "talking-head pace",
+   "pause_cut_s": 0.6
+  },
+  "transitions": [
+   "hard cut",
+   "zoom into takeover"
+  ]
+ },
+ "pass2": {
+  "animations": "liquid-glass panels + takeover/zoom (presets/liquid-glass-style.md), incremental parts",
+  "engine": "HyperFrames"
+ }
+}

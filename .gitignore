@@ -153,3 +153,8 @@ workflows/status/server.log
 workflows/queue/queue.json
 workflows/queue/run.log
 workflows/cards/cardwatch.log
+presets/styles/_drafts/
+presets/styles/*/preview.mp4
+workflows/styles/previews/
+workflows/styles/favorites.json
+workflows/styles/preview-src/

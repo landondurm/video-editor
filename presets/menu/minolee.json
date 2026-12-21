@@ -1,0 +1,29 @@
+{
+ "id": "minolee",
+ "name": "Minolee",
+ "tabs": [
+  "short"
+ ],
+ "line": "Looks native to the app: selfie framing, small in-app captions, real screenshots pasted in. For story-led, personal reels.",
+ "preset": "presets/styles/minolee",
+ "preview": {
+  "src": "projects/hey-cleaners-most-website/styles/out/6-minolee.mp4",
+  "t": 1.5,
+  "dur": 6,
+  "job": "hey-cleaners-most-website"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "medium, 12–21 cuts/min, lets sentences run",
+   "pause_cut_s": 0.5
+  },
+  "transitions": [
+   "jump cut with a small punch-in",
+   "slow creep-in inside shots"
+  ]
+ },
+ "pass2": {
+  "animations": "almost none: screenshots of real numbers appear like story stickers; quiet music bed",
+  "engine": "presets/styles/apply.py minolee"
+ }
+}

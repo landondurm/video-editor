@@ -184,8 +184,8 @@ def m_steps(i, b):
         h.append(f'<div class="step" id="b{i}-s{k}"><b>{k + 1}</b><span>{esc(s["text"])}</span></div>')
         js.append(pop(f"#b{i}-s{k}", s["at"], 0.5))
         js.append(f'tl.to("#b{i}-s{k}",{{y:-10,duration:.9,ease:"sine.inOut",yoyo:true,repeat:{max(1, int((t1 - s["at"]) / .9)) - 1}}},{s["at"] + .3 + k * .15:.3f});')
-        js.append(f'tl.to("#b{i}-s{k}",{{borderColor:"rgba(180,109,255,1)",boxShadow:"0 0 60px rgba(137,19,235,.75)",duration:.2}},{s["at"]:.3f});')
-        if k: js.append(f'tl.to("#b{i}-s{k - 1}",{{borderColor:"rgba(255,255,255,.12)",boxShadow:"0 0 34px rgba(137,19,235,.18)",opacity:.62,duration:.3}},{s["at"]:.3f});')
+        js.append(f'tl.to("#b{i}-s{k}",{{borderColor:"rgba(255,154,82,1)",boxShadow:"0 0 60px rgba(255,106,26,.75)",duration:.2}},{s["at"]:.3f});')
+        if k: js.append(f'tl.to("#b{i}-s{k - 1}",{{borderColor:"rgba(255,255,255,.12)",boxShadow:"0 0 34px rgba(255,106,26,.18)",opacity:.62,duration:.3}},{s["at"]:.3f});')
     h.append(f'</div><div class="prog"><i id="b{i}-pb"></i></div>')
     for k, s in enumerate(st):
         js.append(f'tl.to("#b{i}-pb",{{width:"{(k + 1) / n * 100:.1f}%",duration:.35,ease:"power2.out"}},{s["at"]:.3f});')

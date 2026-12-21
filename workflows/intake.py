@@ -10,7 +10,9 @@ the job, writing its status from the first byte so every job is on the dashboard
                copy wouldn't leave 30 GB free (DISK_FLOOR_GB): the user's rule is "edit from the card", never delete other jobs
   --into       raw (default) or source (the screen-plus-cam layout)
   --no-conform skip the HDR/VFR/rotation conform even if the probe asks for it
-  --no-transcribe  stop after intake (default: start step 2, WhisperX via transcribe.sh)
+  --no-transcribe  don't start transcription (default: it runs while you pick a style)
+  --no-shorts  a long-form with no shorts: pick only a long-form style
+Then the job waits on "Pick a style" (Style Menu, http://127.0.0.1:8840/styles?job=<job>): nothing cuts until it's picked.
 
 What it does, in order (CLAUDE.md step 1):
   1. copy each clip in chunks (the original is only ever opened read-only; nothing is written next to it, so a camera card
@@ -22,7 +24,7 @@ What it does, in order (CLAUDE.md step 1):
   4. format, auto-detected: vertical → short-form, horizontal → long-form; mixed → the longest clips (the substance) vote.
   5. intake.json (sources, sizes, hashes, probes, conforms, format, mode), then transcription starts (step 2).
 Every step reports to the dashboard; a missing card, a failed hash or a failed conform turns the job's card red."""
-import hashlib, json, os, re, shutil, statistics, subprocess, sys, time
+import hashlib, importlib.util, json, os, re, shutil, statistics, subprocess, sys, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "workflows", "status")); import status
@@ -100,7 +102,7 @@ def copy_verified(src, dst, job, step, done, total):
 def main():
     a = sys.argv[1:]
     if len(a) < 2 or a[0].startswith("-"): sys.exit(__doc__)
-    job = a[0]; flags = {"--link", "--no-conform", "--no-transcribe"}
+    job = a[0]; flags = {"--link", "--no-conform", "--no-transcribe", "--no-shorts"}
     into = a[a.index("--into") + 1] if "--into" in a else "raw"
     srcs = [x for i, x in enumerate(a[1:], 1) if x not in flags and x != "--into" and a[i - 1] != "--into"]
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", job) or re.fullmatch(r"c\d{3,5}|\d{4}-\d{2}-\d{2}.*|img-?\d+", job):
@@ -191,12 +193,15 @@ def main():
     print(f"intake: ✓ {job}: {len(files)} clip(s), {sum(sizes.values()) / 1e9:.1f} GB, {'linked read-only' if link else 'copied + verified'}; "
           f"format {L['format']}{f'; {len(phone)} conformed' if phone and '--no-conform' not in a else ''} → {log_path}")
 
-    # 5. start the job: step 2 (transcription writes its own status: the card moves to "Cutting")
-    if "--no-transcribe" in a:
-        status.stage(J, "intake", note="Footage in. Next: transcribe (rough-cut)")
-        return
-    if into != "raw":
-        status.stage(J, "intake", note="Footage in (source/ layout): next is the screen-plus-cam sync"); return
+    # 5. pick a style (required, user 2026-12-20): the job waits on "Pick a style" and the Style Menu opens. A long-form
+    #    picks a long-form style AND a shorts style (its pass 1 lists candidate shorts) unless --no-shorts; a vertical job
+    #    picks a shorts style. Nothing cuts until every slot is picked; transcription runs meanwhile (it doesn't cut).
+    slots = ["shorts"] if L["format"].startswith("short") else (["long"] if "--no-shorts" in a else ["long", "shorts"])
+    _ms = importlib.util.spec_from_file_location("menu", os.path.join(REPO, "workflows", "styles", "menu.py")); MENU = importlib.util.module_from_spec(_ms); _ms.loader.exec_module(MENU)
+    MENU.cmd_need(J, slots)
+    print(f"intake: → Pick a style: http://127.0.0.1:{status.PORT}/styles?job={job}  ({' + '.join(slots)}; nothing cuts until picked)")
+    if "--no-transcribe" in a or into != "raw": return
+    # transcription meanwhile (the card stays on "Pick a style" until you pick)
     r = subprocess.run(["bash", os.path.join(REPO, ".claude", "skills", "rough-cut", "scripts", "transcribe.sh"), J], cwd=REPO)
     sys.exit(r.returncode)
 

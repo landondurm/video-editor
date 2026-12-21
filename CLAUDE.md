@@ -127,13 +127,24 @@ look is locked in [`presets/signature-style.md`](presets/signature-style.md). Ap
 
 ## The Pipeline — one linear flow, every time
 
-> **⭐ Default workflow: two passes with a review between them (user, 2026-12-18; long-form AND shorts).** The seven steps
-> below are the toolbox; this is the order every job is delivered in. Full rule in [`RULES.md`](RULES.md).
+> **⭐ Default workflow — every job, in this order: intake → pick style → pass 1 → review → pass 2 → checks → ship**
+> (user, 2026-12-18 / 2026-12-20; long-form AND shorts). The seven steps below are the toolbox; this is the order every job
+> is delivered in. Full rule in [`RULES.md`](RULES.md).
 > - **Intake = one command:** `python3 workflows/intake.py <job> <files or card folder>` copies (SHA-256-verified), probes,
 >   conforms phone footage, writes intake.json, and starts transcription; the job is on the dashboard from the first byte.
 >   A card cardwatch already copied is hardlinked from its Mac copy (instant); too little disk → read-only links to the card.
+> - **Pick a style (REQUIRED, before any cut).** Intake ends by opening the **Style Menu** (http://127.0.0.1:8840/styles:
+>   one card per preset with a looping preview from a real past job; tabs Short videos / Long videos / Paid ads / Favorites)
+>   and setting the job to "Pick a style". A long-form picks a **long-form style AND a shorts style** (its pass 1 lists
+>   candidate shorts; `intake.py --no-shorts` for none); a vertical job picks a shorts style. Picks are saved to
+>   `projects/<job>/style.json` (each pick snapshots the card's pass1 pacing/transitions + pass2 animations/engine).
+>   **Nothing cuts until every slot is picked:** status.begin refuses every cut/render step and splice.sh checks the gate;
+>   transcription may run while the user chooses. Read the picks with `python3 workflows/styles/menu.py show <job>`.
+>   Cards live in `presets/menu/<id>.json`; a preset folder saved without one gets an automatic card; a style with no
+>   past job shows "no past job yet" until a pass-2 ship in that style renders its preview (`menu.py autopreview`).
 > - **Pass 1 — assembly cut.** Arrange the clips in the most entertaining order, cut bad takes and dead air, add
->   transitions, use the Auphonic audio. **No animations, graphics, SFX or captions.** Render at **720p** and `ship` it to
+>   transitions, use the Auphonic audio, **with the picked style's pass-1 pacing and transitions** (shorts.py reads the
+>   shorts pick's pause/keep values itself). **No animations, graphics, SFX or captions.** Render at **720p** and `ship` it to
 >   the review player. **Long-form pass 1 also lists candidate shorts** (user, 2026-12-18): pick self-contained hook →
 >   payoff moments from the pass-1 transcript (clipper-style) into a picks file of exact first/last words, resolve them with
 >   `uv run workflows/review/candidates.py <job> <picks.json>`, and ship with `--shorts projects/<job>/review/shorts-candidates.json`.
@@ -145,7 +156,7 @@ look is locked in [`presets/signature-style.md`](presets/signature-style.md). Ap
 >   `python3 workflows/queue/queue.py add <job> --label "pass 2" -- "<command>"` (once per command). They start at 11 pm,
 >   one job after another (launchd agent `com.video-editor.night-queue`; the Mac must be awake or it runs on wake). The
 >   dashboard shows each queued job's place in line; a failing command stops only that job. `queue.py list | remove | run`.
-> - **Pass 2 — full edit.** Read every open comment with its timestamp (`review.py open <job>`). **Before rendering, list
+> - **Pass 2 — full edit, in the picked style's animations** (`menu.py show <job>`: its pass-2 engine). Read every open comment with its timestamp (`review.py open <job>`). **Before rendering, list
 >   back what you'll build at each spot and wait for confirmation.** Then build each animation exactly where it was
 >   commented, apply the cut/order/transition notes, add SFX (`workflows/sfx/`), and add captions on **shorts only** (long-form: no burned-in captions, YouTube's
 >   captions handle it). **No animations that weren't commented.** Render at full quality, `ship` it, and resolve the comments `--in vN` for Lance's review.
@@ -158,6 +169,20 @@ look is locked in [`presets/signature-style.md`](presets/signature-style.md). Ap
 >   `projects/_cards/<card>-<id>/` (SHA-256-verified, the card only ever read), and every job linked into that card is
 >   relinked to the copy, so it no longer needs the card. Under 30 GB would be left → nothing copied, jobs keep editing from
 >   the card. prune.sh never touches `_cards/`. Log: `workflows/cards/cardwatch.log`.
+>
+> **Learn a style (user, 2026-12-20): a video link → a new preset, only after the user approves.**
+> `python3 workflows/styles/learn.py watch <name> <url>` downloads it (references/fetch.sh), watches it with **/watch** (the
+> `watch@claude-video` plugin, bradautomates/claude-video: scene-aware frames + transcript; frames kept in
+> `references/<name>/watch/`), measures it (references/analyze.py: cut pace, transitions, punch-ins/push-ins, caption
+> position/size/case/colour, music bed, SFX hits/min) and drafts `presets/styles/_drafts/<name>/` (params.json seeded from
+> the numbers, breakdown.md). **Then Claude reads the frames** and writes the by-eye half: breakdown.md (caption look,
+> graphics, transitions, zooms, music + SFX), STYLE.md, card.json (name, one line, tabs, pass1/pass2), and corrects
+> params.json (OCR misreads shadowed text over dark clothing as a box: check box/font/size by eye). `learn.py preview <name>`
+> renders it with presets/styles/apply.py on a real past job (hey-cleaners-most-website's base clip) and shows it at the
+> top of the Style Menu with an **Approve** button; show the user the breakdown too. Approve (button, or `learn.py approve`)
+> → `presets/styles/<name>/` + its card. Never approve on the user's behalf. The local /watch engine can't hear: music and
+> SFX come from analyze.py's measurements only. A `GEMINI_API_KEY` in /watch (`~/.config/watch/.env`) lets Gemini watch the
+> whole video with its audio (music style, which SFX, motion between frames): better breakdowns, but the video goes to Google.
 >
 > **Automatic checks (user, 2026-12-18), so the review catches taste, not mistakes:**
 > - **Grade, picked once in pass 1.** Render pass 1 **ungraded**, then `uv run workflows/grade/pick.py grid <job> <pass-1 render>`

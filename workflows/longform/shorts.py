@@ -36,8 +36,17 @@ import engine
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "workflows", "status")); import status
 REPO = os.path.dirname(os.path.dirname(HERE)); SR = 48000; RS = 16000
 PAUSE, KEEP_AFTER, KEEP_BEFORE = 0.45, 0.15, 0.18          # 0.10 before clipped the "Cl" of "Claims"
+def style_pacing(job_dir):
+    """pass 1 pacing from the job's Style Menu pick (style.json "shorts" slot), else the defaults above"""
+    try: pk = json.load(open(os.path.join(job_dir, "style.json")))["slots"].get("shorts") or {}
+    except Exception: return
+    pc = (pk.get("pass1") or {}).get("pacing") or {}
+    global PAUSE, KEEP_AFTER, KEEP_BEFORE
+    PAUSE = pc.get("pause_cut_s", PAUSE); KEEP_AFTER = pc.get("keep_after_s", KEEP_AFTER); KEEP_BEFORE = pc.get("keep_before_s", KEEP_BEFORE)
+    print(f"style: shorts pacing from '{pk.get('name')}': pauses over {PAUSE} s cut, keep {KEEP_BEFORE}/{KEEP_AFTER} s around words")
 job, spec_path = sys.argv[1], sys.argv[2]; only = set(sys.argv[3:])
 E = engine.Ctx(job); WD = E.words(); SPEC = json.load(open(spec_path))
+style_pacing(E.JOB)                                                 # the job's Style Menu pick (pass 1 pacing)
 FPS = E.FPS; fr = 1 / float(FPS)
 VOICE, vsr = sf.read(os.path.join(E.V2, "audio", f"{E.NAME}_auphonic-synced.wav"), dtype="float32", always_2d=True)
 assert vsr == SR

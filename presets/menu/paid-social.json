@@ -1,0 +1,32 @@
+{
+ "id": "paid-social",
+ "name": "Paid social",
+ "tabs": [
+  "ads",
+  "short"
+ ],
+ "line": "Split graphics on top, face punch-ins with numbered chapter pills, boxed word-chip captions, constant motion. Built for paid ads.",
+ "preset": "presets/styles/paid-social",
+ "preview": {
+  "src": "presets/styles/paid-social/preview.mp4",
+  "t": 0.0,
+  "dur": 7,
+  "job": "sales-call-four-steps/clips/i-need-to-think-about-it"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "cut every pause over 0.45 s, never clip first/last words",
+   "pause_cut_s": 0.45,
+   "keep_before_s": 0.18,
+   "keep_after_s": 0.15
+  },
+  "transitions": [
+   "full-face punch-in + chapter pill",
+   "hard cut"
+  ]
+ },
+ "pass2": {
+  "animations": "paid-social engine (presets/styles/paid-social/build.py): split cards, counts in rings, steps 4 → 2+2, constant push-in; SFX step; subtle grade",
+  "engine": "presets/styles/paid-social/build.py"
+ }
+}

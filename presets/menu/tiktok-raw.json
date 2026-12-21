@@ -1,0 +1,28 @@
+{
+ "id": "tiktok-raw",
+ "name": "TikTok raw",
+ "tabs": [
+  "short"
+ ],
+ "line": "Plain talk to camera, one hook card on top, simple line captions under the face, no animation. For casual, native-feeling posts.",
+ "preset": "presets/tiktok-raw-style.md",
+ "preview": {
+  "src": "projects/hey-cleaners-most-website/styles/out/1-tiktok-raw.mp4",
+  "t": 1.5,
+  "dur": 6,
+  "job": "hey-cleaners-most-website"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "jump cuts, keep it loose",
+   "pause_cut_s": 0.5
+  },
+  "transitions": [
+   "hard cut"
+  ]
+ },
+ "pass2": {
+  "animations": "hook card over the spoken hook + line captions (presets/tiktok-raw/build.py); nothing else",
+  "engine": "PIL + ffmpeg"
+ }
+}

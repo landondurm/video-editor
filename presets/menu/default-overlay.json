@@ -1,0 +1,30 @@
+{
+ "id": "default-overlay",
+ "name": "Default overlay",
+ "tabs": [
+  "short",
+  "long"
+ ],
+ "line": "Clean blue UI cards beside you, face never covered, 4–7 per video. The safe pick for any talking head.",
+ "preset": "presets/default-overlay-style.md",
+ "preview": {
+  "src": "workflows/styles/preview-src/default-overlay.mp4",
+  "t": 0.0,
+  "dur": 7,
+  "job": "meta-ads-ai-customers-2027-v2",
+  "sample": true
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "talking-head pace, cut filler and dead air only",
+   "pause_cut_s": 0.6
+  },
+  "transitions": [
+   "hard cut"
+  ]
+ },
+ "pass2": {
+  "animations": "4–7 overlay cards in the callout zone, one in/out each (presets/default-overlay-style.md, template library)",
+  "engine": "presets/templates/render.py"
+ }
+}

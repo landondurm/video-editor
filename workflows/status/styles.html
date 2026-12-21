@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Style Menu</title>
+<style>
+:root{--bg:#f4f4f2;--card:#ffffff;--ink:#1c1c1a;--mute:#6b6b66;--line:#e2e1dc;--track:#e9e8e3;--run:#2f6fb3;--done:#4f8a5b;
+--warn:#a86a12;--warnbg:#fbf3e4;--bad:#b3261e;--media:#111110;--star:#c58a00;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--mute:#9a9992;--line:#2e2e2b;
+--track:#2c2c29;--run:#5b9bd8;--done:#6fae7b;--warn:#e0a04a;--warnbg:#2c2417;--bad:#ef7a70;--media:#0b0b0a;--star:#e8b33a}}
+:root[data-theme="dark"]{--bg:#161615;--card:#1f1f1d;--ink:#ecebe6;--mute:#9a9992;--line:#2e2e2b;--track:#2c2c29;--run:#5b9bd8;
+--done:#6fae7b;--warn:#e0a04a;--warnbg:#2c2417;--bad:#ef7a70;--media:#0b0b0a;--star:#e8b33a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 16px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;padding:18px 0 6px}
+h1{font-size:18px;margin:0;font-weight:650}
+a{color:var(--run);text-decoration:none} a:hover{text-decoration:underline}
+.pickbar{margin:8px 0 4px;padding:10px 12px;border-radius:8px;background:var(--warnbg);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.pickbar.done{background:var(--card)}
+.pickbar b{font-weight:650}
+.slot{display:inline-flex;gap:6px;align-items:center;font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.slot.open{border-color:var(--warn);color:var(--warn)} .slot.set{border-color:var(--done);color:var(--done)}
+select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:12px 0 0;overflow-x:auto}
+.tab{font:inherit;background:none;border:0;border-bottom:2px solid transparent;color:var(--mute);padding:8px 12px;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.tab span{font-size:12px;color:var(--mute);margin-left:4px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:14px 0 32px}
+@media (max-width:400px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.card.picked{border-color:var(--done)}
+.media{height:300px;background:var(--media);display:flex;align-items:center;justify-content:center}
+.media video{width:100%;height:100%;object-fit:contain;display:block}
+.media .none{color:#9a9992;font-size:12.5px;padding:0 24px;text-align:center}
+.body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.top{display:flex;gap:8px;align-items:flex-start}
+.name{font-weight:650;font-size:15px;flex:1}
+.star{font-size:18px;line-height:1;background:none;border:0;cursor:pointer;color:var(--mute);padding:0 2px}
+.star.on{color:var(--star)}
+.line{font-size:13px}
+.src{font-size:12px;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+.btn{font:inherit;font-size:13px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.btn.chosen{background:var(--done);border-color:var(--done);color:#fff;cursor:default}
+#drafts .dr{display:grid;grid-template-columns:260px 1fr;gap:14px;background:var(--card);border:1px solid var(--warn);border-radius:8px;padding:12px;margin:12px 0}
+@media (max-width:700px){#drafts .dr{grid-template-columns:1fr}}
+#drafts h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:14px 0 0;font-weight:600}
+#drafts video{width:100%;max-height:420px;background:var(--media);border-radius:6px;display:block}
+#drafts details{margin-top:6px} #drafts pre{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border-radius:6px;padding:10px;max-height:360px;overflow:auto}
+.empty{grid-column:1/-1;color:var(--mute);padding:40px 0;text-align:center}
+#err{color:var(--bad);font-size:13px}
+</style></head>
+<body><div class="wrap">
+<header><h1>Style menu</h1><div><span id="err"></span> <a href="/">← Jobs</a></div></header>
+<div id="pick"></div>
+<section id="drafts"></section>
+<nav class="tabs" id="tabs"></nav>
+<main id="grid"></main>
+</div>
+<script>
+const TABS = [["short","Short videos"],["long","Long videos"],["ads","Paid ads"],["fav","Favorites"]];
+const SLOT = {long:"Long-form", shorts:"Shorts"};
+const SLOT_TAB = {long:"long", shorts:"short"};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D = null, tab = null, job = new URLSearchParams(location.search).get("job");
+async function load(){ const r = await fetch("/api/styles" + (job ? "?job=" + encodeURIComponent(job) : ""), {cache:"no-store"}); D = await r.json(); render(); }
+async function post(path, body){ const r = await fetch(path, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+  const j = await r.json(); if (!r.ok) { document.getElementById("err").textContent = j.error || r.status; return; } document.getElementById("err").textContent = ""; D = j; render(); }
+function current(){ return D.waiting.find(w => w.job === job) || (job ? null : D.waiting[0]) || null; }
+function render(){
+  const W = current(); if (W && !job) job = W.job;
+  const open = W ? Object.entries(W.slots).filter(([,v]) => !v).map(([k]) => k) : [];
+  if (!tab) tab = W && open.length ? SLOT_TAB[open[0]] : "short";
+  let p = "";
+  if (W) {
+    const sel = D.waiting.length > 1 ? `<select id="jobsel">${D.waiting.map(w => `<option ${w.job===W.job?"selected":""}>${esc(w.job)}</option>`).join("")}</select>` : `<b>${esc(W.job)}</b>`;
+    const chips = Object.entries(W.slots).map(([k,v]) => { const c = v && D.cards.find(x => x.id === v);
+      return `<span class="slot ${v?"set":"open"}">${SLOT[k]}: ${v ? esc(c ? c.name : v) : "not picked"}</span>`; }).join("");
+    p = `<div class="pickbar ${open.length?"":"done"}">Picking for ${sel} ${chips}
+      <span>${open.length ? (Object.keys(W.slots).length > 1 ? "Pick a long-form style and a shorts style. Nothing cuts until both are picked." : "Nothing cuts until you pick.")
+        : "All picked. Pass 1 uses these styles' pacing and transitions, pass 2 their animations."}</span></div>`;
+  }
+  document.getElementById("pick").innerHTML = p;
+  const dr = (D.drafts || []).filter(d => d.has_preview);
+  document.getElementById("drafts").innerHTML = dr.length ? `<h2>Learned styles waiting for your OK</h2>` + dr.map(d => `<div class="dr">
+    <video src="/styles/draft/${d.id}.mp4?v=${Date.now() >> 16}" autoplay muted loop playsinline controls></video>
+    <div><div class="top"><div class="name">${esc(d.name)} <span class="src">draft · ${esc((d.tabs||[]).join(", "))}</span></div></div>
+      <div class="line">${esc(d.line)}</div>
+      <div class="src">Learned from ${d.urls.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, "").slice(0, 60))}</a>`).join(", ")} · preview rendered on ${esc(d.preview_from || "a real past job")}</div>
+      <details><summary>Style breakdown</summary><pre>${esc(d.breakdown)}</pre></details>
+      <div class="btns"><button class="btn primary" data-approve="${d.id}">Approve: save as a preset</button></div></div></div>`).join("") : "";
+  const js = document.getElementById("jobsel"); if (js) js.onchange = () => { job = js.value; tab = null; history.replaceState(null,"","?job="+encodeURIComponent(job)); render(); };
+  const count = t => D.cards.filter(c => t === "fav" ? c.favorite : c.tabs.includes(t)).length;
+  document.getElementById("tabs").innerHTML = TABS.map(([k,l]) => `<button class="tab ${tab===k?"on":""}" data-tab="${k}">${l}<span>${count(k)}</span></button>`).join("");
+  const list = D.cards.filter(c => tab === "fav" ? c.favorite : c.tabs.includes(tab));
+  document.getElementById("grid").innerHTML = list.length ? list.map(c => card(c, W)).join("")
+    : `<div class="empty">${tab === "fav" ? "No favorites yet. Star a style to keep it here." : "No styles in this tab yet."}</div>`;
+}
+function card(c, W){
+  const picked = W ? Object.entries(W.slots).filter(([,v]) => v === c.id).map(([k]) => k) : [];
+  const media = c.preview_url ? `<video src="${c.preview_url}" autoplay muted loop playsinline preload="metadata"></video>`
+    : `<div class="none">No past job in this style yet.<br>A preview appears when the first job in this style ships.</div>`;
+  const src = c.preview && c.preview.job ? (c.preview.sample ? `Sample on ${esc(c.preview.job)} footage` : `Preview from ${esc(c.preview.job)}`) : (c.auto ? "New preset: card made automatically" : "");
+  const btns = W ? Object.keys(W.slots).map(k => picked.includes(k) ? `<button class="btn chosen" disabled>✓ ${SLOT[k]}</button>`
+      : `<button class="btn ${SLOT_TAB[k]===tab || (k==="shorts" && tab==="ads") ? "primary" : ""}" data-pick="${k}" data-id="${c.id}">Use for ${SLOT[k].toLowerCase()}</button>`).join("") : "";
+  return `<section class="card ${picked.length?"picked":""}"><div class="media">${media}</div><div class="body">
+    <div class="top"><div class="name">${esc(c.name)}</div><button class="star ${c.favorite?"on":""}" data-star="${c.id}" title="${c.favorite?"Remove from favorites":"Add to favorites"}" aria-label="Favorite">${c.favorite?"★":"☆"}</button></div>
+    <div class="line">${esc(c.line)}</div><div class="src">${src}</div><div class="btns">${btns}</div></div></section>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); }
+  else if (t.dataset.star) { const c = D.cards.find(x => x.id === t.dataset.star); post("/api/favorite", {id:c.id, on:!c.favorite, job}); }
+  else if (t.dataset.pick) post("/api/pick", {job, slot:t.dataset.pick, style:t.dataset.id});
+  else if (t.dataset.approve) post("/api/approve-style", {id:t.dataset.approve, job});
+});
+load(); setInterval(() => { if (document.visibilityState === "visible") fetch("/api/styles" + (job ? "?job=" + encodeURIComponent(job) : ""), {cache:"no-store"})
+  .then(r => r.json()).then(j => { if (JSON.stringify(j) !== JSON.stringify(D)) { D = j; render(); } }).catch(() => {}); }, 5000);
+</script></body></html>

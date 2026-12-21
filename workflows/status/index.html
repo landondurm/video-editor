@@ -15,6 +15,7 @@ h1{font-size:18px;margin:0;font-weight:650}
 .meta{color:var(--mute);font-size:13px}
 .meta b{color:var(--ink);font-weight:600}
 .meta .low{color:var(--bad)}
+a{color:var(--run);text-decoration:none} a:hover{text-decoration:underline}
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;padding:10px 16px 32px;max-width:1280px;margin:0 auto}
 @media (max-width:400px){main{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 14px 12px;min-width:0}
@@ -26,7 +27,7 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:
 .kind{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap}
 .stage{margin:10px 0 2px;font-size:16px;font-weight:600}
 .stage.wait{color:var(--warn)} .stage.ok{color:var(--done)} .stage.bad{color:var(--bad)}
-.track{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:6px 0 4px}
+.track{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:6px 0 4px}
 .track i{height:5px;border-radius:2px;background:var(--track)}
 .track i.past{background:var(--done)} .track i.now{background:var(--run)} .track i.now.wait{background:var(--warn)} .track i.now.bad{background:var(--bad)}
 .tracklbl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute)}
@@ -49,10 +50,10 @@ main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:
 .empty{grid-column:1/-1;color:var(--mute);padding:40px 0;text-align:center}
 </style></head>
 <body>
-<header><h1>Edit jobs</h1><div class="meta" id="meta">loading…</div></header>
+<header><h1>Edit jobs</h1><div class="meta"><span id="meta">loading…</span> · <a href="/styles">Style menu</a></div></header>
 <main id="jobs"></main>
 <script>
-const SHORT = ["Intake","Cut","Auph.","Pass 1","Review","Pass 2","Checks","Ship"];
+const SHORT = ["Intake","Style","Cut","Auph.","Pass 1","Review","Pass 2","Checks","Ship"];
 const BLOCK = {card:"Card not mounted",disk:"Disk refused",check:"Check failed",failed:"Step failed",stopped:"Stopped"};
 const HELP = {card:"Plug the card in; nothing is ever written to it.",disk:"Free space or prune; renders need 30 GB free.",
   check:"Open the check report, fix, or ship with --accept-checks.",failed:"See the terminal for the error.",stopped:"The process ended early; re-run the step."};
@@ -74,7 +75,7 @@ function card(j){
       ${pct!=null?`<div class="bar ${s.frac_estimated?"est":""}"><b style="width:${pct}%"></b></div>`:""}${eta}</div>`;
   }).join("");
   const blk = bad ? `<div class="blocker">${esc(BLOCK[j.blocker.kind]||"Blocked")}: ${esc(j.blocker.msg)}<span>${esc(j.blocker.mounted?"":HELP[j.blocker.kind]||"")}</span></div>` : "";
-  const waiting = wait && !bad ? `<div class="waiting">${esc(j.waiting)} · ${dur(j.stage_secs)}</div>` : "";
+  const waiting = wait && !bad ? `<div class="waiting">${esc(j.waiting)} · ${dur(j.stage_secs)}${j.style_url ? ` · <a href="${esc(j.style_url)}">Open the Style Menu →</a>` : ""}</div>` : "";
   const q = j.queued && !j.running ? `<div class="queued">Queued for ${esc(fmtAt(j.queued.at))} · #${j.queued.position} in line · ${esc(j.queued.label)} (${j.queued.commands} render step${j.queued.commands == 1 ? "" : "s"})</div>` : "";
   const recent = j.recent.length && !steps ? `<div class="recent">${j.recent.slice().reverse().map(r=>`<div><span>${esc(r.label||r.step)}</span><span>${dur(r.secs)}</span></div>`).join("")}</div>` : "";
   return `<section class="card ${bad?"blocked":""} ${ship?"shipped":""}">

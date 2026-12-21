@@ -1,0 +1,29 @@
+{
+ "id": "hormozi",
+ "name": "Hormozi",
+ "tabs": [
+  "short"
+ ],
+ "line": "Fast cuts with scale jumps, big mid-frame captions with one heavy word, no box. For punchy advice and opinion reels.",
+ "preset": "presets/styles/hormozi",
+ "preview": {
+  "src": "projects/hey-cleaners-most-website/styles/out/3-hormozi.mp4",
+  "t": 1.5,
+  "dur": 6,
+  "job": "hey-cleaners-most-website"
+ },
+ "pass1": {
+  "pacing": {
+   "cuts": "fast, 20+ cuts/min",
+   "pause_cut_s": 0.3
+  },
+  "transitions": [
+   "hard cut",
+   "scale jump (wide ↔ close) at cuts"
+  ]
+ },
+ "pass2": {
+  "animations": "captions on the chest, 2–3 words, one heavier word; occasional b-roll split",
+  "engine": "presets/styles/apply.py hormozi"
+ }
+}

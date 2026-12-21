@@ -1,20 +1,59 @@
 {
   "name": "paid-social",
   "source": "references/paid-social/ (screen recording of a Mr. Paid Social reel, 2026-12-16): only the reel's own picture was read",
-  "canvas": [1080, 1920],
+  "canvas": [
+    1080,
+    1920
+  ],
   "color": {
-    "accent": "#8913EB",
-    "accent_text": "#B46DFF",
-    "accent_glow": "rgba(137,19,235,0.55)",
-    "accent_soft": "rgba(137,19,235,0.18)",
-    "panel": "#0B0912",
+    "accent": "#FF6A1A",
+    "accent_text": "#FF9A52",
+    "accent_glow": "rgba(255,106,26,0.5)",
+    "accent_soft": "rgba(255,106,26,0.16)",
+    "panel": "#0C0B0A",
     "ink": "#F4F4F5",
-    "chip": "rgba(9,8,14,0.92)",
-    "stamp": "#B46DFF"
+    "chip": "rgba(10,10,10,0.92)",
+    "stamp": "#FF9A52"
   },
-  "font": {"family": "Sora", "file": "brand/firstgen/fonts/Sora.ttf", "weight": 800},
-  "layout": {"seam_y": 880, "split_scale": 1.0, "split_face_y": 470, "punch_scale": 1.45, "punch_face_y": 830, "push": 0.018},
-  "captions": {"max_words": 3, "size": 54, "y": {"split": 896, "full": 1390, "stack": 1560}},
-  "stack": {"rx": 56, "rz": -34, "scale": 0.58, "x": -120, "y": -230, "gap": 120},
-  "sfx": {"gain": {"pop": -15, "tick": -24, "whoosh": -17, "thud": -14, "swipe": -19, "ding": -18, "cut": -22}}
+  "font": {
+    "family": "Sora",
+    "file": "brand/firstgen/fonts/Sora.ttf",
+    "weight": 800
+  },
+  "layout": {
+    "seam_y": 880,
+    "split_scale": 1.0,
+    "split_face_y": 470,
+    "punch_scale": 1.45,
+    "punch_face_y": 830,
+    "push": 0.018
+  },
+  "captions": {
+    "max_words": 3,
+    "size": 54,
+    "y": {
+      "split": 896,
+      "full": 1390,
+      "stack": 1560
+    }
+  },
+  "stack": {
+    "rx": 56,
+    "rz": -34,
+    "scale": 0.58,
+    "x": -120,
+    "y": -230,
+    "gap": 120
+  },
+  "sfx": {
+    "gain": {
+      "pop": -15,
+      "tick": -24,
+      "whoosh": -17,
+      "thud": -14,
+      "swipe": -19,
+      "ding": -18,
+      "cut": -22
+    }
+  }
 }

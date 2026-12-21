@@ -1,11 +1,11 @@
 @font-face{font-family:Sora;src:url(assets/Sora.ttf) format("truetype");font-weight:100 800}
 html,body{margin:0;background:{panel}}
 #root{position:relative;width:1080px;height:1920px;overflow:hidden;background:{panel};font-family:Sora,sans-serif;color:{ink}}
-/* the dark blurred panel + soft glow (his orange → FirstGen purple), drifting so it never sits still */
-#panel{position:absolute;inset:0;overflow:hidden;background:radial-gradient(120% 70% at 50% 110%,#140b22 0%,{panel} 60%)}
+/* the dark blurred panel + soft glow (his orange (FirstGen purple until 2026-12-20)), drifting so it never sits still */
+#panel{position:absolute;inset:0;overflow:hidden;background:radial-gradient(120% 70% at 50% 110%,#17110c 0%,{panel} 60%)}
 .glow{position:absolute;border-radius:50%;filter:blur(110px)}
 #g1{width:760px;height:520px;left:160px;top:-120px;background:{accent};opacity:.42}
-#g2{width:620px;height:420px;left:300px;top:560px;background:#3b0a7a;opacity:.5}
+#g2{width:620px;height:420px;left:300px;top:560px;background:#7a2e08;opacity:.5}
 .grain{position:absolute;inset:0;opacity:.07;background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1px);background-size:3px 3px}
 /* camera rig: the talking head (split = bottom panel, full = punch-in, stack = becomes the top layer) */
 #stage{position:absolute;inset:0;perspective:2600px}
@@ -15,7 +15,7 @@ html,body{margin:0;background:{panel}}
 #push{position:absolute;inset:0;transform-origin:540px 45%}
 #base{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;object-fit:cover}
 #seam{position:absolute;left:0;right:0;top:872px;height:16px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.55));pointer-events:none}
-.layer{position:absolute;inset:0;border-radius:34px;border:3px solid {accent};background:rgba(20,12,34,.82);
+.layer{position:absolute;inset:0;border-radius:34px;border:3px solid {accent};background:rgba(18,16,14,.82);
   box-shadow:0 0 60px {accent_glow};overflow:hidden}
 .layer img{width:100%;height:100%;object-fit:cover;opacity:.55}
 .lt{position:absolute;left:44px;bottom:44px;padding:18px 34px;border-radius:999px;background:{accent};color:#fff;font-weight:800;
@@ -26,14 +26,14 @@ html,body{margin:0;background:{panel}}
 .stat{position:absolute;left:0;right:0;top:450px;transform:translateY(-50%);text-align:center}   /* centred in the count ring (review: "centered in the circle") */
 .big{font-weight:800;font-size:170px;line-height:1;letter-spacing:-.03em;color:#fff;
   text-shadow:0 0 40px {accent_glow},0 10px 30px rgba(0,0,0,.5);display:inline-block}
-.lab{margin-top:18px;font-weight:800;font-size:40px;letter-spacing:.08em;color:#d9d6e6}
+.lab{margin-top:18px;font-weight:800;font-size:40px;letter-spacing:.08em;color:#dcd9d4}
 .tiles{position:absolute;left:0;right:0;top:640px;display:flex;justify-content:center;gap:22px}
-.tile{display:flex;align-items:center;gap:14px;padding:22px 30px;border-radius:22px;background:rgba(28,20,44,.9);
-  border:2px solid rgba(180,109,255,.55);box-shadow:0 0 34px {accent_soft},inset 0 1px 0 rgba(255,255,255,.08);font-weight:800;font-size:38px}
+.tile{display:flex;align-items:center;gap:14px;padding:22px 30px;border-radius:22px;background:rgba(26,23,20,.9);
+  border:2px solid rgba(255,154,82,.55);box-shadow:0 0 34px {accent_soft},inset 0 1px 0 rgba(255,255,255,.08);font-weight:800;font-size:38px}
 .tile .ic{color:{accent_text}}
 .phone3d{position:absolute;left:640px;top:215px;width:320px;height:640px;transform-style:preserve-3d;transform:perspective(1600px)}
 .phone{position:absolute;inset:0;border-radius:52px;background:#050507;padding:14px;box-sizing:border-box;
-  box-shadow:0 0 0 3px #2a2533,0 0 70px {accent_glow},0 40px 80px rgba(0,0,0,.6)}
+  box-shadow:0 0 0 3px #2b2826,0 0 70px {accent_glow},0 40px 80px rgba(0,0,0,.6)}
 .notch{position:absolute;left:50%;top:24px;width:96px;height:26px;margin-left:-48px;border-radius:20px;background:#050507;z-index:2}
 .scr{width:100%;height:100%;border-radius:40px;overflow:hidden;background:#fff}
 .scr img{width:100%;display:block}
@@ -44,7 +44,7 @@ html,body{margin:0;background:{panel}}
   overflow:hidden;background:#111;border:2px solid rgba(255,255,255,.14);box-shadow:0 0 60px {accent_soft},0 30px 60px rgba(0,0,0,.6)}
 .card3d img{width:100%;height:100%;object-fit:cover;object-position:top}
 .card3d .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:0 30px 150px;
-  text-align:center;background:radial-gradient(120% 80% at 50% 0%,{accent_soft},rgba(20,14,32,.96) 60%)}
+  text-align:center;background:radial-gradient(120% 80% at 50% 0%,{accent_soft},rgba(20,17,14,.96) 60%)}
 .card3d .face .ic{font-size:120px;line-height:1;color:{accent_text};text-shadow:0 0 40px {accent_glow}}
 .card3d .face b{font-weight:800;font-size:54px;line-height:1.05;letter-spacing:-.01em;color:{ink}}
 .card3d .cl{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;padding:12px 22px;border-radius:999px;
@@ -52,16 +52,16 @@ html,body{margin:0;background:{panel}}
 .grid{position:absolute;left:50%;transform:translateX(-50%);top:230px;display:flex;flex-wrap:wrap;justify-content:center;gap:26px}
 .prog{position:absolute;left:240px;right:240px;top:820px;height:8px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,{accent},{accent_text});box-shadow:0 0 20px {accent_glow}}
-.step{width:280px;height:250px;box-sizing:border-box;padding:0 14px;text-align:center;border-radius:26px;background:rgba(28,20,44,.88);border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;
+.step{width:280px;height:250px;box-sizing:border-box;padding:0 14px;text-align:center;border-radius:26px;background:rgba(26,23,20,.88);border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;
   align-items:center;justify-content:center;box-shadow:0 0 34px {accent_soft},inset 0 1px 0 rgba(255,255,255,.08)}
 .step b{font-size:120px;line-height:1;background:linear-gradient(180deg,{accent_text},{accent});-webkit-background-clip:text;color:transparent}
 .step span{margin-top:10px;font-weight:800;font-size:30px;letter-spacing:.04em;text-align:center;line-height:1.1}
 .stamp{position:absolute;left:50%;margin-left:-430px;width:860px;text-align:center;padding:18px 0;border:6px solid {stamp};border-radius:18px;
-  color:{stamp};font-weight:800;font-size:66px;letter-spacing:.02em;background:rgba(11,9,18,.75);box-shadow:0 0 50px {accent_glow},inset 0 0 30px {accent_soft};
+  color:{stamp};font-weight:800;font-size:66px;letter-spacing:.02em;background:rgba(12,11,10,.75);box-shadow:0 0 50px {accent_glow},inset 0 0 30px {accent_soft};
   text-shadow:0 0 24px {accent_glow}}
 /* face punch-in: numbered chapter pill + optional REC frame */
 .pill{white-space:nowrap;position:absolute;left:50%;top:250px;transform-origin:50% 50%;translate:-50% 0;display:flex;align-items:center;gap:18px;padding:16px 36px 16px 24px;
-  border-radius:999px;background:rgba(10,8,16,.62);backdrop-filter:blur(14px);border:2px solid rgba(255,255,255,.14);box-shadow:0 0 40px {accent_soft}}
+  border-radius:999px;background:rgba(10,9,8,.62);backdrop-filter:blur(14px);border:2px solid rgba(255,255,255,.14);box-shadow:0 0 40px {accent_soft}}
 .pill .n{font-weight:800;font-size:68px;color:{accent_text};text-shadow:0 0 20px {accent_glow}}
 .pill .t{font-weight:800;font-size:54px;letter-spacing:.01em}
 .rec{position:absolute;left:70px;right:70px;top:420px;bottom:420px}
